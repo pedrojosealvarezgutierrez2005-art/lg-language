@@ -1,0 +1,39 @@
+name: LG to APK Builder
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: 'Nombre de la app'
+        required: true
+        default: 'LGApp'
+      lg_file:
+        description: 'Archivo LG a empaquetar'
+        required: true
+        default: 'demo16.lg'
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Install build tools
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y zip clang libcurl4-openssl-dev libsqlite3-dev
+    
+    - name: Build APK
+      run: |
+        chmod +x apk-builder/build.sh
+        ./apk-builder/build.sh "${{ github.event.inputs.app_name }}" "${{ github.event.inputs.lg_file }}"
+    
+    - name: Upload APK
+      uses: actions/upload-artifact@v3
+      with:
+        name: ${{ github.event.inputs.app_name }}-apk
+        path: ${{ github.event.inputs.app_name }}.apk
