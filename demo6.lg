@@ -1,0 +1,15 @@
+json_texto = "{\"nombre\": \"Pedro\", \"edad\": 21, \"carrera\": \"Bioanalisis\", \"materias\": [\"Anatomia\", \"Fisiologia\", \"Quimica\"]}"
+
+persona = json_a_dict(json_texto)
+imprimir "Nombre:", persona["nombre"]
+imprimir "Edad:", persona["edad"]
+imprimir "Materias:", persona["materias"]
+
+persona["edad"] = 22
+json_actualizado = dict_a_json(persona)
+imprimir "JSON actualizado:", json_actualizado
+
+archivo = abrir("persona.json", "w")
+escribir_archivo(archivo, json_actualizado)
+cerrar_archivo(archivo)
+imprimir "Guardado en persona.json"

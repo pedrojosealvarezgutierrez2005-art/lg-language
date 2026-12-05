@@ -1,0 +1,94 @@
+imprimir "=== ENTRENAMIENTO DE RED NEURONAL ==="
+imprimir "Aprender la funcion: y = 2*x + 1"
+imprimir ""
+
+# Datos de entrenamiento (4 ejemplos)
+# X: entradas (4 muestras, 1 caracteristica cada una)
+# Y: salidas esperadas
+X = crear_matriz(4, 1)
+matriz_set("X", 0, 0, 1.0)
+matriz_set("X", 1, 0, 2.0)
+matriz_set("X", 2, 0, 3.0)
+matriz_set("X", 3, 0, 4.0)
+
+Y = crear_matriz(4, 1)
+matriz_set("Y", 0, 0, 3.0)
+matriz_set("Y", 1, 0, 5.0)
+matriz_set("Y", 2, 0, 7.0)
+matriz_set("Y", 3, 0, 9.0)
+
+# Inicializar pesos aleatorios (1 peso, 1 bias)
+semilla(42)
+W = matriz_random(1, 1)
+b = matriz_zeros(1, 1)
+matriz_set("b", 0, 0, 0.0)
+
+learning_rate = 0.01
+imprimir "Pesos iniciales:"
+matriz_imprimir(W)
+imprimir "Bias inicial:"
+matriz_imprimir(b)
+imprimir ""
+
+# Entrenamiento
+imprimir "--- Entrenando ---"
+epochs = 100
+epoca = 0
+mientras epoca < epochs
+    # Forward pass: prediccion = X * W + b
+    pred = matriz_mul(X, W)
+    pred = matriz_suma_escalar(pred, matriz_get(b, 0, 0))
+    
+    # Calcular error
+    error = matriz_mse(pred, Y)
+    
+    # Calcular gradiente del MSE
+    grad_pred = matriz_gradiente_mse(pred, Y)
+    
+    # Calcular gradiente de W: X^T * grad_pred
+    X_t = matriz_trans(X)
+    grad_W = matriz_mul(X_t, grad_pred)
+    
+    # Calcular gradiente de b: suma de gradientes
+    # Para simplificar, usamos el promedio
+    grad_b = matriz_zeros(1, 1)
+    suma_grad = 0
+    i = 0
+    mientras i < 4
+        suma_grad = suma_grad + matriz_get(grad_pred, i, 0)
+        i = i + 1
+    fin
+    matriz_set("grad_b", 0, 0, suma_grad / 4)
+    
+    # Actualizar pesos
+    matriz_actualizar("W", grad_W, learning_rate)
+    matriz_actualizar("b", grad_b, learning_rate)
+    
+    # Mostrar progreso cada 20 epocas
+    si epoca % 20 == 0
+        imprimir "Epoca", epoca, "- Error:", error
+    fin
+    
+    epoca = epoca + 1
+fin
+
+imprimir ""
+imprimir "--- Resultados ---"
+imprimir "Pesos finales:"
+matriz_imprimir(W)
+imprimir "Bias final:"
+matriz_imprimir(b)
+
+# Probar con un valor nuevo
+imprimir ""
+imprimir "--- Prediccion ---"
+nuevo = crear_matriz(1, 1)
+matriz_set("nuevo", 0, 0, 5.0)
+resultado = matriz_mul(nuevo, W)
+resultado = matriz_suma_escalar(resultado, matriz_get(b, 0, 0))
+imprimir "Para x=5, la red predice:"
+matriz_imprimir(resultado)
+imprimir "Valor esperado: 11 (2*5+1)"
+
+imprimir ""
+imprimir "=== ENTRENAMIENTO COMPLETADO ==="

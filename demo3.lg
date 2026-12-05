@@ -1,0 +1,19 @@
+# Crear lista
+numeros = [10, 20, 30, 40, 50]
+imprimir "Lista completa:", numeros
+
+# Acceder a elementos
+imprimir "Primero:", numeros[0]
+imprimir "Ultimo:", numeros[4]
+
+# Modificar
+numeros[2] = 99
+imprimir "Despues de cambiar:", numeros
+
+# Longitud
+imprimir "Tamano:", longitud(numeros)
+
+# Lista mixta
+mixta = ["Pedro", 21, "Bioanalisis"]
+imprimir "Mixta:", mixta
+imprimir "Nombre:", mixta[0]

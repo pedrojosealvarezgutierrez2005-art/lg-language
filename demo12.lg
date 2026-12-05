@@ -1,0 +1,14 @@
+# ✅ Ahora puedes usar comillas simples para strings
+mensaje = 'Hola, esto es una prueba con comillas simples'
+imprimir mensaje
+
+# ✅ Mucho más fácil para JSON sin escapar comillas
+json_texto = '{"usuario": "Pedro", "edad": 21}'
+imprimir "JSON original:", json_texto
+
+datos = json_a_dict(json_texto)
+imprimir "Usuario:", datos["usuario"]
+
+# ✅ También funciona para claves de diccionario
+datos['nueva_clave'] = 'Valor agregado con comillas simples'
+imprimir "Datos actualizados:", datos

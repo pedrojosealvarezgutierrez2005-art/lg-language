@@ -1,0 +1,5 @@
+respuesta = http_get("https://api.github.com/users/octocat")
+imprimir "Codigo:", http_codigo()
+datos = json_a_dict(respuesta)
+imprimir "Usuario:", datos["login"]
+imprimir "Repos:", datos["public_repos"]

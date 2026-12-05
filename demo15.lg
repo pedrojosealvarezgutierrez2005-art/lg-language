@@ -1,0 +1,93 @@
+imprimir "=== IA COMPLETA EN LG ==="
+imprimir ""
+
+# 1. Funciones de activación
+imprimir "--- Funciones de Activación ---"
+a = crear_matriz(1, 4)
+matriz_set("a", 0, 0, -2.0)
+matriz_set("a", 0, 1, -0.5)
+matriz_set("a", 0, 2, 0.5)
+matriz_set("a", 0, 3, 2.0)
+imprimir "Entrada:"
+matriz_imprimir(a)
+
+relu_a = matriz_relu(a)
+imprimir "ReLU:"
+matriz_imprimir(relu_a)
+
+sig_a = matriz_sigmoide(a)
+imprimir "Sigmoide:"
+matriz_imprimir(sig_a)
+
+tanh_a = matriz_tanh(a)
+imprimir "Tanh:"
+matriz_imprimir(tanh_a)
+
+# 2. Softmax (para clasificación)
+imprimir "--- Softmax (clasificación) ---"
+logits = crear_matriz(1, 3)
+matriz_set("logits", 0, 0, 2.0)
+matriz_set("logits", 0, 1, 1.0)
+matriz_set("logits", 0, 2, 0.1)
+probs = matriz_softmax(logits)
+imprimir "Probabilidades:"
+matriz_imprimir(probs)
+
+# 3. Inicialización
+imprimir "--- Inicialización ---"
+zeros = matriz_zeros(2, 2)
+imprimir "Ceros:"
+matriz_imprimir(zeros)
+
+unos = matriz_unos(2, 2)
+imprimir "Unos:"
+matriz_imprimir(unos)
+
+aleat = matriz_random(2, 3)
+imprimir "Aleatoria:"
+matriz_imprimir(aleat)
+
+# 4. Operaciones
+imprimir "--- Operaciones ---"
+x = crear_matriz(2, 2)
+matriz_set("x", 0, 0, 1)
+matriz_set("x", 0, 1, 2)
+matriz_set("x", 1, 0, 3)
+matriz_set("x", 1, 1, 4)
+y = matriz_escalar(x, 2.0)
+imprimir "x * 2:"
+matriz_imprimir(y)
+
+z = matriz_suma_escalar(x, 10)
+imprimir "x + 10:"
+matriz_imprimir(z)
+
+# 5. Función de pérdida (MSE)
+imprimir "--- Función de Pérdida (MSE) ---"
+pred = crear_matriz(1, 3)
+matriz_set("pred", 0, 0, 0.9)
+matriz_set("pred", 0, 1, 0.2)
+matriz_set("pred", 0, 2, 0.8)
+real = crear_matriz(1, 3)
+matriz_set("real", 0, 0, 1.0)
+matriz_set("real", 0, 1, 0.0)
+matriz_set("real", 0, 2, 1.0)
+error = matriz_mse(pred, real)
+imprimir "Error MSE:", error
+
+# 6. Funciones matemáticas
+imprimir "--- Funciones Matemáticas ---"
+imprimir "exp(1) =", exp(1)
+imprimir "log(e) =", log(2.718281828)
+imprimir "sqrt(16) =", sqrt(16)
+imprimir "pow(2,10) =", pow(2, 10)
+imprimir "abs(-5) =", abs(-5)
+imprimir "rand() =", rand()
+
+# 7. Forma de matriz
+imprimir "--- Forma ---"
+forma = matriz_shape(x)
+imprimir "Forma de x:", forma
+
+imprimir ""
+imprimir "=== IA COMPLETA FUNCIONANDO ==="

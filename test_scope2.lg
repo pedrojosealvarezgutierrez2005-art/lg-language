@@ -1,0 +1,16 @@
+funcion contar()
+  i = 0
+  mientras i < 3
+    imprimir "  dentro de contar, i =", i
+    i = i + 1
+  fin
+fin
+
+imprimir "=== Bucle principal ==="
+i = 0
+mientras i < 3
+  imprimir "bucle principal, i =", i
+  contar()
+  i = i + 1
+fin
+imprimir "=== Fin ==="

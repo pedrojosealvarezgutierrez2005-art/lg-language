@@ -1,0 +1,37 @@
+imprimir "=== IA: Red Neuronal Simple ==="
+entradas = crear_matriz(1, 2)
+matriz_set("entradas", 0, 0, 1.0)
+matriz_set("entradas", 0, 1, 2.0)
+imprimir "Entradas:"
+matriz_imprimir(entradas)
+
+pesos = crear_matriz(2, 2)
+matriz_set("pesos", 0, 0, 0.1)
+matriz_set("pesos", 0, 1, 0.2)
+matriz_set("pesos", 1, 0, 0.3)
+matriz_set("pesos", 1, 1, 0.4)
+imprimir "Pesos:"
+matriz_imprimir(pesos)
+
+salidas = matriz_mul(entradas, pesos)
+imprimir "Salidas (Resultado de la red):"
+matriz_imprimir(salidas)
+
+imprimir "=== Operaciones ==="
+a = crear_matriz(2, 2)
+matriz_set("a", 0, 0, 1)
+matriz_set("a", 0, 1, 2)
+matriz_set("a", 1, 0, 3)
+matriz_set("a", 1, 1, 4)
+b = crear_matriz(2, 2)
+matriz_set("b", 0, 0, 5)
+matriz_set("b", 0, 1, 6)
+matriz_set("b", 1, 0, 7)
+matriz_set("b", 1, 1, 8)
+suma = matriz_sum(a, b)
+imprimir "Suma A + B:"
+matriz_imprimir(suma)
+transpuesta = matriz_trans(a)
+imprimir "Transpuesta de A:"
+matriz_imprimir(transpuesta)
+imprimir "=== IA Completada ==="

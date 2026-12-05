@@ -1,0 +1,48 @@
+# ✅ 1. IMPORTAR módulo
+importar "matematicas.lg"
+
+imprimir "=== Bucle PARA ==="
+numeros = [10, 20, 30, 40, 50]
+para n en numeros
+  imprimir "Numero:", n, "| Factorial:", factorial(n), "| Es par:", es_par(n)
+fin
+
+imprimir ""
+imprimir "=== PARA con diccionario ==="
+persona = {"nombre": "Pedro", "edad": 21, "carrera": "Bioanalisis"}
+para clave en persona
+  imprimir "Campo:", clave
+fin
+
+imprimir ""
+imprimir "=== INTENTAR / CAPTURAR ==="
+
+# Error controlado: división por cero
+intentar
+  resultado = 10 / 0
+  imprimir "Esto no se imprimirá"
+capturar error
+  imprimir "Error capturado:", error
+fin
+
+# Error controlado: clave inexistente
+intentar
+  valor = persona["telefono"]
+capturar error
+  imprimir "Error de clave:", error
+fin
+
+# Código que SÍ funciona después del error
+imprimir "El programa sigue funcionando correctamente"
+
+imprimir ""
+imprimir "=== HTTP con manejo de errores ==="
+intentar
+  respuesta = http_get("https://api.github.com/zen")
+  imprimir "Zen de GitHub:", respuesta
+capturar error
+  imprimir "Fallo la peticion:", error
+fin
+
+imprimir ""
+imprimir "=== Todo completado ==="

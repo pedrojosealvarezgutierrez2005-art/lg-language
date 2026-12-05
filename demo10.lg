@@ -1,0 +1,41 @@
+# Abrir base de datos (se crea si no existe)
+db = sql_abrir("pacientes.db")
+
+# Crear tabla
+sql_ejecutar(db, "CREATE TABLE IF NOT EXISTS pacientes (id INTEGER PRIMARY KEY, nombre TEXT, edad INTEGER, carrera TEXT)")
+
+# Insertar datos
+sql_ejecutar(db, "INSERT INTO pacientes (nombre, edad, carrera) VALUES ('Pedro', 21, 'Bioanalisis')")
+sql_ejecutar(db, "INSERT INTO pacientes (nombre, edad, carrera) VALUES ('Maria', 23, 'Medicina')")
+sql_ejecutar(db, "INSERT INTO pacientes (nombre, edad, carrera) VALUES ('Juan', 20, 'Enfermeria')")
+
+# Consultar todos
+resultados = sql_consultar(db, "SELECT * FROM pacientes")
+imprimir "Total pacientes:", longitud(resultados)
+
+# Mostrar cada paciente
+i = 0
+mientras i < longitud(resultados)
+  paciente = resultados[i]
+  imprimir "Nombre:", paciente["nombre"], "| Edad:", paciente["edad"], "| Carrera:", paciente["carrera"]
+  i = i + 1
+fin
+
+# Consulta con filtro
+adultos = sql_consultar(db, "SELECT nombre, edad FROM pacientes WHERE edad >= 21")
+imprimir "Mayores de 21:", longitud(adultos)
+
+# Actualizar
+sql_ejecutar(db, "UPDATE pacientes SET edad = 22 WHERE nombre = 'Pedro'")
+
+# Verificar cambio
+pedro = sql_consultar(db, "SELECT edad FROM pacientes WHERE nombre = 'Pedro'")
+imprimir "Nueva edad de Pedro:", pedro[0]["edad"]
+
+# Eliminar
+sql_ejecutar(db, "DELETE FROM pacientes WHERE nombre = 'Juan'")
+restantes = sql_consultar(db, "SELECT * FROM pacientes")
+imprimir "Pacientes restantes:", longitud(restantes)
+
+sql_cerrar(db)
+imprimir "Base de datos cerrada"

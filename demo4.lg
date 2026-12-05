@@ -1,0 +1,22 @@
+# Crear diccionario (como JSON)
+persona = {"nombre": "Pedro", "edad": 21, "carrera": "Bioanalisis"}
+imprimir "Persona:", persona
+
+# Acceder a valores
+imprimir "Nombre:", persona["nombre"]
+imprimir "Edad:", persona["edad"]
+
+# Modificar valor existente
+persona["edad"] = 22
+imprimir "Edad actualizada:", persona["edad"]
+
+# Agregar nueva clave
+persona["universidad"] = "UCM Camaguey"
+imprimir "Persona completa:", persona
+
+# Longitud
+imprimir "Campos:", longitud(persona)
+
+# Obtener claves
+claves = claves(persona)
+imprimir "Claves:", claves

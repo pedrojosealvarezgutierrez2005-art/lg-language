@@ -1,0 +1,18 @@
+# Módulo de matemáticas
+funcion factorial(n)
+  resultado = 1
+  i = 1
+  mientras i <= n
+    resultado = resultado * i
+    i = i + 1
+  fin
+  retornar resultado
+fin
+
+funcion es_par(n)
+  si n % 2 == 0
+    retornar 1
+  sino
+    retornar 0
+  fin
+fin
