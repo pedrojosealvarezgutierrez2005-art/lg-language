@@ -1,0 +1,17 @@
+imprimir "=== Servidor Web AJAX ==="
+servidor = servidor_iniciar(9090)
+mientras 1 == 1
+    peticion = servidor_aceptar(servidor)
+    ruta = peticion["ruta"]
+    metodo = peticion["metodo"]
+    imprimir metodo, ruta
+    si ruta == "/"
+        web = pagina([cuerpo([h1("Demo: JavaScript sustituido"), parrafo("Haz clic en el botón. La página NO se recargará."), div_id("mi_panel", [parrafo("Esperando actualización...")]), boton_ajax("Pedir hora al servidor", "/api/hora", "mi_panel")])])
+        servidor_responder(servidor, 200, "text/html", web)
+    sino si ruta == "/api/hora"
+        respuesta = negrita("¡Funciona! Datos del servidor .pe obtenidos de forma asíncrona.")
+        servidor_responder(servidor, 200, "text/html", respuesta)
+    sino
+        servidor_responder(servidor, 404, "text/html", h1("404"))
+    fin
+fin

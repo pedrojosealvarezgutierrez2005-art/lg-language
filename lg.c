@@ -297,6 +297,10 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     if(!strcmp(nombre_func,"entrada")){sp();if(*p=='(')p++;Valor t=expr();sp();if(*p==',')p++;Valor n=expr();sp();if(*p==')')p++;char buf[65536]={0},et[512]={0},en[512]={0};_html_esc(t.str?t.str:"text",et,sizeof(et));_html_esc(n.str?n.str:"",en,sizeof(en));snprintf(buf,sizeof(buf),"<input type=\"%s\" name=\"%s\">",et,en);val_free(t);val_free(n);return val_str(buf);}
     if(!strcmp(nombre_func,"tabla")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[65536]={0};strcpy(buf,"<table>");if(arg.tipo==T_LISTA){for(int i=0;i<arg.tam_lista;i++){strcat(buf,"<tr>");if(arg.lista[i].tipo==T_LISTA){for(int j=0;j<arg.lista[i].tam_lista;j++)_html_tag(buf,sizeof(buf),"td",NULL,&arg.lista[i].lista[j]);}else _html_tag(buf,sizeof(buf),"td",NULL,&arg.lista[i]);strcat(buf,"</tr>");}}strcat(buf,"</table>");val_free(arg);return val_str(buf);}
 
+    
+    if(!strcmp(nombre_func,"div_id")){sp();if(*p=='(')p++;Valor id=expr();sp();if(*p==',')p++;Valor children=expr();sp();if(*p==')')p++;char buf[65536]={0};char attrs[1024];snprintf(attrs,sizeof(attrs),"id=\"%s\"",id.str?id.str:"");_html_tag(buf,sizeof(buf),"div",attrs,&children);val_free(id);val_free(children);return val_str(buf);}
+    if(!strcmp(nombre_func,"boton_ajax")){sp();if(*p=='(')p++;Valor txt=expr();sp();if(*p==',')p++;Valor url=expr();sp();if(*p==',')p++;Valor tid=expr();sp();if(*p==')')p++;char buf[65536]={0};snprintf(buf,sizeof(buf),"<button onclick=\"fetch('%s').then(r=>r.text()).then(t=>document.getElementById('%s').innerHTML=t)\">%s</button>",url.str?url.str:"",tid.str?tid.str:"",txt.str?txt.str:"");val_free(txt);val_free(url);val_free(tid);return val_str(buf);}
+
     Funcion *f=buscar_func(nombre_func); if(!f) error_suave("funcion no definida",linea_llamada);
     sp(); if(*p=='(') p++;
     
