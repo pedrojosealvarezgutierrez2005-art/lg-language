@@ -1,0 +1,56 @@
+imprimir "=== SUPER TEST .PE ==="
+imprimir "Servidor iniciando en http://127.0.0.1:9090"
+
+# 1. Base de Datos (Prueba de Python sustituido)
+db = sql_abrir("test.pe.db")
+sql_ejecutar(db, "CREATE TABLE IF NOT EXISTS usuarios (id INTEGER PRIMARY KEY, nombre TEXT)")
+sql_ejecutar(db, "INSERT INTO usuarios (nombre) VALUES ('Pedro')")
+sql_ejecutar(db, "INSERT INTO usuarios (nombre) VALUES ('Termux')")
+
+servidor = servidor_iniciar(9090)
+
+mientras 1 == 1
+    peticion = servidor_aceptar(servidor)
+    ruta = peticion["ruta"]
+    metodo = peticion["metodo"]
+    imprimir metodo, ruta
+
+    si ruta == "/"
+        # 2. Construcción HTML Nativa (Prueba de HTML sustituido)
+        estilos = estilo("body { background: #1a1a2e; color: #fff; font-family: sans-serif; padding: 20px; } h1 { color: #00d4ff; } .card { background: #16213e; padding: 15px; margin: 10px 0; border-radius: 5px; } button { background: #00d4ff; border: none; padding: 10px; cursor: pointer; font-weight: bold; }")
+        cabecera = cabeza([titulo("Super Test PE"), estilos])
+        
+        # El div que se actualizará con AJAX
+        panel = div_id("panel_sql", [parrafo("Esperando datos de la base de datos...")])
+        
+        # Botón que llama a SQLite sin recargar (Prueba de JS sustituido)
+        boton_sql = boton_ajax("Cargar Usuarios de SQLite", "/api/usuarios", "panel_sql")
+        
+        # Lista con enlaces nativos
+        enlaces = lista([enlace("/api/json", "Ver API JSON"), enlace("/api/usuarios", "Ver API SQL (HTML)")])
+        
+        cuerpo_web = cuerpo([h1("¡Prueba Total de .pe!"), div([parrafo("Este HTML fue generado sin etiquetas. El botón no recarga la página.")]), h2("Panel AJAX y SQLite:"), panel, boton_sql, h2("Enlaces:"), enlaces])
+        
+        # Unir todo
+        web = pagina([cabecera, cuerpo_web])
+        servidor_responder(servidor, 200, "text/html", web)
+
+    sino si ruta == "/api/json"
+        # 3. Prueba de JSON nativo
+        datos = dict_a_json({"lenguaje": ".pe", "html": "nativo", "js": "sustituido", "python": "sustituido"})
+        servidor_responder(servidor, 200, "application/json", datos)
+
+    sino si ruta == "/api/usuarios"
+        # 4. Consulta a SQLite y respuesta HTML
+        filas = sql_consultar(db, "SELECT nombre FROM usuarios")
+        resultado = "Usuarios encontrados: "
+        para fila en filas
+            resultado = resultado + fila["nombre"] + ", "
+        fin
+        html_respuesta = negrita(resultado)
+        servidor_responder(servidor, 200, "text/html", html_respuesta)
+
+    sino
+        servidor_responder(servidor, 404, "text/html", h1("404 - No encontrado"))
+    fin
+fin
