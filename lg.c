@@ -221,7 +221,50 @@ Valor json_parse_number() { char *end; double v = strtod(json_ptr, &end); json_p
 Valor json_parse_array() { json_ptr++; Valor elems[500]; int tam = 0; json_sp(); if (*json_ptr != ']') { while(1) { json_sp(); if(tam>=500){error_suave("lista muy larga",linea_actual); break;} elems[tam++] = json_parse_value(); json_sp(); if (*json_ptr == ',') json_ptr++; else break; } } json_sp(); if (*json_ptr == ']') json_ptr++; return val_lista(elems, tam); }
 Valor json_parse_object() { json_ptr++; char *claves[100]; Valor vals[100]; int tam = 0; json_sp(); if (*json_ptr != '}') { while(1) { json_sp(); if (*json_ptr != '"') error_suave("JSON: clave debe ser string", linea_actual); Valor clave_val = json_parse_string(); claves[tam] = strdup(clave_val.str); val_free(clave_val); json_sp(); if (*json_ptr != ':') error_suave("JSON: se esperaba ':'", linea_actual); json_ptr++; json_sp(); vals[tam] = json_parse_value(); tam++; if(tam>=100){error_suave("objeto muy grande",linea_actual); break;} json_sp(); if (*json_ptr == ',') json_ptr++; else break; } } json_sp(); if (*json_ptr == '}') json_ptr++; return val_dict(claves, vals, tam); }
 Valor json_parse_value() { json_sp(); if (*json_ptr == '"') return json_parse_string(); if (*json_ptr == '[') return json_parse_array(); if (*json_ptr == '{') return json_parse_object(); if (*json_ptr == '-' || isdigit((unsigned char)*json_ptr)) return json_parse_number(); if (!strncmp(json_ptr, "true", 4)) { json_ptr += 4; return val_num(1); } if (!strncmp(json_ptr, "false", 5)) { json_ptr += 5; return val_num(0); } if (!strncmp(json_ptr, "null", 4)) { json_ptr += 4; return val_str(""); } error_suave("JSON: valor no valido", linea_actual); return val_num(0); }
-void json_serialize(Valor v, char *buf, int max, int indent) { if (v.tipo == T_NUM) { snprintf(buf, max, "%.15g", v.num); } else if (v.tipo == T_STR) { buf[0] = '"'; int pos = 1; for (int i = 0; v.str[i] && pos < max-2; i++) { if (v.str[i] == '"') { buf[pos++] = '\\'; buf[pos++] = '"'; } else if (v.str[i] == '\\') { buf[pos++] = '\\'; buf[pos++] = '\\'; } else if (v.str[i] == '\n') { buf[pos++] = '\\'; buf[pos++] = 'n'; } else if (v.str[i] == '\t') { buf[pos++] = '\\'; buf[pos++] = 't'; } else buf[pos++] = v.str[i]; } buf[pos++] = '"'; buf[pos] = 0; } else if (v.tipo == T_LISTA) { int pos = 0; buf[pos++] = '['; for (int i = 0; i < v.tam_lista && pos < max-10; i++) { if (i > 0) buf[pos++] = ','; char elem[4096]; json_serialize(v.lista[i], elem, 4096, indent+1); pos += snprintf(buf+pos, max-pos, "%s", elem); } buf[pos++] = ']'; buf[pos] = 0; } else if (v.tipo == T_DICT) { int pos = 0; buf[pos++] = '{'; for (int i = 0; i < v.tam_dict && pos < max-10; i++) { if (i > 0) buf[pos++] = ','; pos += snprintf(buf+pos, max-pos, "\"%s\":", v.dict_claves[i]); char val[4096]; json_serialize(v.dict_vals[i], val, 4096, indent+1); pos += snprintf(buf+pos, max-pos, "%s", val); } buf[pos++] = '}'; buf[pos] = 0; } else { snprintf(buf, max, "null"); } }
+
+// === NUEVO JSON SEGURO CON WBuf ===
+static void json_ser(Valor v, WBuf *b) {
+    char t[64];
+    switch (v.tipo) {
+    case T_NUM: snprintf(t, sizeof t, "%.15g", v.num); wb_add(b, t); break;
+    case T_STR:
+        wb_add(b, "\"");
+        for (const char *q = v.str ? v.str : ""; *q; q++) {
+            if (*q == '"') wb_add(b, "\\\"");
+            else if (*q == '\\') wb_add(b, "\\\\");
+            else if (*q == '\n') wb_add(b, "\\n");
+            else if (*q == '\t') wb_add(b, "\\t");
+            else { char c[2] = {*q, 0}; wb_add(b, c); }
+        }
+        wb_add(b, "\"");
+        break;
+    case T_LISTA:
+        wb_add(b, "[");
+        for (int i = 0; i < v.tam_lista; i++) { if (i) wb_add(b, ","); json_ser(v.lista[i], b); }
+        wb_add(b, "]");
+        break;
+    case T_DICT:
+        wb_add(b, "{");
+        for (int i = 0; i < v.tam_dict; i++) {
+            if (i) wb_add(b, ",");
+            Valor k = val_str(v.dict_claves[i]);
+            json_ser(k, b); val_free(k);
+            wb_add(b, ":");
+            json_ser(v.dict_vals[i], b);
+        }
+        wb_add(b, "}");
+        break;
+    default: wb_add(b, "null");
+    }
+}
+
+void json_serialize(Valor v, char *buf, int max, int indent) {
+    WBuf jb = {0};
+    json_ser(v, &jb);
+    if (jb.d) { strncpy(buf, jb.d, max - 1); buf[max - 1] = 0; free(jb.d); }
+    else { buf[0] = 0; }
+}
+// === FIN NUEVO JSON ===
 size_t curl_callback(void *contents, size_t size, size_t nmemb, void *userp) { size_t total = size * nmemb; char *new_buf = realloc(http_buf, http_buf_len + total + 1); if (!new_buf) return 0; http_buf = new_buf; memcpy(http_buf + http_buf_len, contents, total); http_buf_len += total; http_buf[http_buf_len] = 0; return total; }
 typedef struct { Valor *filas; int nfilas; char **columnas; int ncols; } ResultadoSQL;
 int sql_callback(void *data, int ncols, char **values, char **colnames) { ResultadoSQL *r = (ResultadoSQL*)data; if (r->nfilas == 0) { r->ncols = ncols; r->columnas = malloc(ncols * sizeof(char*)); for (int i = 0; i < ncols; i++) r->columnas[i] = strdup(colnames[i]); } if(r->nfilas >= 10000){error_suave("consulta devuelve demasiadas filas",linea_actual); return 1;} Valor *cols = malloc(ncols * sizeof(Valor)); for (int i = 0; i < ncols; i++) cols[i] = val_str(values[i] ? values[i] : ""); char **claves = malloc(ncols * sizeof(char*)); for (int i = 0; i < ncols; i++) claves[i] = strdup(r->columnas[i]); r->filas[r->nfilas] = val_dict(claves, cols, ncols); free(cols); r->nfilas++; return 0; }
