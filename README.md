@@ -1,6 +1,6 @@
-# 🧠 LG Language
+# 🧠 PJScript
 
-**LG** es un lenguaje de programación interpretado, nativo y escrito 100% en C desde cero. Diseñado para ser ligero, portable y con capacidades integradas de Inteligencia Artificial, bases de datos y desarrollo web.
+**PJScript** es un lenguaje de programación interpretado, nativo y escrito 100% en C desde cero. Diseñado para ser ligero, portable y con capacidades integradas de Inteligencia Artificial, bases de datos y desarrollo web.
 
 ## ✨ Características
 - ✅ **Nativo**: Compilado con `clang`, sin dependencias pesadas (solo `libcurl` y `sqlite3`).
@@ -8,7 +8,7 @@
 - ✅ **Estructuras de control**: `si/sino/fin`, `mientras/fin`, `para/fin`.
 - ✅ **Funciones**: Parámetros, retorno y manejo de scopes.
 - ✅ **Manejo de errores**: `intentar / capturar / fin`.
-- ✅ **Módulos**: `importar "archivo.lg"`.
+- ✅ **Módulos**: `importar "archivo.pj"`.
 - ✅ **IA y Matemáticas**: Operaciones matriciales, ReLU, Sigmoide, Softmax, descenso de gradiente y MSE.
 - ✅ **Conectividad**: Cliente HTTP GET/POST y Servidor Web nativo.
 - ✅ **Persistencia**: SQLite integrado y manejo de archivos.
@@ -22,10 +22,10 @@
 # macOS: brew install curl sqlite
 
 # Compilar
-clang -O2 -o lg lg.c -lcurl -lsqlite3 -lm
+clang -O2 -o pj lg.c -lcurl -lsqlite3 -lm
 
 # Ejecutar
-./lg demo.lg
+./pj demo.pj
 ```
 
 ## 📚 Ejemplo rápido

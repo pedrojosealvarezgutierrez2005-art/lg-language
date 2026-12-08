@@ -3,3 +3,9 @@ lg
 *.o
 *.txt
 *.json
+pj
+lg
+*.o
+*.out
+*.exe
+.DS_Store

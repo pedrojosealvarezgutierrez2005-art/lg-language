@@ -1,0 +1,49 @@
+imprimir "=== Loop App (Clon Exacto en .PE) ==="
+
+# 1. Estilos (CSS)
+css = "body { background: #FAFAFA; font-family: sans-serif; margin: 0; } .app { max-width: 400px; margin: 0 auto; padding: 20px; min-height: 100vh; position: relative; box-sizing: border-box; } .logo { font-family: Georgia, serif; font-style: italic; color: #5C7C9E; text-align: center; margin-bottom: 5px; } .sub { text-align: center; font-size: 14px; color: #333; margin-bottom: 20px; } .dias { display: flex; justify-content: space-between; font-size: 12px; color: #888; margin-bottom: 20px; } .card { background: #E3EEF9; border-radius: 15px; padding: 15px; margin-bottom: 10px; display: flex; align-items: center; font-size: 14px; color: #333; } .circle { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #5C7C9E; margin-right: 15px; } .navbar { position: absolute; bottom: 20px; left: 20px; right: 20px; background: #2C2523; border-radius: 30px; display: flex; justify-content: space-around; padding: 15px; color: white; font-size: 18px; }"
+
+# 2. Interfaz usando diccionarios nativos
+ui = {
+    "div@class='app'": [
+        {"h1@class='logo'": "Loop"},
+        {"p@class='sub'": "What's cooking? Mehak"},
+        {"div@class='dias'": [
+            {"span": "L"}, {"span": "M"}, {"span": "X"}, {"span": "J"}, {"span": "V"}, {"span": "S"}, {"span": "D"}
+        ]},
+        {"div@id='lista'": [
+            {"div@class='card'": [{"div@class='circle'": ""}, {"span": "Ir al supermercado"}]},
+            {"div@class='card'": [{"div@class='circle'": ""}, {"span": "Reunión con el contable"}]},
+            {"div@class='card'": [{"div@class='circle'": ""}, {"span": "Contenido para redes"}]}
+        ]},
+        {"button@onclick='fetch(\"/api/anadir\").then(r=>r.text()).then(t=>document.getElementById(\"lista\").innerHTML+=t)'@style='background: #A3C2EC; color: white; border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer; display: block; margin: 20px auto; font-weight: bold;'": "+ Añadir Tarea"}
+    ]
+}
+
+# 3. Ensamblaje
+pagina_web = render_html({
+    "html": {
+        "head": {"title": "Loop", "style": css},
+        "body": [ui, {"div@class='navbar'": ["🏠", "📊", "✏️", "👤"]}]
+    }
+})
+
+# 4. Servidor
+servidor = servidor_iniciar(9090)
+imprimir "Abre http://127.0.0.1:9090 en tu navegador"
+
+mientras 1 == 1
+    peticion = servidor_aceptar(servidor)
+    ruta = peticion["ruta"]
+
+    si ruta == "/"
+        servidor_responder(servidor, 200, "text/html", pagina_web)
+
+    sino si ruta == "/api/anadir"
+        nueva_tarea = render_html({"div@class='card'": [{"div@class='circle'": ""}, {"span": "Tarea nueva via AJAX"}]})
+        servidor_responder(servidor, 200, "text/html", nueva_tarea)
+
+    sino
+        servidor_responder(servidor, 404, "text/html", h1("404"))
+    fin
+fin
