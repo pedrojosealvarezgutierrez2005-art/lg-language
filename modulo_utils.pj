@@ -1,0 +1,28 @@
+# === MÓDULO DE UTILIDADES ===
+# Funciones reutilizables para cualquier proyecto
+
+funcion saludar(nombre)
+    imprimir "¡Hola,", nombre, "! Bienvenido a PJScript"
+fin
+
+funcion despedir(nombre)
+    imprimir "¡Hasta luego,", nombre, "!"
+fin
+
+funcion es_par(n)
+    si n % 2 == 0
+        retornar 1
+    sino
+        retornar 0
+    fin
+fin
+
+funcion factorial(n)
+    si n <= 1
+        retornar 1
+    sino
+        retornar n * factorial(n - 1)
+    fin
+fin
+
+imprimir "✅ Módulo utils cargado"

@@ -1,0 +1,14 @@
+# === TEST DEL SISTEMA DE MÓDULOS ===
+imprimir "=== Cargando módulo utils ==="
+importar "modulo_utils.pj"
+
+imprimir ""
+imprimir "=== Probando funciones del módulo ==="
+saludar("Pedro")
+imprimir "¿4 es par?", es_par(4)
+imprimir "¿5 es par?", es_par(5)
+imprimir "Factorial de 5:", factorial(5)
+despedir("Pedro")
+
+imprimir ""
+imprimir "✅ Sistema de módulos funcionando"
