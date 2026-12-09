@@ -201,7 +201,6 @@ void set_var(const char *nombre, Valor val) {
     /* Buscar variable existente y actualizar, o crear si no existe */
     Variable *v = buscar_var(nombre);
     if (v) {
-        val_free(v->val);
         val_free(v->val); v->val = val;
     } else {
         Variable *nv = crear_var(nombre);
@@ -297,6 +296,21 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     if(!strcmp(nombre_func,"log")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_NUM){val_free(a); error_suave("log requiere numero",linea_llamada);} double r=log(a.num); val_free(a); return val_num(r); }
     if(!strcmp(nombre_func,"sin")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; double r=sin(a.num); val_free(a); return val_num(r); }
     if(!strcmp(nombre_func,"cos")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_NUM){val_free(a); error_suave("cos requiere numero",linea_llamada);} double r=cos(a.num); val_free(a); return val_num(r); }
+
+    // === FUNCIONES DE TEXTO ===
+    if(!strcmp(nombre_func,"longitud")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("longitud requiere string",linea_llamada);} int len=strlen(a.str); val_free(a); return val_num(len); }
+    if(!strcmp(nombre_func,"mayusculas")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("mayusculas requiere string",linea_llamada);} char *s=strdup(a.str); for(int i=0;s[i];i++) s[i]=toupper(s[i]); val_free(a); Valor r=val_str(s); free(s); return r; }
+    if(!strcmp(nombre_func,"minusculas")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("minusculas requiere string",linea_llamada);} char *s=strdup(a.str); for(int i=0;s[i];i++) s[i]=tolower(s[i]); val_free(a); Valor r=val_str(s); free(s); return r; }
+    if(!strcmp(nombre_func,"subtexto")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor ini=expr(); sp(); if(*p==',') p++; Valor fin=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); val_free(ini); val_free(fin); error_suave("subtexto requiere string",linea_llamada);} int i=(int)ini.num, f=(int)fin.num; if(i<0) i=0; if(f>strlen(a.str)) f=strlen(a.str); char *s=malloc(f-i+1); strncpy(s, a.str+i, f-i); s[f-i]=0; val_free(a); val_free(ini); val_free(fin); Valor r=val_str(s); free(s); return r; }
+    if(!strcmp(nombre_func,"dividir")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor sep=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR || sep.tipo!=T_STR){val_free(a); val_free(sep); error_suave("dividir requiere strings",linea_llamada);} char *s=strdup(a.str); char *delim=strdup(sep.str); int count=1; for(char *t=s; *t; t++) if(*t==delim[0]) count++; Valor *elems=malloc(count*sizeof(Valor)); int idx=0; char *token=strtok(s, delim); while(token && idx<count){elems[idx++]=val_str(token); token=strtok(NULL, delim);} val_free(a); val_free(sep); free(s); free(delim); Valor r=val_lista(elems, idx); return r; }
+    if(!strcmp(nombre_func,"unir")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor sep=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA || sep.tipo!=T_STR){val_free(a); val_free(sep); error_suave("unir requiere lista y string",linea_llamada);} WBuf wb={0}; for(int i=0;i<a.tam_lista;i++){ if(i>0) wb_add(&wb, sep.str); if(a.lista[i].tipo==T_STR) wb_add(&wb, a.lista[i].str?a.lista[i].str:""); else { char t[64]; snprintf(t,64,"%.15g",a.lista[i].num); wb_add(&wb, t); } } val_free(a); val_free(sep); Valor r=val_str(wb.d?wb.d:""); free(wb.d); return r; }
+    // === FIN FUNCIONES DE TEXTO ===
+
+    // === FUNCIONES DE LISTA ===
+    if(!strcmp(nombre_func,"agregar")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor elem=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA){val_free(a); val_free(elem); error_suave("agregar requiere lista",linea_llamada);} Valor r=val_num(0); r.tipo=T_LISTA; r.tam_lista=a.tam_lista+1; r.lista=malloc(r.tam_lista*sizeof(Valor)); for(int i=0;i<a.tam_lista;i++) r.lista[i]=val_copy(a.lista[i]); r.lista[a.tam_lista]=val_copy(elem); /* No liberar a ni elem: set_var gestionará la memoria */ return r; }
+    if(!strcmp(nombre_func,"longitud_lista")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA){val_free(a); error_suave("longitud_lista requiere lista",linea_llamada);} int len=a.tam_lista; val_free(a); return val_num(len); }
+    // === FIN FUNCIONES DE LISTA ===
+
     if(!strcmp(nombre_func,"tan")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; double r=tan(a.num); val_free(a); return val_num(r); }
     if(!strcmp(nombre_func,"rand")){ sp(); if(*p=='(') p++; if(*p==')') p++; return val_num((double)rand()/RAND_MAX); }
     if(!strcmp(nombre_func,"semilla")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; srand((unsigned int)a.num); val_free(a); return val_num(0); }
