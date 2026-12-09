@@ -1,0 +1,119 @@
+# === SERVIDOR API REST v5.0 - SIN FUNCIONES (100% inline) ===
+# Evita bugs de scope y comparación de diccionarios en funciones
+
+u1 = {"id": 1, "nombre": "Pedro", "edad": 21, "carrera": "Bioanalisis"}
+u2 = {"id": 2, "nombre": "Maria", "edad": 22, "carrera": "Medicina"}
+u3 = {"id": 3, "nombre": "Juan", "edad": 20, "carrera": "Ingenieria"}
+
+imprimir "=== SERVIDOR API REST v5.0 ==="
+imprimir "Iniciando en puerto 8080..."
+idx = servidor_iniciar(8080)
+imprimir "Servidor listo"
+
+mientras 1
+    datos = servidor_aceptar(idx)
+    si datos["ruta"] != ""
+        ruta = datos["ruta"]
+        imprimir "[LOG]", ruta
+        respondido = 0
+
+        # Ruta: /
+        si ruta == "/" && respondido == 0
+            servidor_responder(0, 200, "text/html", "<h1>PJScript API v5</h1><ul><li><a href='/api/usuarios'>usuarios</a></li><li><a href='/api/usuario/1'>usuario/1</a></li><li><a href='/api/health'>health</a></li></ul>")
+            respondido = 1
+        fin
+
+        # Ruta: /api/health
+        si ruta == "/api/health" && respondido == 0
+            servidor_responder(0, 200, "application/json", '{"status":"ok","version":"5.0"}')
+            respondido = 1
+        fin
+
+        # Ruta: /api/usuarios - Construcción manual sin bucles
+        si ruta == "/api/usuarios" && respondido == 0
+            c1 = '{"id": '
+            c1 = c1 + u1["id"]
+            c1 = c1 + ', "nombre": "'
+            c1 = c1 + u1["nombre"]
+            c1 = c1 + '", "edad": '
+            c1 = c1 + u1["edad"]
+            c1 = c1 + ', "carrera": "'
+            c1 = c1 + u1["carrera"]
+            c1 = c1 + '"}'
+            c2 = '{"id": '
+            c2 = c2 + u2["id"]
+            c2 = c2 + ', "nombre": "'
+            c2 = c2 + u2["nombre"]
+            c2 = c2 + '", "edad": '
+            c2 = c2 + u2["edad"]
+            c2 = c2 + ', "carrera": "'
+            c2 = c2 + u2["carrera"]
+            c2 = c2 + '"}'
+            c3 = '{"id": '
+            c3 = c3 + u3["id"]
+            c3 = c3 + ', "nombre": "'
+            c3 = c3 + u3["nombre"]
+            c3 = c3 + '", "edad": '
+            c3 = c3 + u3["edad"]
+            c3 = c3 + ', "carrera": "'
+            c3 = c3 + u3["carrera"]
+            c3 = c3 + '"}'
+            cuerpo = "[" + c1 + "," + c2 + "," + c3 + "]"
+            servidor_responder(0, 200, "application/json", cuerpo)
+            respondido = 1
+        fin
+
+        # Ruta: /api/usuario/:id - Acceso directo sin funciones
+        si longitud(ruta) >= 14 && subtexto(ruta, 0, 13) == "/api/usuario/" && respondido == 0
+            id_str = subtexto(ruta, 13, longitud(ruta))
+            encontrado = 0
+            si id_str == "1"
+                cuerpo = '{"id": '
+                cuerpo = cuerpo + u1["id"]
+                cuerpo = cuerpo + ', "nombre": "'
+                cuerpo = cuerpo + u1["nombre"]
+                cuerpo = cuerpo + '", "edad": '
+                cuerpo = cuerpo + u1["edad"]
+                cuerpo = cuerpo + ', "carrera": "'
+                cuerpo = cuerpo + u1["carrera"]
+                cuerpo = cuerpo + '"}'
+                encontrado = 1
+            fin
+            si id_str == "2"
+                cuerpo = '{"id": '
+                cuerpo = cuerpo + u2["id"]
+                cuerpo = cuerpo + ', "nombre": "'
+                cuerpo = cuerpo + u2["nombre"]
+                cuerpo = cuerpo + '", "edad": '
+                cuerpo = cuerpo + u2["edad"]
+                cuerpo = cuerpo + ', "carrera": "'
+                cuerpo = cuerpo + u2["carrera"]
+                cuerpo = cuerpo + '"}'
+                encontrado = 1
+            fin
+            si id_str == "3"
+                cuerpo = '{"id": '
+                cuerpo = cuerpo + u3["id"]
+                cuerpo = cuerpo + ', "nombre": "'
+                cuerpo = cuerpo + u3["nombre"]
+                cuerpo = cuerpo + '", "edad": '
+                cuerpo = cuerpo + u3["edad"]
+                cuerpo = cuerpo + ', "carrera": "'
+                cuerpo = cuerpo + u3["carrera"]
+                cuerpo = cuerpo + '"}'
+                encontrado = 1
+            fin
+            si encontrado == 1
+                servidor_responder(0, 200, "application/json", cuerpo)
+            sino
+                servidor_responder(0, 404, "application/json", '{"error":"Usuario no encontrado"}')
+            fin
+            respondido = 1
+        fin
+
+        # Ruta no encontrada
+        si respondido == 0
+            servidor_responder(0, 404, "application/json", '{"error":"Ruta no encontrada"}')
+        fin
+    fin
+fin
