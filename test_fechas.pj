@@ -1,0 +1,27 @@
+# === TEST DE FECHAS Y BENCHMARK ===
+
+imprimir "=== 1. Fecha y Hora ==="
+imprimir "Hoy es:", fecha()
+imprimir "Son las:", hora()
+
+imprimir ""
+imprimir "=== 2. Benchmark ==="
+imprimir "Calculando 10,000 operaciones..."
+
+inicio = tiempo_actual()
+
+suma = 0
+i = 0
+mientras i != 10000
+    suma = suma + (i * i)
+    i = i + 1
+fin
+
+fin_tiempo = tiempo_actual()
+duracion = fin_tiempo - inicio
+
+imprimir "Resultado:", suma
+imprimir "Tiempo:", duracion, "milisegundos"
+
+imprimir ""
+imprimir "✅ Sistema de tiempo funcionando"

@@ -1,0 +1,12 @@
+# === TEST DE FUNCIONES DE LISTA ===
+
+imprimir "=== 1. Ordenar Lista ==="
+numeros = [5, 2, 9, 1, 5, 6]
+imprimir "Original:", numeros
+ordenados = ordenar(numeros)
+imprimir "Ordenados:", ordenados
+
+imprimir ""
+imprimir "=== 2. Máximo y Mínimo ==="
+imprimir "El máximo es:", maximo(numeros)
+imprimir "El mínimo es:", minimo(numeros)
