@@ -74,6 +74,20 @@ static int servidor_fd = -1;
 char *http_buf = NULL; size_t http_buf_len = 0; long http_codigo = 0;
 jmp_buf jmp_errores; int en_intentar = 0; int linea_error = 0; char mensaje_error[1024] = "";
 int linea_actual = 0;
+
+int es_sino_si(char *linea) {
+    char *p = linea;
+    while(*p == ' ' || *p == '\t') p++;
+    if(!strncmp(p, "sino", 4) && !isalnum(p[4]) && p[4] != '_') {
+        p += 4;
+        while(*p == ' ' || *p == '\t') p++;
+        if(!strncmp(p, "si", 2) && !isalnum(p[2]) && p[2] != '_') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void ejecutar_bloque(int inicio, int fin_linea, int es_funcion);
 Valor val_str(const char *s);
 static void _html_esc(const char *s, char *out, int max){
@@ -146,6 +160,29 @@ static Valor _html_attr(const char*tag,const char*an,const char*av,Valor*c){
 }
 Valor llamar_funcion(char *nombre_func, int linea_llamada);
 void leer_nombre(char *s);
+
+int buscar_clave_dict(Valor *dict, const char *clave);
+int comparar_valores(Valor a, Valor b) {
+    if (a.tipo != b.tipo) return 0;
+    if (a.tipo == T_NUM) return a.num == b.num;
+    if (a.tipo == T_STR) return (a.str && b.str) ? strcmp(a.str, b.str) == 0 : (a.str == b.str);
+    if (a.tipo == T_LISTA) {
+        if (a.tam_lista != b.tam_lista) return 0;
+        for (int i = 0; i < a.tam_lista; i++) if (!comparar_valores(a.lista[i], b.lista[i])) return 0;
+        return 1;
+    }
+    if (a.tipo == T_DICT) {
+        if (a.tam_dict != b.tam_dict) return 0;
+        for (int i = 0; i < a.tam_dict; i++) {
+            int j = buscar_clave_dict(&b, a.dict_claves[i]);
+            if (j < 0) return 0;
+            if (!comparar_valores(a.dict_vals[i], b.dict_vals[j])) return 0;
+        }
+        return 1;
+    }
+    return 0;
+}
+
 Valor expr(void);
 Valor atomo(void);
 int procesar_modulo(const char *ruta);
@@ -283,7 +320,7 @@ Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') 
 
 Valor term(void) { Valor v=atomo(); for(;;){sp(); if(*p=='*'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num*=b.num; else error_suave("no se puede multiplicar texto",linea_actual);} else if(*p=='/'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){if(b.num==0) error_suave("division por cero",linea_actual); v.num/=b.num;} else error_suave("no se puede dividir texto",linea_actual);} else if(*p=='%'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){long d=(long)b.num; if(d==0) error_suave("modulo por cero",linea_actual); v.num=d?(long)v.num%d:0;} else error_suave("no se puede aplicar modulo a texto",linea_actual);} else break;} return v; }
 Valor suma(void) { Valor v=term(); for(;;){sp(); if(*p=='+'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num+=b.num; else {char buf[2048]; char s1[1024],s2[1024]; if(v.tipo==T_NUM) snprintf(s1,1024,"%.15g",v.num); else strncpy(s1,v.str?v.str:"",1023); if(b.tipo==T_NUM) snprintf(s2,1024,"%.15g",b.num); else snprintf(s2,1024,"%s",b.str?b.str:""); snprintf(buf,2048,"%s%s",s1,s2); val_free(v); v=val_str(buf);}} else if(*p=='-'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num-=b.num; else error_suave("no se puede restar texto",linea_actual);} else break;} return v; }
-Valor expr(void) { Valor a=suma(); sp(); if(!strncmp(p,"==",2)){p+=2; Valor b=suma(); if(a.tipo==T_STR && b.tipo==T_STR){ a=val_num(strcmp(a.str?a.str:"",b.str?b.str:"")==0?1:0); } else { a=val_num(a.num==b.num); } val_free(b); } else if(!strncmp(p,"!=",2)){p+=2; Valor b=suma(); if(a.tipo==T_STR && b.tipo==T_STR){ a=val_num(strcmp(a.str?a.str:"",b.str?b.str:"")!=0?1:0); } else { a=val_num(a.num!=b.num); } val_free(b); } else if(!strncmp(p,"<=",2)){p+=2; Valor b=suma(); a=val_num(a.num<=b.num); val_free(b);} else if(!strncmp(p,">=",2)){p+=2; Valor b=suma(); a=val_num(a.num>=b.num); val_free(b);} else if(*p=='<'){p++; Valor b=suma(); a=val_num(a.num<b.num); val_free(b);} else if(*p=='>'){p++; Valor b=suma(); a=val_num(a.num>b.num); val_free(b);} 
+Valor expr(void) { Valor a=suma(); sp(); if(!strncmp(p,"==",2)){p+=2; Valor b=suma(); a=val_num(comparar_valores(a,b)?1:0); val_free(b); } else if(!strncmp(p,"!=",2)){p+=2; Valor b=suma(); a=val_num(comparar_valores(a,b)?0:1); val_free(b); } else if(!strncmp(p,"<=",2)){p+=2; Valor b=suma(); a=val_num(a.num<=b.num); val_free(b);} else if(!strncmp(p,">=",2)){p+=2; Valor b=suma(); a=val_num(a.num>=b.num); val_free(b);} else if(*p=='<'){p++; Valor b=suma(); a=val_num(a.num<b.num); val_free(b);} else if(*p=='>'){p++; Valor b=suma(); a=val_num(a.num>b.num); val_free(b);} 
     if(!strncmp(p,"&&",2)){p+=2; Valor b=expr(); a=val_num(a.num && b.num); val_free(b);} 
     else if(!strncmp(p,"||",2)){p+=2; Valor b=expr(); a=val_num(a.num || b.num); val_free(b);} 
     return a; }
@@ -318,11 +355,6 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     // === FUNCIONES DE LISTA ===
     if(!strcmp(nombre_func,"agregar")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor elem=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA){val_free(a); val_free(elem); error_suave("agregar requiere lista",linea_llamada);} Valor r=val_num(0); r.tipo=T_LISTA; r.tam_lista=a.tam_lista+1; r.lista=malloc(r.tam_lista*sizeof(Valor)); for(int i=0;i<a.tam_lista;i++) r.lista[i]=val_copy(a.lista[i]); r.lista[a.tam_lista]=val_copy(elem); /* No liberar a ni elem: set_var gestionará la memoria */ return r; }
     if(!strcmp(nombre_func,"longitud_lista")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA){val_free(a); error_suave("longitud_lista requiere lista",linea_llamada);} int len=a.tam_lista; val_free(a); return val_num(len); }
-
-    // === FUNCIONES DE ARCHIVOS ===
-    if(!strcmp(nombre_func,"leer_archivo")){ sp(); if(*p=='(') p++; Valor ruta=expr(); sp(); if(*p==')') p++; if(ruta.tipo!=T_STR){val_free(ruta); error_suave("leer_archivo requiere string",linea_llamada);} FILE *f=fopen(ruta.str,"r"); if(!f){val_free(ruta); error_suave("archivo no encontrado",linea_llamada);} fseek(f, 0, SEEK_END); long fsize = ftell(f); fseek(f, 0, SEEK_SET); char *content = malloc(fsize + 1); fread(content, 1, fsize, f); fclose(f); content[fsize] = 0; val_free(ruta); Valor r = val_str(content); free(content); return r; }
-    if(!strcmp(nombre_func,"escribir_archivo")){ sp(); if(*p=='(') p++; Valor ruta=expr(); sp(); if(*p==',') p++; Valor cont=expr(); sp(); if(*p==')') p++; if(ruta.tipo!=T_STR || cont.tipo!=T_STR){val_free(ruta); val_free(cont); error_suave("escribir_archivo requiere strings",linea_llamada);} FILE *f=fopen(ruta.str,"w"); if(!f){val_free(ruta); val_free(cont); error_suave("no se pudo crear archivo",linea_llamada);} fputs(cont.str, f); fclose(f); val_free(ruta); val_free(cont); return val_num(1); }
-
     // === FIN FUNCIONES DE LISTA ===
 
     if(!strcmp(nombre_func,"tan")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; double r=tan(a.num); val_free(a); return val_num(r); }
@@ -396,22 +428,49 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     if(!strcmp(nombre_func,"div_id")){sp();if(*p=='(')p++;Valor id=expr();sp();if(*p==',')p++;Valor children=expr();sp();if(*p==')')p++;char buf[65536]={0};char attrs[1024];snprintf(attrs,sizeof(attrs),"id=\"%s\"",id.str?id.str:"");_html_tag(buf,sizeof(buf),"div",attrs,&children);val_free(id);val_free(children);return val_str(buf);}
     if(!strcmp(nombre_func,"boton_ajax")){sp();if(*p=='(')p++;Valor txt=expr();sp();if(*p==',')p++;Valor url=expr();sp();if(*p==',')p++;Valor tid=expr();sp();if(*p==')')p++;char buf[65536]={0};snprintf(buf,sizeof(buf),"<button onclick=\"fetch('%s').then(r=>r.text()).then(t=>document.getElementById('%s').innerHTML=t)\">%s</button>",url.str?url.str:"",tid.str?tid.str:"",txt.str?txt.str:"");val_free(txt);val_free(url);val_free(tid);return val_str(buf);}
 
-    Funcion *f=buscar_func(nombre_func); if(!f) 
-    // === FUNCIONES DE ARCHIVOS ===
-    if(!strcmp(nombre_func,"leer_archivo")){ sp(); if(*p=='(') p++; Valor ruta=expr(); sp(); if(*p==')') p++; if(ruta.tipo!=T_STR){val_free(ruta); error_suave("leer_archivo requiere string",linea_llamada);} FILE *f=fopen(ruta.str,"r"); if(!f){val_free(ruta); error_suave("archivo no encontrado",linea_llamada);} fseek(f, 0, SEEK_END); long fsize = ftell(f); fseek(f, 0, SEEK_SET); char *content = malloc(fsize + 1); fread(content, 1, fsize, f); fclose(f); content[fsize] = 0; val_free(ruta); Valor r = val_str(content); free(content); return r; }
-    if(!strcmp(nombre_func,"escribir_archivo")){ sp(); if(*p=='(') p++; Valor ruta=expr(); sp(); if(*p==',') p++; Valor cont=expr(); sp(); if(*p==')') p++; if(ruta.tipo!=T_STR || cont.tipo!=T_STR){val_free(ruta); val_free(cont); error_suave("escribir_archivo requiere strings",linea_llamada);} FILE *f=fopen(ruta.str,"w"); if(!f){val_free(ruta); val_free(cont); error_suave("no se pudo crear archivo",linea_llamada);} fputs(cont.str, f); fclose(f); val_free(ruta); val_free(cont); return val_num(1); }
+    // === EJECUCIÓN DE FUNCIONES DE USUARIO ===
+    Funcion *f_user = buscar_func(nombre_func);
+    if (f_user) {
+        sp();
+        if (*p == '(') {
+            p++;
+            int arg_idx = 0;
+            while (*p && *p != ')') {
+                sp();
+                if (*p == ')') break;
+                Valor arg = expr();
+                if (arg_idx < f_user->nparams) {
+                    set_var(f_user->params[arg_idx], arg);
+                } else {
+                    val_free(arg);
+                }
+                arg_idx++;
+                sp();
+                if (*p == ',') p++;
+            }
+            if (*p == ')') p++;
+        }
+        
+        int ret_antes = retornando;
+        Valor val_ret_antes = val_copy(valor_retorno);
+        
+        retornando = 0;
+        valor_retorno = val_num(0);
+        
+        push_scope();
+        ejecutar_bloque(f_user->linea_inicio, f_user->linea_fin, 1);
+        pop_scope();
+        
+        Valor res = val_copy(valor_retorno);
+        
+        retornando = ret_antes;
+        val_free(valor_retorno);
+        valor_retorno = val_ret_antes;
+        
+        return res;
+    }
     
-    // === FUNCIONES DE TIEMPO ===
-    if(!strcmp(nombre_func,"fecha")){ sp(); if(*p=='(') p++; if(*p==')') p++; time_t t=time(NULL); struct tm tm=*localtime(&t); char buf[20]; strftime(buf, sizeof(buf), "%Y-%m-%d", &tm); return val_str(buf); }
-    if(!strcmp(nombre_func,"hora")){ sp(); if(*p=='(') p++; if(*p==')') p++; time_t t=time(NULL); struct tm tm=*localtime(&t); char buf[20]; strftime(buf, sizeof(buf), "%H:%M:%S", &tm); return val_str(buf); }
-    if(!strcmp(nombre_func,"tiempo_actual")){ sp(); if(*p=='(') p++; if(*p==')') p++; return val_num((double)clock() / (CLOCKS_PER_SEC / 1000.0)); }
-    
-    // === FUNCIONES DE LISTA AVANZADAS ===
-    if(!strcmp(nombre_func,"ordenar")){ sp(); if(*p=='(') p++; Valor lista=expr(); sp(); if(*p==')') p++; if(lista.tipo!=T_LISTA){val_free(lista); error_suave("ordenar requiere lista",linea_llamada);} for(int i=0; i<lista.tam_lista; i++){ for(int j=0; j<lista.tam_lista-1; j++){ if(lista.lista[j].tipo==T_NUM && lista.lista[j+1].tipo==T_NUM){ if(lista.lista[j].num > lista.lista[j+1].num){ Valor tmp = lista.lista[j]; lista.lista[j] = lista.lista[j+1]; lista.lista[j+1] = tmp; } } } } return lista; }
-    if(!strcmp(nombre_func,"maximo")){ sp(); if(*p=='(') p++; Valor lista=expr(); sp(); if(*p==')') p++; if(lista.tipo!=T_LISTA){val_free(lista); error_suave("maximo requiere lista",linea_llamada);} double max = -1e99; for(int i=0; i<lista.tam_lista; i++){ if(lista.lista[i].tipo==T_NUM && lista.lista[i].num > max) max = lista.lista[i].num; } val_free(lista); return val_num(max); }
-    if(!strcmp(nombre_func,"minimo")){ sp(); if(*p=='(') p++; Valor lista=expr(); sp(); if(*p==')') p++; if(lista.tipo!=T_LISTA){val_free(lista); error_suave("minimo requiere lista",linea_llamada);} double min = 1e99; for(int i=0; i<lista.tam_lista; i++){ if(lista.lista[i].tipo==T_NUM && lista.lista[i].num < min) min = lista.lista[i].num; } val_free(lista); return val_num(min); }
-
-    error_suave("funcion no definida",linea_llamada);
+    Funcion *f=buscar_func(nombre_func); if(!f) error_suave("funcion no definida",linea_llamada);
     sp(); if(*p=='(') p++;
     
     /* ✅ NUEVO: Crear scope local para la función */
@@ -438,6 +497,31 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     return r;
 }
 
-void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=0,pc=inicio; while(pc<fin_linea&&!retornando){int cur=pc++; linea_actual=cur+1; p=L[cur]; sp(); if(kw(p,"imprimir")){p+=8; imprimir();} else if(kw(p,"leer")){p+=4; sp(); char s[32]; leer_nombre(s); char buf[1024]; fgets(buf,1024,stdin); buf[strcspn(buf,"\n")]=0; set_var(s, val_str(buf));} else if(kw(p,"retornar")){p+=8; sp(); valor_retorno=expr(); retornando=1; return;} else if(kw(p,"para")){ p+=4; sp(); char var_iter[32]; leer_nombre(var_iter); sp(); if(!kw(p,"en")){error_suave("se esperaba 'en' despues de variable",linea_actual); return;} p+=2; sp(); Valor col = expr(); int fin_bloque = buscar_fin(cur, 0); if(col.tipo==T_LISTA){ for(int i=0;i<col.tam_lista;i++){ set_var(var_iter, val_copy(col.lista[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else if(col.tipo==T_DICT){ for(int i=0;i<col.tam_dict;i++){ set_var(var_iter, val_str(col.dict_claves[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else { error_suave("'para' requiere lista o diccionario",linea_actual); } val_free(col); pc = fin_bloque + 1; } else if(kw(p,"intentar")){ int fin_intent = buscar_fin(cur, 1); int hay_captura = 0; int linea_captura = fin_intent; if(kw(L[fin_intent],"capturar")){ hay_captura = 1; linea_captura = fin_intent; fin_intent = buscar_fin(fin_intent, 0); } int nscopes_antes = nscopes; if (try_depth < MAX_TRY_DEPTH && setjmp(try_stack[try_depth]) == 0){ try_depth++; int en_intentar_antes = en_intentar; en_intentar = 1; ejecutar_bloque(cur+1, linea_captura, 0); en_intentar = en_intentar_antes; try_depth--; pc = fin_intent + 1; } else { try_depth--; if(hay_captura){ while(nscopes > nscopes_antes) pop_scope(); set_var("error", val_str(mensaje_error)); ejecutar_bloque(linea_captura+1, fin_intent, 0); } pc = fin_intent + 1; } } else if(kw(p,"si")||kw(p,"mientras")){int w=kw(p,"mientras"); p+=w?8:2; Valor c=expr(); if(c.num){if(t>=256) error_suave("bloques muy anidados",linea_actual); st[t++]=cur;} else if(w) pc=buscar_fin(cur,0)+1; else {int j=buscar_fin(cur,1); if(kw(L[j],"sino")){st[t++]=cur; pc=j+1;} else pc=j+1;}} else if(kw(p,"sino")){if(!t) error_suave("'sino' sin 'si'",linea_actual); int s0=st[--t]; pc=buscar_fin(s0,0)+1;} else if(kw(p,"fin")){if(es_funcion&&t==0) return; if(!t) error_suave("'fin' sobrante",linea_actual); int s0=st[--t]; if(kw(L[s0],"mientras")) pc=s0;} else{char s[32]; leer_nombre(s); sp(); if(s[0]&&*p=='['){ p++; if(*p=='"' || *p=='\''){ char q = *p; p++; char clave[256]; leer_string(clave,256,q); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){ p++; Valor v=expr(); Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_DICT) error_suave("no es diccionario",linea_actual); int idx=buscar_clave_dict(&var->val,clave); if(idx<0){var->val.tam_dict++; var->val.dict_claves=realloc(var->val.dict_claves,var->val.tam_dict*sizeof(char*)); var->val.dict_vals=realloc(var->val.dict_vals,var->val.tam_dict*sizeof(Valor)); var->val.dict_claves[var->val.tam_dict-1]=strdup(clave); var->val.dict_vals[var->val.tam_dict-1]=v;} else {val_free(var->val.dict_vals[idx]); var->val.dict_vals[idx]=v;} } else error_suave("se esperaba '='",linea_actual); } else { Valor idx_val=expr(); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){p++; Valor v=expr(); int idx=(int)idx_val.num; Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_LISTA) error_suave("no es lista",linea_actual); if(idx<0||idx>=var->val.tam_lista) error_suave("indice fuera de rango",linea_actual); val_free(var->val.lista[idx]); var->val.lista[idx]=v;} else error_suave("se esperaba '='",linea_actual); } } else if(s[0]&&*p=='='&&p[1]!='='){p++; Valor v=expr(); set_var(s, v);} else if(*p=='('){Valor ret=llamar_funcion(s, linea_actual); val_free(ret);} else error_suave("no entiendo esta linea",linea_actual); } } }
+void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=0,pc=inicio; while(pc<fin_linea&&!retornando){int cur=pc++; linea_actual=cur+1; p=L[cur]; sp(); if(kw(p,"imprimir")){p+=8; imprimir();} else if(kw(p,"leer")){p+=4; sp(); char s[32]; leer_nombre(s); char buf[1024]; fgets(buf,1024,stdin); buf[strcspn(buf,"\n")]=0; set_var(s, val_str(buf));} else if(kw(p,"retornar")){p+=8; sp(); valor_retorno=expr(); retornando=1; return;} else if(kw(p,"para")){ p+=4; sp(); char var_iter[32]; leer_nombre(var_iter); sp(); if(!kw(p,"en")){error_suave("se esperaba 'en' despues de variable",linea_actual); return;} p+=2; sp(); Valor col = expr(); int fin_bloque = buscar_fin(cur, 0); if(col.tipo==T_LISTA){ for(int i=0;i<col.tam_lista;i++){ set_var(var_iter, val_copy(col.lista[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else if(col.tipo==T_DICT){ for(int i=0;i<col.tam_dict;i++){ set_var(var_iter, val_str(col.dict_claves[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else { error_suave("'para' requiere lista o diccionario",linea_actual); } val_free(col); pc = fin_bloque + 1; } else if(kw(p,"intentar")){ int fin_intent = buscar_fin(cur, 1); int hay_captura = 0; int linea_captura = fin_intent; if(kw(L[fin_intent],"capturar")){ hay_captura = 1; linea_captura = fin_intent; fin_intent = buscar_fin(fin_intent, 0); } int nscopes_antes = nscopes; if (try_depth < MAX_TRY_DEPTH && setjmp(try_stack[try_depth]) == 0){ try_depth++; int en_intentar_antes = en_intentar; en_intentar = 1; ejecutar_bloque(cur+1, linea_captura, 0); en_intentar = en_intentar_antes; try_depth--; pc = fin_intent + 1; } else { try_depth--; if(hay_captura){ while(nscopes > nscopes_antes) pop_scope(); set_var("error", val_str(mensaje_error)); ejecutar_bloque(linea_captura+1, fin_intent, 0); } pc = fin_intent + 1; } } else if(kw(p,"si")||kw(p,"mientras")){int w=kw(p,"mientras"); p+=w?8:2; Valor c=expr(); if(c.num){if(t>=256) error_suave("bloques muy anidados",linea_actual); st[t++]=cur;} else if(w) pc=buscar_fin(cur,0)+1; else {int j=buscar_fin(cur,1); if(kw(L[j],"sino")){if(es_sino_si(L[j])){st[t++]=cur; pc=j;} else {st[t++]=cur; pc=j+1;}} else pc=j+1;}} else if(kw(p,"sino")){
+        if(!t) error_suave("'sino' sin 'si'",linea_actual);
+        int s0=st[--t];
+        p += 4; sp();
+        if(kw(p,"si")){
+            p += 2;
+            Valor c=expr();
+            if(c.num){
+                if(t>=256) error_suave("bloques muy anidados",linea_actual);
+                st[t++]=cur;
+            } else {
+                int j=buscar_fin(cur,1);
+                if(kw(L[j],"sino")){
+                    if(es_sino_si(L[j])){
+                        st[t++]=j;
+                        pc=j;
+                    } else {
+                        st[t++]=j;
+                        pc=j+1;
+                    }
+                } else pc=j+1;
+            }
+        } else {
+            pc=buscar_fin(s0,0)+1;
+        }
+    } else if(kw(p,"fin")){if(es_funcion&&t==0) return; if(!t) error_suave("'fin' sobrante",linea_actual); int s0=st[--t]; if(kw(L[s0],"mientras")) pc=s0;} else{char s[32]; leer_nombre(s); sp(); if(s[0]&&*p=='['){ p++; if(*p=='"' || *p=='\''){ char q = *p; p++; char clave[256]; leer_string(clave,256,q); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){ p++; Valor v=expr(); Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_DICT) error_suave("no es diccionario",linea_actual); int idx=buscar_clave_dict(&var->val,clave); if(idx<0){var->val.tam_dict++; var->val.dict_claves=realloc(var->val.dict_claves,var->val.tam_dict*sizeof(char*)); var->val.dict_vals=realloc(var->val.dict_vals,var->val.tam_dict*sizeof(Valor)); var->val.dict_claves[var->val.tam_dict-1]=strdup(clave); var->val.dict_vals[var->val.tam_dict-1]=v;} else {val_free(var->val.dict_vals[idx]); var->val.dict_vals[idx]=v;} } else error_suave("se esperaba '='",linea_actual); } else { Valor idx_val=expr(); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){p++; Valor v=expr(); int idx=(int)idx_val.num; Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_LISTA) error_suave("no es lista",linea_actual); if(idx<0||idx>=var->val.tam_lista) error_suave("indice fuera de rango",linea_actual); val_free(var->val.lista[idx]); var->val.lista[idx]=v;} else error_suave("se esperaba '='",linea_actual); } } else if(s[0]&&*p=='='&&p[1]!='='){p++; Valor v=expr(); set_var(s, v);} else if(*p=='('){Valor ret=llamar_funcion(s, linea_actual); val_free(ret);} else error_suave("no entiendo esta linea",linea_actual); } } }
 void run(void) { int pc=0; while(pc<n){ if (es_modulo[pc]) { pc++; continue; } linea_actual=pc+1; p=L[pc]; sp(); if(kw(p,"funcion")){ p+=7; sp(); char nom[32]; leer_nombre(nom); Funcion *f=&funcs[nfuncs++]; strcpy(f->nombre,nom); f->nparams=0; sp(); if(*p=='('){p++; while(*p&&*p!=')'){sp(); if(*p==')') break; leer_nombre(f->params[f->nparams++]); sp(); if(*p==',') p++;} if(*p==')') p++;} f->linea_inicio=pc+1; f->linea_fin=buscar_fin(pc,0); pc=f->linea_fin+1; } else if(kw(p,"importar")){ p+=8; sp(); if(*p=='"' || *p=='\''){ char q = *p; p++; char ruta[256]; leer_string(ruta,256,q); procesar_modulo(ruta); } else { error_suave("importar requiere ruta entre comillas",linea_actual); } pc++; } else if(kw(p,"mientras")||kw(p,"si")||kw(p,"para")||kw(p,"intentar")){ int fin_linea = buscar_fin(pc, 0) + 1; ejecutar_bloque(pc, fin_linea, 0); pc = fin_linea; } else { ejecutar_bloque(pc,pc+1,0); pc++; } } }
 int main(int argc, char **argv) { signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(argc<2){puts("uso: pj archivo.pj"); curl_global_cleanup(); return 1;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
