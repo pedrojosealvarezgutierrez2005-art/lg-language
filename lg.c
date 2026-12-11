@@ -453,6 +453,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
         
         int ret_antes = retornando;
         Valor val_ret_antes = val_copy(valor_retorno);
+        char *p_antes = p;  // ✅ SALVAR el puntero del parser
         
         retornando = 0;
         valor_retorno = val_num(0);
@@ -466,6 +467,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
         retornando = ret_antes;
         val_free(valor_retorno);
         valor_retorno = val_ret_antes;
+        p = p_antes;  // ✅ RESTAURAR el puntero del parser
         
         return res;
     }
