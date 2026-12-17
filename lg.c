@@ -12,6 +12,7 @@
 #include <arpa/inet.h>
 #include <setjmp.h>
 #include <signal.h>
+#include <ncurses.h>
 #include <fcntl.h>
 
 // === PARCHES DE SEGURIDAD ===
@@ -43,9 +44,9 @@ static int try_depth = 0;
 typedef struct { char nombre[32]; char metodos[20][32]; char params[20][5][32]; int nparams[20]; int lineas_inicio[20]; int lineas_fin[20]; int nmetodos; } Clase;
 Clase clases[MAXCLASES];
 int nclases = 0;
-typedef enum { T_NUM, T_STR, T_LISTA, T_DICT, T_ARCH, T_SQL, T_MATRIZ, T_OBJ } Tipo;
+typedef enum { T_NUM, T_STR, T_LISTA, T_DICT, T_ARCH, T_SQL, T_MATRIZ, T_OBJ, T_ESCENA, T_NODO } Tipo;
 typedef struct Matriz { double *data; int filas; int cols; } Matriz;
-typedef struct Valor { Tipo tipo; double num; char *str; struct Valor *lista; int tam_lista; char **dict_claves; struct Valor *dict_vals; int tam_dict; int arch_idx; int sql_idx; Matriz *mat; char *clase_nombre; } Valor;
+typedef struct Valor { Tipo tipo; double num; char *str; struct Valor *lista; int tam_lista; char **dict_claves; struct Valor *dict_vals; int tam_dict; int arch_idx; int sql_idx; Matriz *mat; char *clase_nombre; int escena_idx; int nodo_idx; } Valor;
 typedef struct { char nombre[32]; Valor val; } Variable;
 typedef struct { char nombre[32]; char params[5][32]; int nparams; int linea_inicio; int linea_fin; } Funcion;
 
@@ -66,6 +67,33 @@ Valor valor_retorno;
 FILE *archivos[MAXARCH]; int narch = 0;
 sqlite3 *dbs[MAXSQL]; int ndbs = 0;
 int servidores[MAXSERV]; int nserv = 0;
+/* === MOTOR GRÁFICO UNIVERSAL (FASE 1: TUI) === */
+#define MAX_ESCENAS 10
+#define MAX_NODOS 1000
+
+typedef enum { NODO_RECT, NODO_TEXT, NODO_BTN } TipoNodo;
+
+typedef struct {
+    TipoNodo tipo;
+    int x, y, w, h;
+    char texto[256];
+    char color[32];
+    int activo;
+} NodoUI;
+
+typedef struct {
+    int ancho, alto;
+    int nodos[MAX_NODOS];
+    int n_nodos;
+    int activo;
+} EscenaUI;
+
+EscenaUI escenas[MAX_ESCENAS];
+int n_escenas = 0;
+NodoUI nodos_ui[MAX_NODOS];
+int n_nodos_ui = 0;
+#include "motor_tui.h"
+
 int ultimo_cliente_fd = -1;
 
 // === SERVIDOR NO-BLOQUEANTE ===
@@ -289,7 +317,7 @@ Valor val_dict(char **claves, Valor *vals, int tam) { Valor v=val_num(0); v.tipo
 void leer_string(char *buf, int max, char quote) { int i = 0; while (*p && *p != quote && i < max-1) { if (*p == '\\' && p[1]) { p++; switch(*p) { case 'n': buf[i++] = '\n'; break; case 't': buf[i++] = '\t'; break; case 'r': buf[i++] = '\r'; break; case '\\': buf[i++] = '\\'; break; case '\'': buf[i++] = '\''; break; case '"': buf[i++] = '"'; break; default: buf[i++] = '\\'; buf[i++] = *p; break; } p++; } else { buf[i++] = *p++; } } buf[i] = 0; if (*p == quote) p++; }
 Valor val_copy(Valor orig) { Valor v; v.tipo=orig.tipo; v.num=orig.num; v.lista=NULL; v.tam_lista=0; v.dict_claves=NULL; v.dict_vals=NULL; v.tam_dict=0; v.arch_idx=orig.arch_idx; v.sql_idx=orig.sql_idx; v.mat=NULL; v.str=NULL; v.clase_nombre = (orig.tipo==T_OBJ && orig.clase_nombre) ? strdup(orig.clase_nombre) : NULL; if (orig.tipo==T_STR) v.str = orig.str ? strdup(orig.str) : NULL; else if (orig.tipo==T_LISTA) { v.tam_lista=orig.tam_lista; v.lista=malloc(v.tam_lista*sizeof(Valor)); for(int i=0;i<v.tam_lista;i++) v.lista[i]=val_copy(orig.lista[i]); } else if (orig.tipo==T_DICT || orig.tipo==T_OBJ) {
         v.tam_dict=orig.tam_dict; v.dict_claves=malloc(v.tam_dict*sizeof(char*)); v.dict_vals=malloc(v.tam_dict*sizeof(Valor)); for(int i=0;i<v.tam_dict;i++){v.dict_claves[i]=strdup(orig.dict_claves[i]); v.dict_vals[i]=val_copy(orig.dict_vals[i]);} } else if (orig.tipo==T_MATRIZ && orig.mat) { v.mat = malloc(sizeof(Matriz)); v.mat->filas=orig.mat->filas; v.mat->cols=orig.mat->cols; v.mat->data = malloc(v.mat->filas * v.mat->cols * sizeof(double)); memcpy(v.mat->data, orig.mat->data, v.mat->filas * v.mat->cols * sizeof(double)); } return v; }
-void val_free(Valor v) { if (v.tipo==T_OBJ && v.clase_nombre) free(v.clase_nombre); if (v.tipo==T_STR && v.str) free(v.str); if (v.tipo==T_LISTA && v.lista) { for(int i=0;i<v.tam_lista;i++) val_free(v.lista[i]); free(v.lista); } if (v.tipo==T_DICT && v.dict_claves) { for(int i=0;i<v.tam_dict;i++){free(v.dict_claves[i]); val_free(v.dict_vals[i]);} free(v.dict_claves); free(v.dict_vals); } if (v.tipo==T_MATRIZ && v.mat) { free(v.mat->data); free(v.mat); } }
+void val_free(Valor v) { if(v.tipo==T_ESCENA||v.tipo==T_NODO) return; if (v.tipo==T_OBJ && v.clase_nombre) free(v.clase_nombre); if (v.tipo==T_STR && v.str) free(v.str); if (v.tipo==T_LISTA && v.lista) { for(int i=0;i<v.tam_lista;i++) val_free(v.lista[i]); free(v.lista); } if (v.tipo==T_DICT && v.dict_claves) { for(int i=0;i<v.tam_dict;i++){free(v.dict_claves[i]); val_free(v.dict_vals[i]);} free(v.dict_claves); free(v.dict_vals); } if (v.tipo==T_MATRIZ && v.mat) { free(v.mat->data); free(v.mat); } }
 
 /* ✅ NUEVO: Funciones de scope */
 void push_scope(void) {
@@ -525,7 +553,7 @@ Valor expr(void) { Valor a=suma(); sp(); if(!strncmp(p,"==",2)){p+=2; Valor b=su
 
 int buscar_fin(int i, int sino) { int d=0; for(int j=i+1;j<n;j++){char *s=L[j]; if(kw(s,"si")||kw(s,"mientras")||kw(s,"funcion")||kw(s,"para")||kw(s,"intentar")) d++; else if(kw(s,"fin")){if(d==0) return j; d--;} else if(sino&&d==0&&kw(s,"sino")) return j; else if(sino&&d==0&&kw(s,"capturar")) return j;} error_suave("falta 'fin'",i+1); return 0; }
 
-void imprimir_valor(Valor v) { if(v.tipo==T_NUM) printf("%.10g",v.num); else if(v.tipo==T_STR) printf("%s",v.str?v.str:""); else if(v.tipo==T_LISTA){printf("["); for(int i=0;i<v.tam_lista;i++){if(i>0) printf(", "); imprimir_valor(v.lista[i]);} printf("]");} else if(v.tipo==T_DICT){printf("{"); for(int i=0;i<v.tam_dict;i++){if(i>0) printf(", "); printf("%s: ",v.dict_claves[i]); imprimir_valor(v.dict_vals[i]);} printf("}");} else if(v.tipo==T_ARCH) printf("<archivo %d>",v.arch_idx); else if(v.tipo==T_SQL) printf("<db %d>",v.sql_idx); else if(v.tipo==T_MATRIZ && v.mat) { printf("Matriz(%dx%d):\n", v.mat->filas, v.mat->cols); for(int i=0; i<v.mat->filas; i++) { for(int j=0; j<v.mat->cols; j++) printf("%8.4g ", v.mat->data[i*v.mat->cols + j]); printf("\n"); } } }
+void imprimir_valor(Valor v) { if(v.tipo==T_NUM) printf("%.10g",v.num); else if(v.tipo==T_STR) printf("%s",v.str?v.str:""); else if(v.tipo==T_LISTA){printf("["); for(int i=0;i<v.tam_lista;i++){if(i>0) printf(", "); imprimir_valor(v.lista[i]);} printf("]");} else if(v.tipo==T_DICT){printf("{"); for(int i=0;i<v.tam_dict;i++){if(i>0) printf(", "); printf("%s: ",v.dict_claves[i]); imprimir_valor(v.dict_vals[i]);} printf("}");} else if(v.tipo==T_ARCH) printf("<archivo %d>",v.arch_idx); else if(v.tipo==T_SQL) printf("<db %d>",v.sql_idx); else if(v.tipo==T_ESCENA || v.tipo==T_NODO) { /* solo indices, no requiere free */ } else if(v.tipo==T_MATRIZ && v.mat) { printf("Matriz(%dx%d):\n", v.mat->filas, v.mat->cols); for(int i=0; i<v.mat->filas; i++) { for(int j=0; j<v.mat->cols; j++) printf("%8.4g ", v.mat->data[i*v.mat->cols + j]); printf("\n"); } } }
 void imprimir(void) { int primero=1; for(;;){sp(); if(*p=='\0') break; Valor v=expr(); if(!primero) printf(" "); primero=0; imprimir_valor(v); val_free(v); sp(); if(*p==',') p++; else break;} putchar('\n'); }
 
 int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { error_suave("no se pudo importar archivo", linea_actual); return 0; } int n_antes = n; char b[8192]; while (n < MAXL && fgets(b, 8192, f)) { char *s = b; while (*s == ' ' || *s == '\t') s++; s[strcspn(s, "\r\n")] = 0; if (!*s || *s == '#') continue; L[n] = strdup(s); es_modulo[n] = 1; n++; } fclose(f); for (int i = n_antes; i < n; i++) { char *line = L[i]; if (kw(line, "funcion")) { char *old_p = p; p = line; p += 7; sp(); char nom[32]; leer_nombre(nom); Funcion *func = &funcs[nfuncs++]; strcpy(func->nombre, nom); func->nparams = 0; sp(); if (*p == '(') { p++; while (*p && *p != ')') { sp(); if (*p == ')') break; leer_nombre(func->params[func->nparams++]); sp(); if (*p == ',') p++; } if (*p == ')') p++; } int d = 0; int fin_func = i; for (int j = i + 1; j < n; j++) { if (kw(L[j], "si") || kw(L[j], "mientras") || kw(L[j], "funcion") || kw(L[j], "para") || kw(L[j], "intentar")) d++; else if (kw(L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } func->linea_inicio = i + 1; func->linea_fin = fin_func; p = old_p; } } int pc_mod = n_antes; while (pc_mod < n) { p = L[pc_mod]; sp(); if (kw(p, "funcion")) { int d = 0; int fin_func = pc_mod; for (int j = pc_mod + 1; j < n; j++) { if (kw(L[j], "si") || kw(L[j], "mientras") || kw(L[j], "funcion") || kw(L[j], "para") || kw(L[j], "intentar")) d++; else if (kw(L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } pc_mod = fin_func + 1; } else if (kw(p, "si") || kw(p, "mientras") || kw(p, "para") || kw(p, "intentar")) { int fin_bloque = buscar_fin(pc_mod, 0) + 1; ejecutar_bloque(pc_mod, fin_bloque, 0); pc_mod = fin_bloque; } else { ejecutar_bloque(pc_mod, pc_mod + 1, 0); pc_mod++; } } return n - n_antes; }
@@ -629,6 +657,28 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     if(!strcmp(nombre_func,"boton_ajax")){sp();if(*p=='(')p++;Valor txt=expr();sp();if(*p==',')p++;Valor url=expr();sp();if(*p==',')p++;Valor tid=expr();sp();if(*p==')')p++;char buf[65536]={0};snprintf(buf,sizeof(buf),"<button onclick=\"fetch('%s').then(r=>r.text()).then(t=>document.getElementById('%s').innerHTML=t)\">%s</button>",url.str?url.str:"",tid.str?tid.str:"",txt.str?txt.str:"");val_free(txt);val_free(url);val_free(tid);return val_str(buf);}
 
     // === EJECUCIÓN DE FUNCIONES DE USUARIO ===
+        /* === MOTOR TUI (dispatch a motor_tui.h) === */
+    if(!strcmp(nombre_func,"iniciar_tui")){ sp(); if(*p=='(') p++; if(*p==')') p++; return m_iniciar_tui(); }
+    if(!strcmp(nombre_func,"terminar_tui")){ sp(); if(*p=='(') p++; if(*p==')') p++; return m_terminar_tui(); }
+    if(!strcmp(nombre_func,"crear_escena")){ sp(); if(*p=='(') p++; Valor w=expr(); sp(); if(*p==',') p++; Valor h=expr(); sp(); if(*p==')') p++; Valor r=m_crear_escena((int)w.num,(int)h.num); val_free(w); val_free(h); return r; }
+    if(!strcmp(nombre_func,"crear_rectangulo")){ sp(); if(*p=='(') p++; Valor x=expr(); sp(); if(*p==',') p++; Valor y=expr(); sp(); if(*p==',') p++; Valor w=expr(); sp(); if(*p==',') p++; Valor h=expr(); sp(); if(*p==',') p++; Valor cc=expr(); sp(); if(*p==')') p++; Valor r=m_crear_rectangulo((int)x.num,(int)y.num,(int)w.num,(int)h.num,cc.str); val_free(x);val_free(y);val_free(w);val_free(h);val_free(cc); return r; }
+    if(!strcmp(nombre_func,"crear_texto")){ sp(); if(*p=='(') p++; Valor x=expr(); sp(); if(*p==',') p++; Valor y=expr(); sp(); if(*p==',') p++; Valor t=expr(); sp(); if(*p==',') p++; Valor cc=expr(); sp(); if(*p==')') p++; Valor r=m_crear_texto((int)x.num,(int)y.num,t.str,cc.str); val_free(x);val_free(y);val_free(t);val_free(cc); return r; }
+    if(!strcmp(nombre_func,"agregar_nodo")){ sp(); if(*p=='(') p++; Valor e=expr(); sp(); if(*p==',') p++; Valor n=expr(); sp(); if(*p==')') p++; Valor r=m_agregar_nodo(e.escena_idx,n.nodo_idx); val_free(e); val_free(n); return r; }
+    if(!strcmp(nombre_func,"renderizar")){ sp(); if(*p=='(') p++; Valor e=expr(); sp(); if(*p==')') p++; Valor r=m_renderizar(e.escena_idx); val_free(e); return r; }
+    if(!strcmp(nombre_func,"esperar_tecla")){ sp(); if(*p=='(') p++; if(*p==')') p++; return m_esperar_tecla(); }
+    if(!strcmp(nombre_func,"mover")){ sp(); if(*p=='(') p++; Valor n=expr(); sp(); if(*p==',') p++; Valor x=expr(); sp(); if(*p==',') p++; Valor y=expr(); sp(); if(*p==')') p++; Valor r=m_mover_nodo(n.nodo_idx,(int)x.num,(int)y.num); val_free(n); val_free(x); val_free(y); return r; }
+    if(!strcmp(nombre_func,"pausar")){ sp(); if(*p=='(') p++; Valor ms=expr(); sp(); if(*p==')') p++; Valor r=m_pausar((int)ms.num); val_free(ms); return r; }
+    if(!strcmp(nombre_func,"animar_mover")){ sp(); if(*p=='(') p++; Valor e=expr(); sp(); if(*p==',') p++; Valor n=expr(); sp(); if(*p==',') p++; Valor x=expr(); sp(); if(*p==',') p++; Valor y=expr(); sp(); if(*p==',') p++; Valor ps=expr(); sp(); if(*p==',') p++; Valor ms=expr(); sp(); if(*p==')') p++; Valor r=m_animar_mover(e.escena_idx,n.nodo_idx,(int)x.num,(int)y.num,(int)ps.num,(int)ms.num); val_free(e);val_free(n);val_free(x);val_free(y);val_free(ps);val_free(ms); return r; }
+    /* ========================================= */
+
+    /* === MOTOR TUI (dispatch) === */
+    if(!strcmp(nombre_func,"iniciar_tui")){ sp(); if(*p=='(') p++; if(*p==')') p++; return m_iniciar_tui(); }
+    if(!strcmp(nombre_func,"terminar_tui")){ sp(); if(*p=='(') p++; if(*p==')') p++; return m_terminar_tui(); }
+    if(!strcmp(nombre_func,"crear_escena")){ sp(); if(*p=='(') p++; Valor w=expr(); sp(); if(*p==',') p++; Valor h=expr(); sp(); if(*p==')') p++; Valor r=m_crear_escena((int)w.num,(int)h.num); val_free(w); val_free(h); return r; }
+    if(!strcmp(nombre_func,"crear_rectangulo")){ sp(); if(*p=='(') p++; Valor x=expr(); sp(); if(*p==',') p++; Valor y=expr(); sp(); if(*p==',') p++; Valor w=expr(); sp(); if(*p==',') p++; Valor h=expr(); sp(); if(*p==',') p++; Valor cc=expr(); sp(); if(*p==')') p++; Valor r=m_crear_rectangulo((int)x.num,(int)y.num,(int)w.num,(int)h.num,cc.str); val_free(x);val_free(y);val_free(w);val_free(h);val_free(cc); return r; }
+    if(!strcmp(nombre_func,"crear_texto")){ sp(); if(*p=='(') p++; Valor x=expr(); sp(); if(*p==',') p++; Valor y=expr(); sp(); if(*p==',') p++; Valor t=expr(); sp(); if(*p==',') p++; Valor cc=expr(); sp(); if(*p==')') p++; Valor r=m_crear_texto((int)x.num,(int)y.num,t.str,cc.str); val_free(x);val_free(y);val_free(t);val_free(cc); return r; }
+    if(!strcmp(nombre_func,"esperar_tecla")){ sp(); if(*p=='(') p++; if(*p==')') p++; return m_esperar_tecla(); }
+    /* =============================== */
     Funcion *f_user = buscar_func(nombre_func);
     if (f_user) {
         sp();

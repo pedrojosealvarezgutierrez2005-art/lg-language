@@ -1,0 +1,8 @@
+iniciar_tui()
+escena = crear_escena(80, 24)
+texto = crear_texto(0, 10, ">>> PJSCRIPT <<<", "cyan")
+agregar_nodo(escena, texto)
+animar_mover(escena, texto, 50, 10, 40, 30)
+esperar_tecla()
+terminar_tui()
+imprimir "Animacion completada"
