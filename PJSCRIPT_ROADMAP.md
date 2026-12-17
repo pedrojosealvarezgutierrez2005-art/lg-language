@@ -17,7 +17,7 @@
 - [x] Intérprete en C, OOP, JSON, sistema de módulos y servidor HTTP/API.
 - [x] Motor TUI con animaciones, easing, interactividad y difusión molecular.
 - [x] Cubo 3D sólido con Z-buffer y backface culling en terminal.
-- [x] Exportación a SVG (`exportar_svg`) y visor HTTP (`servir_grafica`).
+- [x] Exportación a SVG (`exportar_svg`) y visor HTTP (`servir_grafica`) con `cubo_pjscript.svg` verificado.
 - [x] Corrección de `val_copy()` para preservar campos nuevos de `struct Valor`.
 
 ---

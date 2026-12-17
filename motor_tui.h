@@ -178,241 +178,9 @@ static Valor m_demo_cubo3d_solido(int e) {
     return m_ret_num(1);
 }
 
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <unistd.h>
 
-static Valor m_servir_grafica(Valor ruta_val, Valor puerto_val) {
-    const char *ruta = (ruta_val.tipo == 2 && ruta_val.s) ? ruta_val.s : "cubo_pjscript.svg";
-    int puerto = (puerto_val.tipo == 1) ? (int)puerto_val.n : 8080;
-    if (puerto < 1024 || puerto > 65535) puerto = 8080;
 
-    FILE *fp = fopen(ruta, "rb");
-    long sz = 0;
-    char *svg_buf = NULL;
-    if (fp) {
-        fseek(fp, 0, SEEK_END);
-        sz = ftell(fp);
-        fseek(fp, 0, SEEK_SET);
-        if (sz > 0 && sz < 4 * 1024 * 1024) {
-            svg_buf = (char*)malloc((size_t)sz + 1);
-            if (svg_buf) {
-                size_t rd = fread(svg_buf, 1, (size_t)sz, fp);
-                svg_buf[rd] = '';
-            }
-        }
-        fclose(fp);
-    }
 
-    int srv = socket(AF_INET, SOCK_STREAM, 0);
-    if (srv < 0) { free(svg_buf); return m_ret_num(0); }
-
-    int opt = 1;
-    setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
-
-    struct sockaddr_in addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port = htons((uint16_t)puerto);
-
-    if (bind(srv, (struct sockaddr*)&addr, sizeof(addr)) < 0 || listen(srv, 4) < 0) {
-        close(srv);
-        free(svg_buf);
-        return m_ret_num(0);
-    }
-
-    const char *body_svg = svg_buf ? svg_buf : "<svg xmlns="http://www.w3.org/2000/svg" width="400" height="120"><text x="20" y="60" fill="#58a6ff">PJScript Graficos</text></svg>";
-    const char *tpl_pre =
-        "<style>body{margin:0;background:#0b0f17;color:#e6edf3;font-family:monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}svg{max-width:95vw;height:auto;border:1px solid #30363d;border-radius:8px}</style>"
-        "</head><body><h3>PJScript — Salida Grafica</h3>";
-    const char *tpl_post = "</body></html>";
-
-    size_t html_len = strlen(tpl_pre) + strlen(body_svg) + strlen(tpl_post);
-    char *html = (char*)malloc(html_len + 1);
-    snprintf(html, html_len + 1, "%s%s%s", tpl_pre, body_svg, tpl_post);
-
-    char header[512];
-    int hlen = snprintf(header, sizeof(header),
-        "HTTP/1.1 200 OK
-Content-Type: text/html; charset=utf-8
-Content-Length: %zu
-Connection: close
-
-",
-        strlen(html));
-
-    /* Atiende hasta 3 peticiones (navegador + favicon) y cierra limpio */
-    for (int i = 0; i < 3; i++) {
-        int cli = accept(srv, NULL, NULL);
-        if (cli < 0) break;
-        char req[1024];
-        ssize_t n = recv(cli, req, sizeof(req) - 1, 0);
-        if (n > 0) {
-            req[n] = '';
-            if (strstr(req, "GET /favicon.ico") != NULL) {
-                const char *r404 = "HTTP/1.1 404 Not Found
-Content-Length: 0
-Connection: close
-
-";
-                send(cli, r404, strlen(r404), 0);
-            } else {
-                send(cli, header, (size_t)hlen, 0);
-                send(cli, html, strlen(html), 0);
-            }
-        }
-        close(cli);
-    }
-
-    free(html);
-    free(svg_buf);
-    close(srv);
-    return m_ret_num(1);
-}
-
-static const char* svg_color_hex(int pair_id) {
-    switch (pair_id % 8) {
-        case 1: return "#ff5555";
-        case 2: return "#50fa7b";
-        case 3: return "#f1fa8c";
-        case 4: return "#6272a4";
-        case 5: return "#ff79c6";
-        case 6: return "#8be9fd";
-        case 7: return "#f8f8f2";
-        default: return "#e6edf3";
-    }
-}
-
-static Valor m_exportar_svg(Valor ruta_val) {
-    const char *ruta = (ruta_val.tipo == 2 && ruta_val.str) ? ruta_val.str : "salida.svg";
-    FILE *fp = fopen(ruta, "w");
-    if (!fp) return m_ret_num(0);
-
-    int h = 24, w = 80;
-    if (stdscr) getmaxyx(stdscr, h, w);
-
-    int cell_w = 10, cell_h = 18;
-    fprintf(fp, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %d %d\" width=\"%d\" height=\"%d\">\n",
-            w * cell_w, h * cell_h, w * cell_w, h * cell_h);
-    fprintf(fp, "<rect width=\"100%%\" height=\"100%%\" fill=\"#0d1117\"/>\n");
-    fprintf(fp, "<g font-family=\"monospace\" font-size=\"15\">\n");
-
-    if (stdscr) {
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                chtype ch = mvwinch(stdscr, y, x);
-                unsigned char c = (unsigned char)(ch & A_CHARTEXT);
-                if (c > 32 && c < 127) {
-                    short pair = PAIR_NUMBER(ch & A_COLOR);
-                    const char *hex = svg_color_hex((int)pair);
-                    int px = x * cell_w;
-                    int py = y * cell_h + 14;
-                    if (c == '<') {
-                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&lt;</text>\n", px, py, hex);
-                    } else if (c == '>') {
-                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&gt;</text>\n", px, py, hex);
-                    } else if (c == '&') {
-                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&amp;</text>\n", px, py, hex);
-                    } else if (c == '"') {
-                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&quot;</text>\n", px, py, hex);
-                    } else {
-                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">%c</text>\n", px, py, hex, c);
-                    }
-                }
-            }
-        }
-    }
-
-    fprintf(fp, "</g>\n</svg>\n");
-    fclose(fp);
-    return m_ret_num(1);
-}
-
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <unistd.h>
-
-static Valor m_servir_grafica(Valor ruta_val, Valor puerto_val) {
-    const char *ruta = (ruta_val.tipo == 2 && ruta_val.str) ? ruta_val.str : "cubo_pjscript.svg";
-    int puerto = (puerto_val.tipo == 1) ? (int)puerto_val.num : 8765;
-    if (puerto < 1024 || puerto > 65535) puerto = 8765;
-
-    FILE *fp = fopen(ruta, "rb");
-    long sz = 0;
-    char *svg_buf = NULL;
-    if (fp) {
-        fseek(fp, 0, SEEK_END);
-        sz = ftell(fp);
-        fseek(fp, 0, SEEK_SET);
-        if (sz > 0 && sz < 4 * 1024 * 1024) {
-            svg_buf = (char*)malloc((size_t)sz + 1);
-            if (svg_buf) {
-                size_t rd = fread(svg_buf, 1, (size_t)sz, fp);
-                svg_buf[rd] = 0;
-            }
-        }
-        fclose(fp);
-    }
-
-    int srv = socket(AF_INET, SOCK_STREAM, 0);
-    if (srv < 0) { free(svg_buf); return m_ret_num(0); }
-
-    int opt = 1;
-    setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
-
-    struct sockaddr_in addr;
-    memset(&addr, 0, sizeof(addr));
-    addr.sin_family = AF_INET;
-    addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port = htons((uint16_t)puerto);
-
-    if (bind(srv, (struct sockaddr*)&addr, sizeof(addr)) < 0 || listen(srv, 4) < 0) {
-        close(srv);
-        free(svg_buf);
-        return m_ret_num(0);
-    }
-
-    const char *body_svg = svg_buf ? svg_buf : "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"120\"><text x=\"20\" y=\"60\" fill=\"#58a6ff\">PJScript Graficos</text></svg>";
-    const char *tpl_pre =
-        "<!doctype html><html><head><meta charset=\"utf-8\"><title>PJScript Visor</title>"
-        "<style>body{margin:0;background:#0b0f17;color:#e6edf3;font-family:monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}svg{max-width:95vw;height:auto;border:1px solid #30363d;border-radius:8px}</style>"
-        "</head><body><h3>PJScript — Salida Grafica</h3>";
-    const char *tpl_post = "</body></html>";
-
-    size_t html_len = strlen(tpl_pre) + strlen(body_svg) + strlen(tpl_post);
-    char *html = (char*)malloc(html_len + 1);
-    if (!html) { close(srv); free(svg_buf); return m_ret_num(0); }
-    snprintf(html, html_len + 1, "%s%s%s", tpl_pre, body_svg, tpl_post);
-
-    char header[512];
-    int hlen = snprintf(header, sizeof(header),
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n",
-        strlen(html));
-
-    for (int i = 0; i < 3; i++) {
-        int cli = accept(srv, NULL, NULL);
-        if (cli < 0) break;
-        char req[1024];
-        ssize_t n = recv(cli, req, sizeof(req) - 1, 0);
-        if (n > 0) {
-            req[n] = 0;
-            if (strstr(req, "GET /favicon.ico") != NULL) {
-                const char *r404 = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
-                send(cli, r404, strlen(r404), 0);
-            } else {
-                send(cli, header, (size_t)hlen, 0);
-                send(cli, html, strlen(html), 0);
-            }
-        }
-        close(cli);
-    }
-
-    free(html);
-    free(svg_buf);
-    close(srv);
-    return m_ret_num(1);
-}
 
 static Valor m_renderizar(int e);
 static double ease_fn(const char* name, double t){
@@ -517,3 +285,195 @@ static Valor m_renderizar(int e){
 static Valor m_esperar_tecla(void){ int ch=getch(); char s[2]={0,0}; if(ch>0&&ch<256)s[0]=(char)ch; return m_ret_str(s); }
 static Valor m_tecla(int ms){ timeout(ms); int ch=getch(); return m_ret_num((double)ch); }
 #endif
+
+
+
+
+
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+
+
+
+
+
+
+
+
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+
+
+
+
+static const char* svg_color_hex(int pair_id) {
+    switch (pair_id % 8) {
+        case 1: return "#ff5555";
+        case 2: return "#50fa7b";
+        case 3: return "#f1fa8c";
+        case 4: return "#6272a4";
+        case 5: return "#ff79c6";
+        case 6: return "#8be9fd";
+        case 7: return "#f8f8f2";
+        default: return "#e6edf3";
+    }
+}
+
+static Valor m_exportar_svg(Valor ruta_val) {
+    const char *ruta = (ruta_val.str && ruta_val.str[0]) ? ruta_val.str : "cubo_pjscript.svg";
+    FILE *fp = fopen(ruta, "w");
+    if (!fp) {
+        fprintf(stderr, "[exportar_svg] No se pudo abrir %s para escribir\n", ruta);
+        return m_ret_num(0);
+    }
+
+    int h = 24, w = 80;
+    if (stdscr) getmaxyx(stdscr, h, w);
+    if (h <= 0) h = 24;
+    if (w <= 0) w = 80;
+
+    int cell_w = 10, cell_h = 18;
+    fprintf(fp, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %d %d\" width=\"%d\" height=\"%d\">\n",
+            w * cell_w, h * cell_h, w * cell_w, h * cell_h);
+    fprintf(fp, "<rect width=\"100%%\" height=\"100%%\" fill=\"#0d1117\"/>\n");
+    fprintf(fp, "<g font-family=\"monospace\" font-size=\"15\">\n");
+
+    int non_space = 0;
+    if (stdscr) {
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                chtype ch = mvwinch(stdscr, y, x);
+                unsigned char c = (unsigned char)(ch & A_CHARTEXT);
+                if (c > 32 && c < 127) {
+                    non_space++;
+                    short pair = PAIR_NUMBER(ch & A_COLOR);
+                    const char *hex = svg_color_hex((int)pair);
+                    int px = x * cell_w;
+                    int py = y * cell_h + 14;
+                    if (c == '<') {
+                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&lt;</text>\n", px, py, hex);
+                    } else if (c == '>') {
+                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&gt;</text>\n", px, py, hex);
+                    } else if (c == '&') {
+                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&amp;</text>\n", px, py, hex);
+                    } else if (c == '"') {
+                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">&quot;</text>\n", px, py, hex);
+                    } else {
+                        fprintf(fp, "<text x=\"%d\" y=\"%d\" fill=\"%s\">%c</text>\n", px, py, hex, c);
+                    }
+                }
+            }
+        }
+    }
+
+    if (non_space == 0) {
+        fprintf(fp, "<text x=\"24\" y=\"48\" fill=\"#58a6ff\">PJScript SVG - Captura vacia o sin stdscr</text>\n");
+    }
+
+    fprintf(fp, "</g>\n</svg>\n");
+    fclose(fp);
+    return m_ret_num(1);
+}
+
+
+
+static Valor m_servir_grafica(Valor ruta_val, Valor puerto_val) {
+    const char *ruta = (ruta_val.str && ruta_val.str[0]) ? ruta_val.str : "cubo_pjscript.svg";
+    int puerto = (puerto_val.num > 0) ? (int)puerto_val.num : 8765;
+    if (puerto < 1024 || puerto > 65535) puerto = 8765;
+
+    FILE *fp = fopen(ruta, "rb");
+    long sz = 0;
+    char *svg_buf = NULL;
+    if (fp) {
+        fseek(fp, 0, SEEK_END);
+        sz = ftell(fp);
+        fseek(fp, 0, SEEK_SET);
+        if (sz > 0 && sz < 4 * 1024 * 1024) {
+            svg_buf = (char*)malloc((size_t)sz + 1);
+            if (svg_buf) {
+                size_t rd = fread(svg_buf, 1, (size_t)sz, fp);
+                svg_buf[rd] = 0;
+            }
+        }
+        fclose(fp);
+    }
+
+    int srv = socket(AF_INET, SOCK_STREAM, 0);
+    if (srv < 0) {
+        perror("[servir_grafica] socket");
+        free(svg_buf);
+        return m_ret_num(0);
+    }
+
+    int opt = 1;
+    setsockopt(srv, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+
+    int bound = 0;
+    for (int try_p = puerto; try_p <= puerto + 5; try_p++) {
+        addr.sin_port = htons((uint16_t)try_p);
+        if (bind(srv, (struct sockaddr*)&addr, sizeof(addr)) == 0) {
+            puerto = try_p;
+            bound = 1;
+            break;
+        }
+    }
+
+    if (!bound || listen(srv, 8) < 0) {
+        perror("[servir_grafica] bind/listen");
+        close(srv);
+        free(svg_buf);
+        return m_ret_num(0);
+    }
+
+    fprintf(stderr, "[servir_grafica] Escuchando en http://127.0.0.1:%d (Ctrl+C para salir)\n", puerto);
+    fflush(stderr);
+
+    const char *body_svg = svg_buf ? svg_buf : "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"400\" height=\"120\"><text x=\"20\" y=\"60\" fill=\"#58a6ff\">PJScript Graficos</text></svg>";
+    const char *tpl_pre =
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>PJScript Visor</title>"
+        "<style>body{margin:0;background:#0b0f17;color:#e6edf3;font-family:monospace;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh}svg{max-width:95vw;height:auto;border:1px solid #30363d;border-radius:8px}</style>"
+        "</head><body><h3>PJScript — Salida Grafica</h3>";
+    const char *tpl_post = "</body></html>";
+
+    size_t html_len = strlen(tpl_pre) + strlen(body_svg) + strlen(tpl_post);
+    char *html = (char*)malloc(html_len + 1);
+    if (!html) { close(srv); free(svg_buf); return m_ret_num(0); }
+    snprintf(html, html_len + 1, "%s%s%s", tpl_pre, body_svg, tpl_post);
+
+    char header[512];
+    int hlen = snprintf(header, sizeof(header),
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n",
+        strlen(html));
+
+    for (int i = 0; i < 64; i++) {
+        int cli = accept(srv, NULL, NULL);
+        if (cli < 0) break;
+        char req[1024];
+        ssize_t n = recv(cli, req, sizeof(req) - 1, 0);
+        if (n > 0) {
+            req[n] = 0;
+            if (strstr(req, "GET /favicon.ico") != NULL) {
+                const char *r404 = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+                send(cli, r404, strlen(r404), 0);
+            } else {
+                send(cli, header, (size_t)hlen, 0);
+                send(cli, html, strlen(html), 0);
+            }
+        }
+        close(cli);
+    }
+
+    free(html);
+    free(svg_buf);
+    close(srv);
+    return m_ret_num(1);
+}
