@@ -1,0 +1,36 @@
+# === TEST DE JSON NATIVO ===
+
+# Test 1: Serializar diccionario
+imprimir "=== TEST 1: a_json con diccionario ==="
+datos = {"nombre": "Pedro", "edad": 21, "activo": 1}
+json_texto = a_json(datos)
+imprimir "JSON:", json_texto
+
+# Test 2: Parsear JSON a diccionario
+imprimir ""
+imprimir "=== TEST 2: desde_json ==="
+json_entrada = '{"lenguaje": "PJScript", "version": 1.0, "caracteristicas": ["OOP", "JSON", "SQL"]}'
+resultado = desde_json(json_entrada)
+imprimir "Lenguaje:", resultado["lenguaje"]
+imprimir "Version:", resultado["version"]
+imprimir "Caracteristicas:", resultado["caracteristicas"]
+
+# Test 3: Serializar lista
+imprimir ""
+imprimir "=== TEST 3: a_json con lista ==="
+numeros = [1, 2, 3, 4, 5]
+imprimir "Lista JSON:", a_json(numeros)
+
+# Test 4: Round-trip (serializar y parsear)
+imprimir ""
+imprimir "=== TEST 4: Round-trip ==="
+original = {"a": 1, "b": "texto", "c": [10, 20]}
+json_str = a_json(original)
+imprimir "JSON generado:", json_str
+recuperado = desde_json(json_str)
+imprimir "a recuperado:", recuperado["a"]
+imprimir "b recuperado:", recuperado["b"]
+imprimir "c recuperado:", recuperado["c"]
+
+imprimir ""
+imprimir "✅ Todos los tests de JSON completados"
