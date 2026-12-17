@@ -9,3 +9,4 @@ lg
 *.out
 *.exe
 .DS_Store
+_ruido_local/
