@@ -1,7 +1,7 @@
 # 🗺️ PJScript — Base de Datos de Estado (`info`)
 **Autor:** Pedro José Alvarez Gutiérrez  
 **Proyecto:** PJScript (`~/lg-language`) | **Hardware:** Termux (Helio P22, 6GB RAM) + antiX 32-bit  
-**Última actualización:** 2026-12-17 | **Nivel actual:** 4.5/6 (Parte gráfica: TUI + 3D sólido + SVG + Visor HTTP)
+**Última actualización:** 2026-12-17 | **Nivel actual:** 5 (Bytecode / VM, GC, diagnósticos/tests y documentación)
 
 ---
 
@@ -17,13 +17,13 @@
 - [x] Intérprete en C, OOP, JSON, sistema de módulos y servidor HTTP/API.
 - [x] Motor TUI con animaciones, easing, interactividad y difusión molecular.
 - [x] Cubo 3D sólido con Z-buffer y backface culling en terminal.
-- [x] Exportación a SVG (`exportar_svg`) y visor HTTP (`servir_grafica`) con `cubo_pjscript.svg` verificado.
+- [x] Exportación a SVG (`exportar_svg`) y visor HTTP (`servir_grafica`) con `cubo_pjscript.svg` verificado y visor funcionando.
 - [x] Corrección de `val_copy()` para preservar campos nuevos de `struct Valor`.
 
 ---
 
 ## ⬜ QUÉ ME FALTA (Nivel 5)
+- [ ] Bytecode / VM para acelerar ejecución respecto al tree-walking (Fase 1 en planificación).
 - [ ] Garbage Collector (GC) más allá de `val_free` manual.
-- [ ] Bytecode / VM para acelerar ejecución respecto al tree-walking.
 - [ ] Mensajes de error más detallados y suite de tests automatizada.
 - [ ] Formateador y documentación actualizada.
