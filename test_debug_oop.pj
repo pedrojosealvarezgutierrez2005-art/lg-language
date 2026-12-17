@@ -1,0 +1,14 @@
+clase Test
+    funcion crear(x)
+        imprimir "Dentro de crear, x es:", x
+        esto.valor = x
+        imprimir "Despues de asignar, esto.valor deberia ser:", x
+    fin
+    funcion obtener()
+        retornar esto.valor
+    fin
+fin
+
+imprimir "Creando instancia con 42..."
+t = nuevo Test(42)
+imprimir "Valor final de t:", t.obtener()

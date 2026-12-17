@@ -1,0 +1,41 @@
+# === TEST DE PROGRAMACIÓN ORIENTADA A OBJETOS ===
+
+clase Persona
+    funcion crear(nombre, edad)
+        esto.nombre = nombre
+        esto.edad = edad
+    fin
+    
+    funcion saludar()
+        imprimir "Hola, soy", esto.nombre, "y tengo", esto.edad, "años"
+    fin
+    
+    funcion cumplir_anios()
+        esto.edad = esto.edad + 1
+    fin
+    
+    funcion obtener_edad()
+        retornar esto.edad
+    fin
+fin
+
+imprimir "=== TEST 1: Crear instancia ==="
+p1 = nuevo Persona("Pedro", 21)
+p2 = nuevo Persona("Ana", 25)
+
+imprimir ""
+imprimir "=== TEST 2: Llamar método ==="
+p1.saludar()
+p2.saludar()
+
+imprimir ""
+imprimir "=== TEST 3: Modificar estado ==="
+p1.cumplir_anios()
+imprimir "Edad de Pedro después de cumplir años:", p1.obtener_edad()
+
+imprimir ""
+imprimir "=== TEST 4: Instancias independientes ==="
+imprimir "Edad de Ana (no debe cambiar):", p2.obtener_edad()
+
+imprimir ""
+imprimir "✅ Todos los tests de OOP completados"
