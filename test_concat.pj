@@ -1,0 +1,5 @@
+texto_largo = "Hola" + " " + "Mundo" + " " + "desde" + " " + "PJScript"
+imprimir "Texto:", texto_largo
+imprimir "Longitud real:", longitud(texto_largo)
+imprimir "Test actual (==26):", longitud(texto_largo) == 26
+imprimir "Test correcto (==25):", longitud(texto_largo) == 25

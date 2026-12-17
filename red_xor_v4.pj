@@ -1,0 +1,219 @@
+# === RED NEURONAL XOR v4: Con Momentum ===
+# El momentum ayuda a escapar de mínimos locales
+
+semilla(123)
+
+funcion sigmoide(x)
+    retornar 1 / (1 + exp(0 - x))
+fin
+
+funcion entrenar_xor(semilla_inicial)
+    semilla(semilla_inicial)
+    
+    # Inicialización pequeña
+    w1_1 = (rand() - 0.5) * 0.3
+    w1_2 = (rand() - 0.5) * 0.3
+    b1 = (rand() - 0.5) * 0.3
+    w2_1 = (rand() - 0.5) * 0.3
+    w2_2 = (rand() - 0.5) * 0.3
+    b2 = (rand() - 0.5) * 0.3
+    w3_1 = (rand() - 0.5) * 0.3
+    w3_2 = (rand() - 0.5) * 0.3
+    b3 = (rand() - 0.5) * 0.3
+    
+    lr = 0.5
+    momentum = 0.9
+    
+    # Velocidades para momentum
+    vw1_1 = 0; vw1_2 = 0; vb1 = 0
+    vw2_1 = 0; vw2_2 = 0; vb2 = 0
+    vw3_1 = 0; vw3_2 = 0; vb3 = 0
+    
+    epoca = 0
+    error_total = 1.0
+    
+    mientras epoca < 20000 && error_total > 0.01
+        error_total = 0
+        
+        # Caso 1: 0,0 -> 0
+        x1 = 0; x2 = 0; y_real = 0
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        error_total = error_total + error*error
+        delta3 = error * y_pred * (1 - y_pred)
+        vw3_1 = momentum*vw3_1 + lr*delta3*h1
+        vw3_2 = momentum*vw3_2 + lr*delta3*h2
+        vb3 = momentum*vb3 + lr*delta3
+        w3_1 = w3_1 + vw3_1
+        w3_2 = w3_2 + vw3_2
+        b3 = b3 + vb3
+        delta1 = delta3 * w3_1 * h1 * (1 - h1)
+        delta2 = delta3 * w3_2 * h2 * (1 - h2)
+        vw1_1 = momentum*vw1_1 + lr*delta1*x1
+        vw1_2 = momentum*vw1_2 + lr*delta1*x2
+        vb1 = momentum*vb1 + lr*delta1
+        vw2_1 = momentum*vw2_1 + lr*delta2*x1
+        vw2_2 = momentum*vw2_2 + lr*delta2*x2
+        vb2 = momentum*vb2 + lr*delta2
+        w1_1 = w1_1 + vw1_1
+        w1_2 = w1_2 + vw1_2
+        b1 = b1 + vb1
+        w2_1 = w2_1 + vw2_1
+        w2_2 = w2_2 + vw2_2
+        b2 = b2 + vb2
+        
+        # Caso 2: 0,1 -> 1
+        x1 = 0; x2 = 1; y_real = 1
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        error_total = error_total + error*error
+        delta3 = error * y_pred * (1 - y_pred)
+        vw3_1 = momentum*vw3_1 + lr*delta3*h1
+        vw3_2 = momentum*vw3_2 + lr*delta3*h2
+        vb3 = momentum*vb3 + lr*delta3
+        w3_1 = w3_1 + vw3_1
+        w3_2 = w3_2 + vw3_2
+        b3 = b3 + vb3
+        delta1 = delta3 * w3_1 * h1 * (1 - h1)
+        delta2 = delta3 * w3_2 * h2 * (1 - h2)
+        vw1_1 = momentum*vw1_1 + lr*delta1*x1
+        vw1_2 = momentum*vw1_2 + lr*delta1*x2
+        vb1 = momentum*vb1 + lr*delta1
+        vw2_1 = momentum*vw2_1 + lr*delta2*x1
+        vw2_2 = momentum*vw2_2 + lr*delta2*x2
+        vb2 = momentum*vb2 + lr*delta2
+        w1_1 = w1_1 + vw1_1
+        w1_2 = w1_2 + vw1_2
+        b1 = b1 + vb1
+        w2_1 = w2_1 + vw2_1
+        w2_2 = w2_2 + vw2_2
+        b2 = b2 + vb2
+        
+        # Caso 3: 1,0 -> 1
+        x1 = 1; x2 = 0; y_real = 1
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        error_total = error_total + error*error
+        delta3 = error * y_pred * (1 - y_pred)
+        vw3_1 = momentum*vw3_1 + lr*delta3*h1
+        vw3_2 = momentum*vw3_2 + lr*delta3*h2
+        vb3 = momentum*vb3 + lr*delta3
+        w3_1 = w3_1 + vw3_1
+        w3_2 = w3_2 + vw3_2
+        b3 = b3 + vb3
+        delta1 = delta3 * w3_1 * h1 * (1 - h1)
+        delta2 = delta3 * w3_2 * h2 * (1 - h2)
+        vw1_1 = momentum*vw1_1 + lr*delta1*x1
+        vw1_2 = momentum*vw1_2 + lr*delta1*x2
+        vb1 = momentum*vb1 + lr*delta1
+        vw2_1 = momentum*vw2_1 + lr*delta2*x1
+        vw2_2 = momentum*vw2_2 + lr*delta2*x2
+        vb2 = momentum*vb2 + lr*delta2
+        w1_1 = w1_1 + vw1_1
+        w1_2 = w1_2 + vw1_2
+        b1 = b1 + vb1
+        w2_1 = w2_1 + vw2_1
+        w2_2 = w2_2 + vw2_2
+        b2 = b2 + vb2
+        
+        # Caso 4: 1,1 -> 0
+        x1 = 1; x2 = 1; y_real = 0
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        error_total = error_total + error*error
+        delta3 = error * y_pred * (1 - y_pred)
+        vw3_1 = momentum*vw3_1 + lr*delta3*h1
+        vw3_2 = momentum*vw3_2 + lr*delta3*h2
+        vb3 = momentum*vb3 + lr*delta3
+        w3_1 = w3_1 + vw3_1
+        w3_2 = w3_2 + vw3_2
+        b3 = b3 + vb3
+        delta1 = delta3 * w3_1 * h1 * (1 - h1)
+        delta2 = delta3 * w3_2 * h2 * (1 - h2)
+        vw1_1 = momentum*vw1_1 + lr*delta1*x1
+        vw1_2 = momentum*vw1_2 + lr*delta1*x2
+        vb1 = momentum*vb1 + lr*delta1
+        vw2_1 = momentum*vw2_1 + lr*delta2*x1
+        vw2_2 = momentum*vw2_2 + lr*delta2*x2
+        vb2 = momentum*vb2 + lr*delta2
+        w1_1 = w1_1 + vw1_1
+        w1_2 = w1_2 + vw1_2
+        b1 = b1 + vb1
+        w2_1 = w2_1 + vw2_1
+        w2_2 = w2_2 + vw2_2
+        b2 = b2 + vb2
+        
+        epoca = epoca + 1
+    fin
+    
+    # Probar resultados
+    h1 = sigmoide(0*w1_1 + 0*w1_2 + b1)
+    h2 = sigmoide(0*w2_1 + 0*w2_2 + b2)
+    r1 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    h1 = sigmoide(0*w1_1 + 1*w1_2 + b1)
+    h2 = sigmoide(0*w2_1 + 1*w2_2 + b2)
+    r2 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    h1 = sigmoide(1*w1_1 + 0*w1_2 + b1)
+    h2 = sigmoide(1*w2_1 + 0*w2_2 + b2)
+    r3 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    h1 = sigmoide(1*w1_1 + 1*w1_2 + b1)
+    h2 = sigmoide(1*w2_1 + 1*w2_2 + b2)
+    r4 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    # Verificar si convergió (todos cerca de 0 o 1)
+    exito = 1
+    si r1 > 0.1 && r1 < 0.9
+        exito = 0
+    fin
+    si r2 > 0.1 && r2 < 0.9
+        exito = 0
+    fin
+    si r3 > 0.1 && r3 < 0.9
+        exito = 0
+    fin
+    si r4 > 0.1 && r4 < 0.9
+        exito = 0
+    fin
+    
+    imprimir "Semilla:", semilla_inicial, " - Épocas:", epoca, " - Error:", error_total
+    imprimir "  0 XOR 0 =", r1
+    imprimir "  0 XOR 1 =", r2
+    imprimir "  1 XOR 0 =", r3
+    imprimir "  1 XOR 1 =", r4
+    
+    retornar exito
+fin
+
+imprimir "=== Red Neuronal XOR v4 con Momentum ==="
+imprimir "Buscando inicialización correcta..."
+
+# Probar múltiples semillas hasta que una converja
+semilla_actual = 100
+encontrado = 0
+
+mientras semilla_actual < 200 && encontrado == 0
+    resultado = entrenar_xor(semilla_actual)
+    si resultado == 1
+        encontrado = 1
+        imprimir ""
+        imprimir "✅ ¡XOR resuelto con semilla", semilla_actual, "!"
+    sino
+        imprimir "  (no convergió, probando siguiente...)"
+    fin
+    semilla_actual = semilla_actual + 10
+fin
+
+si encontrado == 0
+    imprimir "❌ No se encontró solución en el rango probado"
+fin

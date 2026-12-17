@@ -1,0 +1,39 @@
+# Test mínimo para ver qué falla
+
+funcion probar(nombre, condicion)
+    imprimir "Nombre:", nombre
+    imprimir "Condición:", condicion
+    si condicion == 1
+        imprimir "✅"
+    sino
+        imprimir "❌"
+    fin
+fin
+
+# Test 1: Comparación simple
+probar("test simple", 5 == 5)
+
+# Test 2: Comparación de strings
+probar("test string", "hola" == "hola")
+
+# Test 3: Función que retorna string
+funcion devolver()
+    retornar "negativo"
+fin
+probar("test función", devolver() == "negativo")
+
+# Test 4: Función clasificar
+funcion clasificar(n)
+    si n < 0
+        retornar "negativo"
+    sino si n == 0
+        retornar "cero"
+    sino
+        retornar "positivo"
+    fin
+fin
+
+r = clasificar(-5)
+imprimir "Resultado directo:", r
+probar("test clasificar", r == "negativo")
+probar("test clasificar inline", clasificar(-5) == "negativo")

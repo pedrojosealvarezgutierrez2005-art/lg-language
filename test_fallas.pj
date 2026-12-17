@@ -1,0 +1,23 @@
+# === TEST DE FALLAS RESTANTES ===
+
+# FALLA 1: Listas mutables en funciones
+imprimir "=== FALLA 1: Listas mutables ==="
+funcion modificar_lista(lista)
+    agregar(lista, 99)
+    retornar 1
+fin
+mi_lista = [1, 2, 3]
+imprimir "Antes:", mi_lista
+modificar_lista(mi_lista)
+imprimir "Después:", mi_lista
+imprimir "Longitud:", longitud_lista(mi_lista)
+
+# FALLA 2: Concatenación de strings
+imprimir ""
+imprimir "=== FALLA 2: Concatenación ==="
+a = "Hola"
+b = "Mundo"
+c = a + " " + b
+imprimir "Resultado:", c
+imprimir "Longitud:", longitud(c)
+imprimir "Esperado: 10"

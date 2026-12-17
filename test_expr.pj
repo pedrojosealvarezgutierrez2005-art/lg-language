@@ -1,0 +1,16 @@
+funcion mi_func()
+    retornar 5
+fin
+
+# Prueba 1: Asignación y luego comparación
+x = mi_func()
+imprimir "Prueba 1 (variable):", x == 5
+
+# Prueba 2: Comparación inline con función de usuario
+imprimir "Prueba 2 (inline usuario):", mi_func() == 5
+
+# Prueba 3: Comparación inline con función nativa
+imprimir "Prueba 3 (inline nativa):", longitud("hola") == 4
+
+# Prueba 4: Solo la función (sin comparación)
+imprimir "Prueba 4 (solo funcion):", mi_func()

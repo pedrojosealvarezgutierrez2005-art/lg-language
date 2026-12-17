@@ -1,0 +1,22 @@
+# Test de Operadores Lógicos y Validación de Tipos
+x = 15
+
+# Antes esto no se podía hacer en una sola línea
+si x > 10 && x < 20
+    imprimir "✅ x está entre 10 y 20"
+fin
+
+si x == 10 || x == 15
+    imprimir "✅ x es 10 o 15"
+fin
+
+# Test de validación de tipos (antes esto cerraba el programa)
+imprimir "Probando validación de tipos..."
+intentar
+    # Esto debería dar un error controlado, no un crash
+    y = sqrt("hola") 
+capturar
+    imprimir "✅ Error capturado correctamente:", error
+fin
+
+imprimir "🚀 PJScript es ahora mucho más robusto"

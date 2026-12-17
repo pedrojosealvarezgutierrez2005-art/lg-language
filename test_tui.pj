@@ -1,0 +1,12 @@
+iniciar_tui()
+escena = crear_escena(80, 24)
+fondo = crear_rectangulo(5, 3, 70, 18, "azul")
+titulo = crear_texto(25, 5, "HOLA PJSCRIPT", "verde")
+sub = crear_texto(20, 8, "Motor Grafico Propio", "amarillo")
+agregar_nodo(escena, fondo)
+agregar_nodo(escena, titulo)
+agregar_nodo(escena, sub)
+renderizar(escena)
+esperar_tecla()
+terminar_tui()
+imprimir "Motor TUI funcionando correctamente"

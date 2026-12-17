@@ -1,0 +1,3 @@
+imprimir "Hola desde PJScript"
+x = 42
+imprimir "x =", x

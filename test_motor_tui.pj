@@ -1,0 +1,29 @@
+# === PRUEBA DEL MOTOR GRÁFICO UNIVERSAL (TUI) ===
+
+imprimir "Iniciando Motor TUI..."
+iniciar_tui()
+
+# 1. Crear una escena de 80x24
+escena = crear_escena(80, 24)
+
+# 2. Crear elementos gráficos
+fondo = crear_rectangulo(0, 0, 80, 24, "azul")
+titulo = crear_texto(25, 5, "¡HOLA PJSCRIPT!", "blanco")
+subtitulo = crear_texto(20, 8, "Motor Grafico Universal - Fase 1", "verde")
+instruccion = crear_texto(25, 20, "Presiona cualquier tecla para salir...", "amarillo")
+
+# 3. Agregar elementos a la escena
+agregar_nodo(escena, fondo)
+agregar_nodo(escena, titulo)
+agregar_nodo(escena, subtitulo)
+agregar_nodo(escena, instruccion)
+
+# 4. Renderizar
+renderizar(escena)
+
+# 5. Esperar interacción
+tecla = esperar_tecla()
+
+# 6. Limpiar y salir
+terminar_tui()
+imprimir "Saliendo del Motor TUI. Tecla presionada:", tecla

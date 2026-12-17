@@ -1,0 +1,128 @@
+# === RED NEURONAL XOR v2: Inicialización Aleatoria ===
+# Arquitectura: 2 entradas -> 2 ocultas -> 1 salida
+
+# Inicialización aleatoria de pesos (rompe la simetría)
+semilla(42)
+w1_1 = rand(); w1_2 = rand(); b1 = rand()
+w2_1 = rand(); w2_2 = rand(); b2 = rand()
+w3_1 = rand(); w3_2 = rand(); b3 = rand()
+
+lr = 0.1
+epoca = 0
+
+funcion sigmoide(x)
+    retornar 1 / (1 + exp(0 - x))
+fin
+
+funcion tanh_act(x)
+    retornar tanh(x)
+fin
+
+imprimir "=== Red Neuronal XOR v2 ==="
+imprimir "Entrenando 8000 épocas..."
+
+mientras epoca < 8000
+    # Caso 1: 0,0 -> 0
+    x1 = 0; x2 = 0; y_real = 0
+    h1 = tanh_act(x1*w1_1 + x2*w1_2 + b1)
+    h2 = tanh_act(x1*w2_1 + x2*w2_2 + b2)
+    y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    error = y_real - y_pred
+    delta3 = error * y_pred * (1 - y_pred)
+    w3_1 = w3_1 + lr * delta3 * h1
+    w3_2 = w3_2 + lr * delta3 * h2
+    b3 = b3 + lr * delta3
+    delta1 = delta3 * w3_1 * (1 - h1*h1)
+    delta2 = delta3 * w3_2 * (1 - h2*h2)
+    w1_1 = w1_1 + lr * delta1 * x1
+    w1_2 = w1_2 + lr * delta1 * x2
+    b1 = b1 + lr * delta1
+    w2_1 = w2_1 + lr * delta2 * x1
+    w2_2 = w2_2 + lr * delta2 * x2
+    b2 = b2 + lr * delta2
+
+    # Caso 2: 0,1 -> 1
+    x1 = 0; x2 = 1; y_real = 1
+    h1 = tanh_act(x1*w1_1 + x2*w1_2 + b1)
+    h2 = tanh_act(x1*w2_1 + x2*w2_2 + b2)
+    y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    error = y_real - y_pred
+    delta3 = error * y_pred * (1 - y_pred)
+    w3_1 = w3_1 + lr * delta3 * h1
+    w3_2 = w3_2 + lr * delta3 * h2
+    b3 = b3 + lr * delta3
+    delta1 = delta3 * w3_1 * (1 - h1*h1)
+    delta2 = delta3 * w3_2 * (1 - h2*h2)
+    w1_1 = w1_1 + lr * delta1 * x1
+    w1_2 = w1_2 + lr * delta1 * x2
+    b1 = b1 + lr * delta1
+    w2_1 = w2_1 + lr * delta2 * x1
+    w2_2 = w2_2 + lr * delta2 * x2
+    b2 = b2 + lr * delta2
+
+    # Caso 3: 1,0 -> 1
+    x1 = 1; x2 = 0; y_real = 1
+    h1 = tanh_act(x1*w1_1 + x2*w1_2 + b1)
+    h2 = tanh_act(x1*w2_1 + x2*w2_2 + b2)
+    y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    error = y_real - y_pred
+    delta3 = error * y_pred * (1 - y_pred)
+    w3_1 = w3_1 + lr * delta3 * h1
+    w3_2 = w3_2 + lr * delta3 * h2
+    b3 = b3 + lr * delta3
+    delta1 = delta3 * w3_1 * (1 - h1*h1)
+    delta2 = delta3 * w3_2 * (1 - h2*h2)
+    w1_1 = w1_1 + lr * delta1 * x1
+    w1_2 = w1_2 + lr * delta1 * x2
+    b1 = b1 + lr * delta1
+    w2_1 = w2_1 + lr * delta2 * x1
+    w2_2 = w2_2 + lr * delta2 * x2
+    b2 = b2 + lr * delta2
+
+    # Caso 4: 1,1 -> 0
+    x1 = 1; x2 = 1; y_real = 0
+    h1 = tanh_act(x1*w1_1 + x2*w1_2 + b1)
+    h2 = tanh_act(x1*w2_1 + x2*w2_2 + b2)
+    y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    error = y_real - y_pred
+    delta3 = error * y_pred * (1 - y_pred)
+    w3_1 = w3_1 + lr * delta3 * h1
+    w3_2 = w3_2 + lr * delta3 * h2
+    b3 = b3 + lr * delta3
+    delta1 = delta3 * w3_1 * (1 - h1*h1)
+    delta2 = delta3 * w3_2 * (1 - h2*h2)
+    w1_1 = w1_1 + lr * delta1 * x1
+    w1_2 = w1_2 + lr * delta1 * x2
+    b1 = b1 + lr * delta1
+    w2_1 = w2_1 + lr * delta2 * x1
+    w2_2 = w2_2 + lr * delta2 * x2
+    b2 = b2 + lr * delta2
+
+    epoca = epoca + 1
+fin
+
+imprimir "=== Pesos Entrenados ==="
+imprimir "Capa oculta 1: w1=", w1_1, " w2=", w1_2, " b=", b1
+imprimir "Capa oculta 2: w1=", w2_1, " w2=", w2_2, " b=", b2
+imprimir "Capa salida: w1=", w3_1, " w2=", w3_2, " b=", b3
+imprimir ""
+imprimir "=== Predicciones ==="
+
+h1 = tanh_act(0*w1_1 + 0*w1_2 + b1)
+h2 = tanh_act(0*w2_1 + 0*w2_2 + b2)
+imprimir "0 XOR 0 =", sigmoide(h1*w3_1 + h2*w3_2 + b3)
+
+h1 = tanh_act(0*w1_1 + 1*w1_2 + b1)
+h2 = tanh_act(0*w2_1 + 1*w2_2 + b2)
+imprimir "0 XOR 1 =", sigmoide(h1*w3_1 + h2*w3_2 + b3)
+
+h1 = tanh_act(1*w1_1 + 0*w1_2 + b1)
+h2 = tanh_act(1*w2_1 + 0*w2_2 + b2)
+imprimir "1 XOR 0 =", sigmoide(h1*w3_1 + h2*w3_2 + b3)
+
+h1 = tanh_act(1*w1_1 + 1*w1_2 + b1)
+h2 = tanh_act(1*w2_1 + 1*w2_2 + b2)
+imprimir "1 XOR 1 =", sigmoide(h1*w3_1 + h2*w3_2 + b3)
+
+imprimir ""
+imprimir "✅ Red neuronal XOR v2 completada"

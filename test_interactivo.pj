@@ -1,0 +1,38 @@
+iniciar_tui()
+escena = crear_escena(80, 24)
+
+marco = crear_rectangulo(20, 5, 40, 14, "cyan")
+titulo = crear_texto(25, 6, "INTERACTIVO", "amarillo")
+label = crear_texto(22, 9, "Valor:", "blanco")
+valor = crear_texto(35, 9, "0", "verde")
+ayuda = crear_texto(22, 14, "a:subir z:bajar q:salir", "cyan")
+
+agregar_nodo(escena, marco)
+agregar_nodo(escena, titulo)
+agregar_nodo(escena, label)
+agregar_nodo(escena, valor)
+agregar_nodo(escena, ayuda)
+
+renderizar(escena)
+
+v = 0
+salir = 0
+mientras salir == 0:
+  tecla = leer_tecla_especial(100)
+  si tecla == "a":
+    v = v + 1
+    cambiar_texto(valor, a_cadena(v))
+    renderizar(escena)
+  fin
+  si tecla == "z":
+    v = v - 1
+    cambiar_texto(valor, a_cadena(v))
+    renderizar(escena)
+  fin
+  si tecla == "q":
+    salir = 1
+  fin
+fin
+
+terminar_tui()
+imprimir(v)

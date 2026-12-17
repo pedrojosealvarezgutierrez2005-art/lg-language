@@ -1,0 +1,22 @@
+# Servidor no-bloqueante
+imprimir "Iniciando servidor en puerto 8080..."
+idx = servidor_iniciar(8080)
+imprimir "Servidor iniciado con índice:", idx
+
+# Loop principal
+mientras 1
+    datos = servidor_aceptar(idx)
+    
+    # Si hay petición (ruta no vacía)
+    si datos["ruta"] != ""
+        imprimir "Petición:", datos["metodo"], datos["ruta"]
+        
+        si datos["ruta"] == "/"
+            servidor_responder(0, 200, "text/html", "<h1>Hola desde PJScript!</h1>")
+        sino si datos["ruta"] == "/api"
+            servidor_responder(0, 200, "application/json", '{"mensaje": "API funcionando"}')
+        sino
+            servidor_responder(0, 404, "text/html", "<h1>404 - No encontrado</h1>")
+        fin
+    fin
+fin

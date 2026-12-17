@@ -1,0 +1,18 @@
+# Test 1: Variable con string comparada
+a = "negativo"
+imprimir "Test 1:", a == "negativo"
+
+# Test 2: Función que retorna número
+funcion num()
+    retornar 5
+fin
+imprimir "Test 2:", num() == 5
+
+# Test 3: Función que retorna string
+funcion str()
+    retornar "hola"
+fin
+imprimir "Test 3:", str() == "hola"
+
+# Test 4: Comparación directa de strings
+imprimir "Test 4:", "hola" == "hola"
