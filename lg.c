@@ -897,6 +897,7 @@ void run(void) { int pc=0; while(pc<n){ if (es_modulo[pc]) { pc++; continue; } l
 else if(kw(p,"mientras")||kw(p,"si")||kw(p,"para")||kw(p,"intentar")){ int fin_linea = buscar_fin(pc, 0) + 1; ejecutar_bloque(pc, fin_linea, 0); pc = fin_linea; } else { ejecutar_bloque(pc,pc+1,0); pc++; } } }
 
 #include "vm.h"
+#include "emitter.h"
 
 static int pj_vm_demo(void) {
     Chunk ch;
