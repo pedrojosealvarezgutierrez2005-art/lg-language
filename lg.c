@@ -93,6 +93,7 @@ int n_escenas = 0;
 NodoUI nodos_ui[MAX_NODOS];
 int n_nodos_ui = 0;
 #include "motor_tui.h"
+#include "pj_nativas_ext.h"
 
 int ultimo_cliente_fd = -1;
 
@@ -688,6 +689,23 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
       int nkf=(int)nk.num;
       Valor r=m_animar_secuencia(e.escena_idx,n.nodo_idx,nkf,lista.lista);
       val_free(e);val_free(n);val_free(nk);val_free(lista); return r; }
+    
+    /* === OFICIO (suite ofimatica) === */
+    if(!strcmp(nombre_func,"oficio_crear")){ sp(); if(*p=='(')p++; Valor t=expr(); sp(); if(*p==')')p++; int id=pj_oficio_crear(t.str?t.str:"Documento"); val_free(t); return m_ret_num(id); }
+    if(!strcmp(nombre_func,"oficio_titulo")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor t=expr(); sp(); if(*p==')')p++; OficioDoc *d=pj_oficio_get((int)id.num); int ok=d?oficio_doc_titulo(d,t.str?t.str:""):0; val_free(id); val_free(t); return m_ret_num(ok); }
+    if(!strcmp(nombre_func,"oficio_parrafo")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor t=expr(); sp(); if(*p==')')p++; OficioDoc *d=pj_oficio_get((int)id.num); int ok=d?oficio_doc_parrafo(d,t.str?t.str:""):0; val_free(id); val_free(t); return m_ret_num(ok); }
+    if(!strcmp(nombre_func,"oficio_slide")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor ti=expr(); sp(); if(*p==',')p++; sp(); Valor cu=expr(); sp(); if(*p==')')p++; OficioDoc *d=pj_oficio_get((int)id.num); int ok=d?oficio_doc_slide(d,ti.str?ti.str:"",cu.str?cu.str:""):0; val_free(id); val_free(ti); val_free(cu); return m_ret_num(ok); }
+    if(!strcmp(nombre_func,"oficio_tabla")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor csv=expr(); sp(); if(*p==')')p++; OficioDoc *d=pj_oficio_get((int)id.num); int idx=-1; if(d){ char cols[OFICIO_MAX_COLS][128]; int nc=pj_parse_strs_csv(csv.str?csv.str:"",cols,OFICIO_MAX_COLS); const char *ptrs[OFICIO_MAX_COLS]; for(int i=0;i<nc;i++) ptrs[i]=cols[i]; idx=oficio_doc_tabla_nueva(d,ptrs,nc); } val_free(id); val_free(csv); return m_ret_num(idx); }
+    if(!strcmp(nombre_func,"oficio_fila")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor tb=expr(); sp(); if(*p==',')p++; sp(); Valor csv=expr(); sp(); if(*p==')')p++; OficioDoc *d=pj_oficio_get((int)id.num); int ok=0; if(d){ char cols[OFICIO_MAX_COLS][128]; int nc=pj_parse_strs_csv(csv.str?csv.str:"",cols,OFICIO_MAX_COLS); const char *ptrs[OFICIO_MAX_COLS]; for(int i=0;i<nc;i++) ptrs[i]=cols[i]; ok=oficio_doc_agregar_fila_tabla(d,(int)tb.num,ptrs,nc); } val_free(id); val_free(tb); val_free(csv); return m_ret_num(ok); }
+    if(!strcmp(nombre_func,"oficio_exportar")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor r=expr(); sp(); if(*p==')')p++; OficioDoc *d=pj_oficio_get((int)id.num); int ok=d?oficio_exportar(d,r.str?r.str:"salida.txt"):0; val_free(id); val_free(r); return m_ret_num(ok); }
+
+    /* === IA NATIVA (MLP + memoria) === */
+    if(!strcmp(nombre_func,"ia_mlp_crear")){ sp(); if(*p=='(')p++; Valor a=expr(); sp(); if(*p==',')p++; sp(); Valor b=expr(); sp(); if(*p==',')p++; sp(); Valor c=expr(); sp(); if(*p==')')p++; int id=pj_ia_mlp_crear((int)a.num,(int)b.num,(int)c.num); val_free(a); val_free(b); val_free(c); return m_ret_num(id); }
+    if(!strcmp(nombre_func,"ia_mlp_entrenar")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor x=expr(); sp(); if(*p==',')p++; sp(); Valor y=expr(); sp(); if(*p==',')p++; sp(); Valor lr=expr(); sp(); if(*p==')')p++; IaMLP *m=pj_ia_mlp_get((int)id.num); float loss=0.0f; if(m){ float fx[64],fy[64]; pj_parse_floats_csv(x.str?x.str:"",fx,64); pj_parse_floats_csv(y.str?y.str:"",fy,64); loss=ia_mlp_train_sample(m,fx,fy,(float)(lr.num>0?lr.num:0.5)); } val_free(id); val_free(x); val_free(y); val_free(lr); return m_ret_num((double)loss); }
+    if(!strcmp(nombre_func,"ia_mlp_predecir")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor x=expr(); sp(); if(*p==')')p++; IaMLP *m=pj_ia_mlp_get((int)id.num); double out=0.0; if(m){ float fx[64]; pj_parse_floats_csv(x.str?x.str:"",fx,64); ia_mlp_forward(m,fx); out=(double)m->out->data[0]; } val_free(id); val_free(x); return m_ret_num(out); }
+    if(!strcmp(nombre_func,"ia_mem_guardar")){ sp(); if(*p=='(')p++; Valor k=expr(); sp(); if(*p==',')p++; sp(); Valor v=expr(); sp(); if(*p==')')p++; int ok=ia_mem_guardar(k.str?k.str:"",v.str?v.str:""); val_free(k); val_free(v); return m_ret_num(ok); }
+    if(!strcmp(nombre_func,"ia_mem_buscar")){ sp(); if(*p=='(')p++; Valor k=expr(); sp(); if(*p==')')p++; const char *res=ia_mem_buscar(k.str?k.str:""); Valor r=m_ret_num(0); r.tipo=T_STR; r.str=strdup(res?res:""); val_free(k); return r; }
+
     /* ========================================= */
 
     /* === MOTOR TUI (dispatch) === */

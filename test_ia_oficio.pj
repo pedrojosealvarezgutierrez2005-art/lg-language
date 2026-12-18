@@ -1,0 +1,21 @@
+doc = oficio_crear("Reporte IA PJScript")
+oficio_titulo(doc, "Entrenamiento XOR")
+oficio_parrafo(doc, "Probando IA nativa y exportacion desde PJScript.")
+oficio_slide(doc, "Slide 1", "MLP + Memoria episódica")
+tb = oficio_tabla(doc, "Entrada,Salida")
+oficio_fila(doc, tb, "1 XOR 0,1")
+oficio_exportar(doc, "reporte_ia.txt")
+oficio_exportar(doc, "reporte_ia.pdf")
+
+net = ia_mlp_crear(2, 4, 1)
+ep = 0
+mientras ep < 3000
+    ia_mlp_entrenar(net, "0,0", "0", 0.5)
+    ia_mlp_entrenar(net, "0,1", "1", 0.5)
+    ia_mlp_entrenar(net, "1,0", "1", 0.5)
+    ia_mlp_entrenar(net, "1,1", "0", 0.5)
+    ep = ep + 1
+fin
+imprimir("Pred 1 XOR 0 -> " + a_cadena(ia_mlp_predecir(net, "1,0")))
+ia_mem_guardar("estado", "IA y Oficio activos en lg.c")
+imprimir("Memoria -> " + ia_mem_buscar("estado"))
