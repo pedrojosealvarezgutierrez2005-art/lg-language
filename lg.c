@@ -33,7 +33,7 @@ static jmp_buf try_stack[MAX_TRY_DEPTH];
 static int try_depth = 0;
 // === FIN PARCHES ===
 #define MAXL 4000
-#define MAX_SCOPES 500
+#define MAX_SCOPES 5000
 #define MAX_VARS_PER_SCOPE 200
 #define MAXF 100
 #define MAXD 100
@@ -59,6 +59,23 @@ Scope scopes[MAX_SCOPES];
 int nscopes = 1;  // Scope 0 = global, siempre existe
 
 Funcion funcs[MAXF]; int nfuncs = 0;
+
+Valor val_num(double n);
+Valor val_str(const char *s);
+Valor val_copy(Valor orig);
+void val_free(Valor v);
+Variable *crear_var(const char *nombre);
+Variable *buscar_var(const char *nombre);
+void set_var(const char *nombre, Valor val);
+void push_scope(void);
+void pop_scope(void);
+void ejecutar_bloque(int inicio, int fin_linea, int es_funcion);
+int comparar_valores(Valor a, Valor b);
+int buscar_clave_dict(Valor *dict, const char *clave);
+Valor expr(void);
+Valor term(void);
+Valor atomo(void);
+Valor suma(void);
 
 // Forward declarations
 Valor val_num(double n);
@@ -110,9 +127,9 @@ EscenaUI escenas[MAX_ESCENAS];
 int n_escenas = 0;
 NodoUI nodos_ui[MAX_NODOS];
 int n_nodos_ui = 0;
-// #include "motor_tui.h"
-// #include "pj_nativas_ext.h"
-// #include "net_ext.h"
+// // #include "motor_tui.h"
+// // #include "pj_nativas_ext.h"
+// // #include "net_ext.h"
 
 int ultimo_cliente_fd = -1;
 
@@ -627,6 +644,27 @@ Valor expr_cmp(void) {
     else if(!strncmp(p,">=",2)){p+=2; Valor b=suma(); int r=cmp_val(a,b)>=0; val_free(a); val_free(b); a=val_num(r);}
     else if(*p=='<'){p++; Valor b=suma(); int r=cmp_val(a,b)<0; val_free(a); val_free(b); a=val_num(r);}
     else if(*p=='>'){p++; Valor b=suma(); int r=cmp_val(a,b)>0; val_free(a); val_free(b); a=val_num(r);}
+    // Operador in
+    if(!strncmp(p, "in ", 3)){
+        p += 2; sp();
+        Valor b = suma();
+        int r = 0;
+        if(b.tipo == T_LISTA){
+            for(int i=0; i<b.tam_lista; i++){
+                if(comparar_valores(a, b.lista[i])){ r=1; break; }
+            }
+        } else if(b.tipo == T_DICT){
+            if(a.tipo == T_STR){
+                for(int i=0; i<b.tam_dict; i++){
+                    if(!strcmp(a.str, b.dict_claves[i])){ r=1; break; }
+                }
+            }
+        } else if(b.tipo == T_STR && a.tipo == T_STR){
+            if(a.str && b.str && strstr(b.str, a.str)){ r=1; }
+        }
+        val_free(a); val_free(b); a = val_num(r);
+        sp();
+    }
     return a;
 }
 Valor expr_and(void) {
