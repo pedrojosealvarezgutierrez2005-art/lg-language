@@ -1,0 +1,9 @@
+funcion cuenta_iter(n)
+  resultado = 0
+  mientras n > 0
+    resultado = resultado + 1
+    n = n - 1
+  fin
+  retornar resultado
+fin
+imprimir(cuenta_iter(1000))
