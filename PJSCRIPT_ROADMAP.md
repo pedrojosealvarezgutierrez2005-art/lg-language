@@ -11,6 +11,7 @@
 - `vm.h` — Prototipo inicial de Bytecode (`Chunk`, `OpCode`) y pila de ejecución (`VM`) para el Nivel 5.
 - `oficio.h` — Suite Ofimática extensible en C con soporte para `TXT`, `CSV`, `MD`, `HTML`, `PDF`, `DOCX`, `PPTX` y registro dinámico (`oficio_registrar`).
 - `ia.h` — Módulo de IA nativa en C puro: tensores 2D (`IaTensor`), `matmul`, red neuronal MLP con backpropagation (`IaMLP`), guardado/carga binaria de pesos y memoria episódica local.
+- `pj_nativas_ext.h` — Capa de handles y parseo CSV para exponer `oficio.h` e `ia.h` desde `lg.c`.
 - `PJSCRIPT_ROADMAP.md` — Base de datos de estado consultable con `info`.
 - Scripts `.pj` de pruebas y demos (`test_cubo_solido.pj`, `test_visor_web.pj`, `test_difusion.pj`, `test_cubo.pj`, etc.).
 
@@ -29,8 +30,9 @@
 ---
 
 ## ⬜ QUÉ ME FALTA (Nivel 5)
+- [ ] Conectar `pj_nativas_ext.h` dentro del dispatch de `lg.c` y probar un `.pj` de punta a punta.
 - [ ] Bytecode / VM: conectar `vm.h` con `lg.c`, emitir bytecode desde expresiones/globales/control y completar fases 2–4.
-- [ ] Exponer `oficio.h` e `ia.h` como funciones nativas dentro de `lg.c`.
+- [x] Preparar capa de handles para `oficio.h` e `ia.h` (`pj_nativas_ext.h`).
 - [ ] Garbage Collector (GC) más allá de `val_free` manual.
 - [ ] Mensajes de error más detallados y suite de tests automatizada.
 - [ ] Formateador y documentación actualizada.
