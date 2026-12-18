@@ -898,6 +898,7 @@ else if(kw(p,"mientras")||kw(p,"si")||kw(p,"para")||kw(p,"intentar")){ int fin_l
 
 #include "vm.h"
 #include "emitter.h"
+#include "terminal_pj.h"
 
 static int pj_vm_demo(void) {
     Chunk ch;
@@ -934,4 +935,21 @@ static int pj_vm_demo(void) {
     return ok;
 }
 
-int main(int argc, char **argv) { signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(argc<2){puts("uso: pj archivo.pj | pj --vm-demo"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
+static int pj_eval_linea_es(const char *linea) {
+    if (!linea || !*linea) return 1;
+#if defined(PJ_HAS_EVAL_LINEA)
+    return ejecutar_linea_pj(linea);
+#else
+    FILE *tmp = fopen("/tmp/.pj_repl_linea.pj", "w");
+    if (!tmp) {
+        perror("terminal");
+        return 1;
+    }
+    fprintf(tmp, "%s\n", linea);
+    fclose(tmp);
+    char cmd[1024];
+    snprintf(cmd, sizeof(cmd), "./lg /tmp/.pj_repl_linea.pj");
+    return system(cmd) == 0 ? 1 : 1;
+#endif
+}
+int main(int argc, char **argv) { signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(argc<2){puts("uso: pj archivo.pj | pj --vm-demo"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
