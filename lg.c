@@ -878,4 +878,40 @@ void run(void) { int pc=0; while(pc<n){ if (es_modulo[pc]) { pc++; continue; } l
     pc = fin_clase<0 ? n : fin_clase+1;
 }
 else if(kw(p,"mientras")||kw(p,"si")||kw(p,"para")||kw(p,"intentar")){ int fin_linea = buscar_fin(pc, 0) + 1; ejecutar_bloque(pc, fin_linea, 0); pc = fin_linea; } else { ejecutar_bloque(pc,pc+1,0); pc++; } } }
-int main(int argc, char **argv) { signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(argc<2){puts("uso: pj archivo.pj"); curl_global_cleanup(); return 1;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
+
+#include "vm.h"
+
+static int pj_vm_demo(void) {
+    Chunk ch;
+    chunk_init(&ch);
+
+    /* (2 + 3) * 4 = 20 */
+    int c2 = chunk_add_constant(&ch, val_num(2.0));
+    int c3 = chunk_add_constant(&ch, val_num(3.0));
+    int c4 = chunk_add_constant(&ch, val_num(4.0));
+
+    chunk_write(&ch, OP_CONST, 1); chunk_write(&ch, (uint8_t)c2, 1);
+    chunk_write(&ch, OP_CONST, 1); chunk_write(&ch, (uint8_t)c3, 1);
+    chunk_write(&ch, OP_ADD,   1);
+    chunk_write(&ch, OP_CONST, 1); chunk_write(&ch, (uint8_t)c4, 1);
+    chunk_write(&ch, OP_MUL,   1);
+    chunk_write(&ch, OP_PRINT, 1);
+
+    /* 20 > 10 -> 1 */
+    int c20 = chunk_add_constant(&ch, val_num(20.0));
+    int c10 = chunk_add_constant(&ch, val_num(10.0));
+    chunk_write(&ch, OP_CONST, 2); chunk_write(&ch, (uint8_t)c20, 2);
+    chunk_write(&ch, OP_CONST, 2); chunk_write(&ch, (uint8_t)c10, 2);
+    chunk_write(&ch, OP_GT,    2);
+    chunk_write(&ch, OP_PRINT, 2);
+
+    chunk_write(&ch, OP_RETURN, 3);
+
+    VM vm;
+    vm_init(&vm, &ch);
+    int ok = vm_run(&vm);
+    chunk_free(&ch);
+    return ok;
+}
+
+int main(int argc, char **argv) { signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(argc<2){puts("uso: pj archivo.pj | pj --vm-demo"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
