@@ -48,7 +48,16 @@ typedef enum { T_NUM, T_STR, T_LISTA, T_DICT, T_ARCH, T_SQL, T_MATRIZ, T_OBJ, T_
 typedef struct Matriz { double *data; int filas; int cols; } Matriz;
 typedef struct Valor { Tipo tipo; double num; char *str; struct Valor *lista; int tam_lista; char **dict_claves; struct Valor *dict_vals; int tam_dict; int arch_idx; int sql_idx; Matriz *mat; char *clase_nombre; int escena_idx; int nodo_idx; } Valor;
 typedef struct { char nombre[32]; Valor val; } Variable;
-typedef struct { char nombre[32]; char params[5][32]; int nparams; int linea_inicio; int linea_fin; } Funcion;
+typedef struct { 
+    char nombre[32]; 
+    char params[5][32]; 
+    int nparams; 
+    int linea_inicio; 
+    int linea_fin; 
+    int scope_definicion;
+    Variable closure_vars[MAX_VARS_PER_SCOPE];
+    int closure_nvars;
+} Funcion;
 
 /* ✅ NUEVO: Sistema de scopes anidados */
 typedef struct {
@@ -940,6 +949,14 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
             if (v) v->val = args[i2];
             else val_free(args[i2]);
         }
+        // Restaurar variables del closure permanente
+        for(int i=0; i<f_user->closure_nvars; i++){
+            Variable *v = buscar_var(f_user->closure_vars[i].nombre);
+            if(!v){
+                Variable *nv = crear_var(f_user->closure_vars[i].nombre);
+                if(nv) nv->val = val_copy(f_user->closure_vars[i].val);
+            }
+        }
         ejecutar_bloque(f_user->linea_inicio, f_user->linea_fin, 1);
         pop_scope();
         Valor res = val_copy(valor_retorno);
@@ -1002,6 +1019,36 @@ void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=
         } else {
             pc=buscar_fin(s0,0)+1;
         }
+    } else if(kw(p,"funcion")){
+        p += 7; sp();
+        char nom[32]; leer_nombre(nom);
+        Funcion *f = &funcs[nfuncs++];
+        strcpy(f->nombre, nom);
+        f->nparams = 0;
+        sp();
+        if(*p=='('){
+            p++;
+            while(*p && *p!=')'){
+                sp();
+                if(*p==')') break;
+                leer_nombre(f->params[f->nparams++]);
+                sp();
+                if(*p==',') p++;
+            }
+            if(*p==')') p++;
+        }
+        f->linea_inicio = pc + 1;
+        f->linea_fin = buscar_fin(pc, 0);
+        f->scope_definicion = nscopes - 1;
+        // Copiar variables del scope actual al closure permanente
+        f->closure_nvars = 0;
+        Scope *scope_actual = &scopes[nscopes - 1];
+        for(int i=0; i<scope_actual->nvars && f->closure_nvars < MAX_VARS_PER_SCOPE; i++){
+            f->closure_vars[f->closure_nvars] = scope_actual->vars[i];
+            f->closure_vars[f->closure_nvars].val = val_copy(scope_actual->vars[i].val);
+            f->closure_nvars++;
+        }
+        pc = f->linea_fin + 1;
     } else if(kw(p,"fin")){if(es_funcion&&t==0) return; if(!t) error_suave("'fin' sobrante",linea_actual); int s0=st[--t]; if(kw(L[s0],"mientras")) pc=s0;} else{char s[32]; leer_nombre(s); sp(); if(s[0]&&*p=='['){ p++; if(*p=='"' || *p=='\''){ char q = *p; p++; char clave[256]; leer_string(clave,256,q); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){ p++; Valor v=expr(); Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_DICT) error_suave("no es diccionario",linea_actual); int idx=buscar_clave_dict(&var->val,clave); if(idx<0){var->val.tam_dict++; var->val.dict_claves=realloc(var->val.dict_claves,var->val.tam_dict*sizeof(char*)); var->val.dict_vals=realloc(var->val.dict_vals,var->val.tam_dict*sizeof(Valor)); var->val.dict_claves[var->val.tam_dict-1]=strdup(clave); var->val.dict_vals[var->val.tam_dict-1]=v;} else {val_free(var->val.dict_vals[idx]); var->val.dict_vals[idx]=v;} } else error_suave("se esperaba '='",linea_actual); } else { Valor idx_val=expr(); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){p++; Valor v=expr(); int idx=(int)idx_val.num; Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_LISTA) error_suave("no es lista",linea_actual); if(idx<0||idx>=var->val.tam_lista) error_suave("indice fuera de rango",linea_actual); val_free(var->val.lista[idx]); var->val.lista[idx]=v;} else error_suave("se esperaba '='",linea_actual); } } else if(s[0]&&*p=='.'){ 
     p++; 
     char k[32]; 
@@ -1031,7 +1078,7 @@ void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=
         error_suave("se esperaba '=' o '(' despues de '.'", linea_actual);
     }
 } else if(s[0]&&*p=='='&&p[1]!='='){p++; Valor v=expr(); set_var(s, v);} else if(*p=='('){Valor ret=llamar_funcion(s, linea_actual); val_free(ret);} else error_suave("no entiendo esta linea",linea_actual); } } }
-void run(void) { int pc=0; while(pc<n){ if (es_modulo[pc]) { pc++; continue; } linea_actual=pc+1; p=L[pc]; sp(); if(kw(p,"funcion")){ p+=7; sp(); char nom[32]; leer_nombre(nom); Funcion *f=&funcs[nfuncs++]; strcpy(f->nombre,nom); f->nparams=0; sp(); if(*p=='('){p++; while(*p&&*p!=')'){sp(); if(*p==')') break; leer_nombre(f->params[f->nparams++]); sp(); if(*p==',') p++;} if(*p==')') p++;} f->linea_inicio=pc+1; f->linea_fin=buscar_fin(pc,0); pc=f->linea_fin+1; } else if(kw(p,"importar")){ p+=8; sp(); if(*p=='"' || *p=='\''){ char q = *p; p++; char ruta[256]; leer_string(ruta,256,q); procesar_modulo(ruta); } else { error_suave("importar requiere ruta entre comillas",linea_actual); } pc++; } else if(kw(p,"clase")){
+void run(void) { int pc=0; while(pc<n){ if (es_modulo[pc]) { pc++; continue; } linea_actual=pc+1; p=L[pc]; sp(); if(kw(p,"funcion")){ p+=7; sp(); char nom[32]; leer_nombre(nom); Funcion *f=&funcs[nfuncs++]; strcpy(f->nombre,nom); f->nparams=0; sp(); if(*p=='('){p++; while(*p&&*p!=')'){sp(); if(*p==')') break; leer_nombre(f->params[f->nparams++]); sp(); if(*p==',') p++;} if(*p==')') p++;} f->linea_inicio=pc+1; f->linea_fin=buscar_fin(pc,0); f->scope_definicion=nscopes-1; pc=f->linea_fin+1; } else if(kw(p,"importar")){ p+=8; sp(); if(*p=='"' || *p=='\''){ char q = *p; p++; char ruta[256]; leer_string(ruta,256,q); procesar_modulo(ruta); } else { error_suave("importar requiere ruta entre comillas",linea_actual); } pc++; } else if(kw(p,"clase")){
     p+=5; sp();
     char nombre_clase[32];
     leer_nombre(nombre_clase);
