@@ -33,7 +33,7 @@ static jmp_buf try_stack[MAX_TRY_DEPTH];
 static int try_depth = 0;
 // === FIN PARCHES ===
 #define MAXL 4000
-#define MAX_SCOPES 50
+#define MAX_SCOPES 500
 #define MAX_VARS_PER_SCOPE 200
 #define MAXF 100
 #define MAXD 100
@@ -59,6 +59,24 @@ Scope scopes[MAX_SCOPES];
 int nscopes = 1;  // Scope 0 = global, siempre existe
 
 Funcion funcs[MAXF]; int nfuncs = 0;
+
+// Forward declarations
+Valor val_num(double n);
+Valor val_str(const char *s);
+Valor val_copy(Valor orig);
+void val_free(Valor v);
+Variable *crear_var(const char *nombre);
+Variable *buscar_var(const char *nombre);
+void set_var(const char *nombre, Valor val);
+void push_scope(void);
+void pop_scope(void);
+void ejecutar_bloque(int inicio, int fin_linea, int es_funcion);
+int comparar_valores(Valor a, Valor b);
+int buscar_clave_dict(Valor *dict, const char *clave);
+Valor expr(void);
+Valor term(void);
+Valor atomo(void);
+Valor suma(void);
 char *L[MAXL]; int n = 0;
 int es_modulo[MAXL];
 char *p;
@@ -92,11 +110,56 @@ EscenaUI escenas[MAX_ESCENAS];
 int n_escenas = 0;
 NodoUI nodos_ui[MAX_NODOS];
 int n_nodos_ui = 0;
-#include "motor_tui.h"
-#include "pj_nativas_ext.h"
-#include "net_ext.h"
+// #include "motor_tui.h"
+// #include "pj_nativas_ext.h"
+// #include "net_ext.h"
 
 int ultimo_cliente_fd = -1;
+
+// === STUBS PARA TERMUX ===
+static Valor m_iniciar_tui(void){return val_num(0);}
+static Valor m_terminar_tui(void){return val_num(0);}
+static Valor m_crear_escena(int w,int h){return val_num(0);}
+static Valor m_crear_rectangulo(int x,int y,int w,int h,char*c){return val_num(0);}
+static Valor m_crear_texto(int x,int y,char*t,char*c){return val_num(0);}
+static Valor m_agregar_nodo(int e,int n){return val_num(0);}
+static Valor m_renderizar(int e){return val_num(0);}
+static Valor m_esperar_tecla(void){return val_num(0);}
+static Valor m_tecla(int ms){return val_num(0);}
+static Valor m_leer_tecla_especial(int ms){return val_num(0);}
+static Valor m_cambiar_texto(int n,char*t){return val_num(0);}
+static Valor m_mover_nodo(int n,int x,int y){return val_num(0);}
+static Valor m_pausar(int ms){return val_num(0);}
+static Valor m_animar_mover(int e,int n,int x,int y,int ps,int ms){return val_num(0);}
+static Valor m_a_cadena(Valor v){return val_str("stub");}
+static Valor m_demo_cubo3d(int e){return val_num(0);}
+static Valor m_demo_cubo3d_solido(int e){return val_num(0);}
+static Valor m_exportar_svg(Valor r){return val_str("stub");}
+static Valor m_servir_grafica(Valor r,Valor pt){return val_num(0);}
+static Valor m_animar_suave(int e,int n,int x,int y,int ps,int ms,char*es){return val_num(0);}
+static Valor m_animar_secuencia(int e,int n,int nk,Valor*lista){return val_num(0);}
+static Valor m_ret_num(double n){return val_num(n);}
+
+typedef struct { int dummy; } OficioDoc;
+typedef struct { double *out_data; } IaMLP;
+static OficioDoc* pj_oficio_get(int id) { return NULL; }
+static int pj_oficio_crear(const char *t) { return 0; }
+static int oficio_doc_titulo(OficioDoc *d, const char *t) { return 0; }
+static int oficio_doc_parrafo(OficioDoc *d, const char *t) { return 0; }
+static int oficio_doc_slide(OficioDoc *d, const char *ti, const char *cu) { return 0; }
+static int oficio_doc_tabla_nueva(OficioDoc *d, const char **ptrs, int nc) { return 0; }
+static int oficio_doc_agregar_fila_tabla(OficioDoc *d, int tb, const char **ptrs, int nc) { return 0; }
+static int oficio_exportar(OficioDoc *d, const char *r) { return 0; }
+static int pj_parse_strs_csv(const char *s, char cols[][128], int max) { return 0; }
+static int pj_ia_mlp_crear(int a, int b, int c) { return 0; }
+static IaMLP* pj_ia_mlp_get(int id) { return NULL; }
+static float ia_mlp_train_sample(IaMLP *m, float *x, float *y, float lr) { return 0.0f; }
+static void ia_mlp_forward(IaMLP *m, float *x) {}
+static int pj_parse_floats_csv(const char *s, float *f, int max) { return 0; }
+static int ia_mem_guardar(const char *k, const char *v) { return 0; }
+static const char* ia_mem_buscar(const char *k) { return ""; }
+#define OFICIO_MAX_COLS 10
+// === FIN STUBS ===
 
 // === SERVIDOR NO-BLOQUEANTE ===
 #define MAX_CLIENTES 10
@@ -176,7 +239,7 @@ static void _html_tag(char *buf,int max,const char*tag,const char*attrs,Valor*ch
     len=strlen(buf); snprintf(buf+len,max-len,"</%s>",tag);
 }
 static Valor _html_simple(const char*tag,Valor*c){
-    char buf[65536]={0};
+    char buf[4096]={0};
     int len=strlen(buf); snprintf(buf+len,sizeof(buf)-len,"<%s>",tag);
     _html_render_text(c,buf,sizeof(buf));
     len=strlen(buf); snprintf(buf+len,sizeof(buf)-len,"</%s>",tag);
@@ -459,7 +522,7 @@ Valor aplicar_acceso(Valor base) {
     return base; 
 }
 
-Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') p++; return v; } if (*p=='[') { p++; Valor elems[100]; int tam=0; sp(); if(*p!=']'){while(1){elems[tam++]=expr(); sp(); if(*p==',') p++; else break;}} sp(); if(*p==']') p++; return val_lista(elems,tam); } if (*p=='{') { p++; char *claves[MAXD]; Valor vals[MAXD]; int tam=0; sp(); if(*p!='}'){while(1){sp(); if(*p!='"') error_suave("clave debe ser string",linea_actual); p++; char buf[256]; leer_string(buf,256,'"'); claves[tam]=strdup(buf); sp(); if(*p!=':') error_suave("se esperaba ':'",linea_actual); p++; vals[tam]=expr(); tam++; sp(); if(*p==',') p++; else break;}} sp(); if(*p=='}') p++; return val_dict(claves,vals,tam); } if (*p=='"' || *p=='\'') { char q = *p; p++; char buf[1024]; leer_string(buf,1024,q); return val_str(buf); } if (*p=='-'&&(isdigit((unsigned char)p[1])||p[1]=='.')) { p++; double v=strtod(p,&p); return val_num(-v); } if (isdigit((unsigned char)*p)||*p=='.') { double v=strtod(p,&p); return val_num(v); } if (isalpha((unsigned char)*p)||*p=='_') { 
+Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') p++; return v; } if (*p=='[') { p++; Valor elems[100]; int tam=0; sp(); if(*p!=']'){while(1){elems[tam++]=expr(); sp(); if(*p==',') p++; else break;}} sp(); if(*p==']') p++; return val_lista(elems,tam); } if (*p=='{') { p++; char *claves[MAXD]; Valor vals[MAXD]; int tam=0; sp(); if(*p!='}'){while(1){sp(); if(*p!='"') error_suave("clave debe ser string",linea_actual); p++; char buf[256]; leer_string(buf,256,'"'); claves[tam]=strdup(buf); sp(); if(*p!=':') error_suave("se esperaba ':'",linea_actual); p++; vals[tam]=expr(); tam++; sp(); if(*p==',') p++; else break;}} sp(); if(*p=='}') p++; return val_dict(claves,vals,tam); } if (*p=='"' || *p=='\'') { char q = *p; p++; char buf[1024]; leer_string(buf,1024,q); return val_str(buf); } if (*p=='-') { p++; Valor v=term(); if(v.tipo!=T_NUM){val_free(v); error_suave("no se puede negar texto",linea_actual); return val_num(0);} double n=-v.num; val_free(v); return val_num(n); } if (isdigit((unsigned char)*p)||*p=='.') { double v=strtod(p,&p); return val_num(v); } if (isalpha((unsigned char)*p)||*p=='_') { 
     char s[32]; 
     leer_nombre(s); 
     sp(); 
@@ -548,10 +611,42 @@ Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') 
 
 Valor term(void) { Valor v=atomo(); for(;;){sp(); if(*p=='*'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num*=b.num; else error_suave("no se puede multiplicar texto",linea_actual);} else if(*p=='/'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){if(b.num==0) error_suave("division por cero",linea_actual); v.num/=b.num;} else error_suave("no se puede dividir texto",linea_actual);} else if(*p=='%'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){long d=(long)b.num; if(d==0) error_suave("modulo por cero",linea_actual); v.num=d?(long)v.num%d:0;} else error_suave("no se puede aplicar modulo a texto",linea_actual);} else break;} return v; }
 Valor suma(void) { Valor v=term(); for(;;){sp(); if(*p=='+'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num+=b.num; else {char buf[2048]; char s1[1024],s2[1024]; if(v.tipo==T_NUM) snprintf(s1,1024,"%.15g",v.num); else strncpy(s1,v.str?v.str:"",1023); if(b.tipo==T_NUM) snprintf(s2,1024,"%.15g",b.num); else snprintf(s2,1024,"%s",b.str?b.str:""); snprintf(buf,2048,"%s%s",s1,s2); val_free(v); v=val_str(buf);}} else if(*p=='-'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num-=b.num; else error_suave("no se puede restar texto",linea_actual);} else break;} return v; }
-Valor expr(void) { Valor a=suma(); sp(); if(!strncmp(p,"==",2)){p+=2; Valor b=suma(); a=val_num(comparar_valores(a,b)?1:0); val_free(b); } else if(!strncmp(p,"!=",2)){p+=2; Valor b=suma(); a=val_num(comparar_valores(a,b)?0:1); val_free(b); } else if(!strncmp(p,"<=",2)){p+=2; Valor b=suma(); a=val_num(a.num<=b.num); val_free(b);} else if(!strncmp(p,">=",2)){p+=2; Valor b=suma(); a=val_num(a.num>=b.num); val_free(b);} else if(*p=='<'){p++; Valor b=suma(); a=val_num(a.num<b.num); val_free(b);} else if(*p=='>'){p++; Valor b=suma(); a=val_num(a.num>b.num); val_free(b);} 
-    if(!strncmp(p,"&&",2)){p+=2; Valor b=expr(); a=val_num(a.num && b.num); val_free(b);} 
-    else if(!strncmp(p,"||",2)){p+=2; Valor b=expr(); a=val_num(a.num || b.num); val_free(b);} 
-    return a; }
+int cmp_val(Valor a, Valor b) {
+    if (a.tipo==T_STR && b.tipo==T_STR) return strcmp(a.str?a.str:"", b.str?b.str:"");
+    return (a.num<b.num) ? -1 : (a.num>b.num) ? 1 : 0;
+}
+int es_cierto(Valor v) {
+    if (v.tipo==T_STR) return v.str && *v.str;
+    return v.num != 0;
+}
+Valor expr_cmp(void) {
+    Valor a=suma(); sp();
+    if(!strncmp(p,"==",2)){p+=2; Valor b=suma(); int r=comparar_valores(a,b)?1:0; val_free(a); val_free(b); a=val_num(r);}
+    else if(!strncmp(p,"!=",2)){p+=2; Valor b=suma(); int r=comparar_valores(a,b)?0:1; val_free(a); val_free(b); a=val_num(r);}
+    else if(!strncmp(p,"<=",2)){p+=2; Valor b=suma(); int r=cmp_val(a,b)<=0; val_free(a); val_free(b); a=val_num(r);}
+    else if(!strncmp(p,">=",2)){p+=2; Valor b=suma(); int r=cmp_val(a,b)>=0; val_free(a); val_free(b); a=val_num(r);}
+    else if(*p=='<'){p++; Valor b=suma(); int r=cmp_val(a,b)<0; val_free(a); val_free(b); a=val_num(r);}
+    else if(*p=='>'){p++; Valor b=suma(); int r=cmp_val(a,b)>0; val_free(a); val_free(b); a=val_num(r);}
+    return a;
+}
+Valor expr_and(void) {
+    Valor a=expr_cmp(); sp();
+    while(!strncmp(p,"&&",2)){
+        p+=2; Valor b=expr_cmp();
+        int r = es_cierto(a) && es_cierto(b);
+        val_free(a); val_free(b); a=val_num(r); sp();
+    }
+    return a;
+}
+Valor expr(void) {
+    Valor a=expr_and(); sp();
+    while(!strncmp(p,"||",2)){
+        p+=2; Valor b=expr_and();
+        int r = es_cierto(a) || es_cierto(b);
+        val_free(a); val_free(b); a=val_num(r); sp();
+    }
+    return a;
+}
 
 int buscar_fin(int i, int sino) { int d=0; for(int j=i+1;j<n;j++){char *s=L[j]; if(kw(s,"si")||kw(s,"mientras")||kw(s,"funcion")||kw(s,"para")||kw(s,"intentar")) d++; else if(kw(s,"fin")){if(d==0) return j; d--;} else if(sino&&d==0&&kw(s,"sino")) return j; else if(sino&&d==0&&kw(s,"capturar")) return j;} error_suave("falta 'fin'",i+1); return 0; }
 
@@ -660,19 +755,19 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     /* ✅ FIX 4: Funciones con scope local */
     
     /* ====== HTML NATIVO LG ====== */
-    if(!strcmp(nombre_func,"render_html")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[65536]={0};_html_render_raw(&arg,buf,sizeof(buf));val_free(arg);return val_str(buf);}
+    if(!strcmp(nombre_func,"render_html")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[4096]={0};_html_render_raw(&arg,buf,sizeof(buf));val_free(arg);return val_str(buf);}
     if(!strcmp(nombre_func,"h1")||!strcmp(nombre_func,"h2")||!strcmp(nombre_func,"h3")||!strcmp(nombre_func,"h4")||!strcmp(nombre_func,"h5")||!strcmp(nombre_func,"h6")||!strcmp(nombre_func,"parrafo")||!strcmp(nombre_func,"span")||!strcmp(nombre_func,"negrita")||!strcmp(nombre_func,"cursiva")||!strcmp(nombre_func,"codigo")||!strcmp(nombre_func,"titulo")||!strcmp(nombre_func,"estilo")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;const char*tag=nombre_func;if(!strcmp(nombre_func,"parrafo"))tag="p";else if(!strcmp(nombre_func,"negrita"))tag="b";else if(!strcmp(nombre_func,"cursiva"))tag="i";else if(!strcmp(nombre_func,"codigo"))tag="code";else if(!strcmp(nombre_func,"titulo"))tag="title";else if(!strcmp(nombre_func,"estilo"))tag="style";Valor r=_html_simple(tag,&arg);val_free(arg);return r;}
-    if(!strcmp(nombre_func,"pagina")||!strcmp(nombre_func,"cabeza")||!strcmp(nombre_func,"cuerpo")||!strcmp(nombre_func,"div")||!strcmp(nombre_func,"seccion")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[65536]={0};if(!strcmp(nombre_func,"pagina")){strcpy(buf,"<!DOCTYPE html>");_html_tag(buf,sizeof(buf),"html",NULL,&arg);}else if(!strcmp(nombre_func,"cabeza"))_html_tag(buf,sizeof(buf),"head",NULL,&arg);else if(!strcmp(nombre_func,"cuerpo"))_html_tag(buf,sizeof(buf),"body",NULL,&arg);else if(!strcmp(nombre_func,"seccion"))_html_tag(buf,sizeof(buf),"section",NULL,&arg);else _html_tag(buf,sizeof(buf),"div",NULL,&arg);val_free(arg);return val_str(buf);}
-    if(!strcmp(nombre_func,"lista")||!strcmp(nombre_func,"lista_ord")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[65536]={0};strcpy(buf,!strcmp(nombre_func,"lista")?"<ul>":"<ol>");if(arg.tipo==T_LISTA){for(int i=0;i<arg.tam_lista;i++)_html_tag(buf,sizeof(buf),"li",NULL,&arg.lista[i]);}else _html_tag(buf,sizeof(buf),"li",NULL,&arg);strcat(buf,!strcmp(nombre_func,"lista")?"</ul>":"</ol>");val_free(arg);return val_str(buf);}
+    if(!strcmp(nombre_func,"pagina")||!strcmp(nombre_func,"cabeza")||!strcmp(nombre_func,"cuerpo")||!strcmp(nombre_func,"div")||!strcmp(nombre_func,"seccion")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[4096]={0};if(!strcmp(nombre_func,"pagina")){strcpy(buf,"<!DOCTYPE html>");_html_tag(buf,sizeof(buf),"html",NULL,&arg);}else if(!strcmp(nombre_func,"cabeza"))_html_tag(buf,sizeof(buf),"head",NULL,&arg);else if(!strcmp(nombre_func,"cuerpo"))_html_tag(buf,sizeof(buf),"body",NULL,&arg);else if(!strcmp(nombre_func,"seccion"))_html_tag(buf,sizeof(buf),"section",NULL,&arg);else _html_tag(buf,sizeof(buf),"div",NULL,&arg);val_free(arg);return val_str(buf);}
+    if(!strcmp(nombre_func,"lista")||!strcmp(nombre_func,"lista_ord")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[4096]={0};strcpy(buf,!strcmp(nombre_func,"lista")?"<ul>":"<ol>");if(arg.tipo==T_LISTA){for(int i=0;i<arg.tam_lista;i++)_html_tag(buf,sizeof(buf),"li",NULL,&arg.lista[i]);}else _html_tag(buf,sizeof(buf),"li",NULL,&arg);strcat(buf,!strcmp(nombre_func,"lista")?"</ul>":"</ol>");val_free(arg);return val_str(buf);}
     if(!strcmp(nombre_func,"enlace")){sp();if(*p=='(')p++;Valor h=expr();sp();if(*p==',')p++;Valor t=expr();sp();if(*p==')')p++;Valor r=_html_attr("a","href",h.str?h.str:"",&t);val_free(h);val_free(t);return r;}
     if(!strcmp(nombre_func,"imagen")){sp();if(*p=='(')p++;Valor s=expr();sp();if(*p==',')p++;Valor a=expr();sp();if(*p==')')p++;char buf[65536]={0},es[1024]={0},ea[1024]={0};_html_esc(s.str?s.str:"",es,sizeof(es));_html_esc(a.str?a.str:"",ea,sizeof(ea));snprintf(buf,sizeof(buf),"<img src=\"%s\" alt=\"%s\">",es,ea);val_free(s);val_free(a);return val_str(buf);}
     if(!strcmp(nombre_func,"boton")){sp();if(*p=='(')p++;Valor t=expr();sp();if(*p==')')p++;Valor r=_html_simple("button",&t);val_free(t);return r;}
     if(!strcmp(nombre_func,"entrada")){sp();if(*p=='(')p++;Valor t=expr();sp();if(*p==',')p++;Valor n=expr();sp();if(*p==')')p++;char buf[65536]={0},et[512]={0},en[512]={0};_html_esc(t.str?t.str:"text",et,sizeof(et));_html_esc(n.str?n.str:"",en,sizeof(en));snprintf(buf,sizeof(buf),"<input type=\"%s\" name=\"%s\">",et,en);val_free(t);val_free(n);return val_str(buf);}
-    if(!strcmp(nombre_func,"tabla")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[65536]={0};strcpy(buf,"<table>");if(arg.tipo==T_LISTA){for(int i=0;i<arg.tam_lista;i++){strcat(buf,"<tr>");if(arg.lista[i].tipo==T_LISTA){for(int j=0;j<arg.lista[i].tam_lista;j++)_html_tag(buf,sizeof(buf),"td",NULL,&arg.lista[i].lista[j]);}else _html_tag(buf,sizeof(buf),"td",NULL,&arg.lista[i]);strcat(buf,"</tr>");}}strcat(buf,"</table>");val_free(arg);return val_str(buf);}
+    if(!strcmp(nombre_func,"tabla")){sp();if(*p=='(')p++;Valor arg=expr();sp();if(*p==')')p++;char buf[4096]={0};strcpy(buf,"<table>");if(arg.tipo==T_LISTA){for(int i=0;i<arg.tam_lista;i++){strcat(buf,"<tr>");if(arg.lista[i].tipo==T_LISTA){for(int j=0;j<arg.lista[i].tam_lista;j++)_html_tag(buf,sizeof(buf),"td",NULL,&arg.lista[i].lista[j]);}else _html_tag(buf,sizeof(buf),"td",NULL,&arg.lista[i]);strcat(buf,"</tr>");}}strcat(buf,"</table>");val_free(arg);return val_str(buf);}
 
     
-    if(!strcmp(nombre_func,"div_id")){sp();if(*p=='(')p++;Valor id=expr();sp();if(*p==',')p++;Valor children=expr();sp();if(*p==')')p++;char buf[65536]={0};char attrs[1024];snprintf(attrs,sizeof(attrs),"id=\"%s\"",id.str?id.str:"");_html_tag(buf,sizeof(buf),"div",attrs,&children);val_free(id);val_free(children);return val_str(buf);}
-    if(!strcmp(nombre_func,"boton_ajax")){sp();if(*p=='(')p++;Valor txt=expr();sp();if(*p==',')p++;Valor url=expr();sp();if(*p==',')p++;Valor tid=expr();sp();if(*p==')')p++;char buf[65536]={0};snprintf(buf,sizeof(buf),"<button onclick=\"fetch('%s').then(r=>r.text()).then(t=>document.getElementById('%s').innerHTML=t)\">%s</button>",url.str?url.str:"",tid.str?tid.str:"",txt.str?txt.str:"");val_free(txt);val_free(url);val_free(tid);return val_str(buf);}
+    if(!strcmp(nombre_func,"div_id")){sp();if(*p=='(')p++;Valor id=expr();sp();if(*p==',')p++;Valor children=expr();sp();if(*p==')')p++;char buf[4096]={0};char attrs[1024];snprintf(attrs,sizeof(attrs),"id=\"%s\"",id.str?id.str:"");_html_tag(buf,sizeof(buf),"div",attrs,&children);val_free(id);val_free(children);return val_str(buf);}
+    if(!strcmp(nombre_func,"boton_ajax")){sp();if(*p=='(')p++;Valor txt=expr();sp();if(*p==',')p++;Valor url=expr();sp();if(*p==',')p++;Valor tid=expr();sp();if(*p==')')p++;char buf[4096]={0};snprintf(buf,sizeof(buf),"<button onclick=\"fetch('%s').then(r=>r.text()).then(t=>document.getElementById('%s').innerHTML=t)\">%s</button>",url.str?url.str:"",tid.str?tid.str:"",txt.str?txt.str:"");val_free(txt);val_free(url);val_free(tid);return val_str(buf);}
 
     // === EJECUCIÓN DE FUNCIONES DE USUARIO ===
         /* === MOTOR TUI (dispatch a motor_tui.h) === */
@@ -719,7 +814,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     /* === IA NATIVA (MLP + memoria) === */
     if(!strcmp(nombre_func,"ia_mlp_crear")){ sp(); if(*p=='(')p++; Valor a=expr(); sp(); if(*p==',')p++; sp(); Valor b=expr(); sp(); if(*p==',')p++; sp(); Valor c=expr(); sp(); if(*p==')')p++; int id=pj_ia_mlp_crear((int)a.num,(int)b.num,(int)c.num); val_free(a); val_free(b); val_free(c); return m_ret_num(id); }
     if(!strcmp(nombre_func,"ia_mlp_entrenar")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor x=expr(); sp(); if(*p==',')p++; sp(); Valor y=expr(); sp(); if(*p==',')p++; sp(); Valor lr=expr(); sp(); if(*p==')')p++; IaMLP *m=pj_ia_mlp_get((int)id.num); float loss=0.0f; if(m){ float fx[64],fy[64]; pj_parse_floats_csv(x.str?x.str:"",fx,64); pj_parse_floats_csv(y.str?y.str:"",fy,64); loss=ia_mlp_train_sample(m,fx,fy,(float)(lr.num>0?lr.num:0.5)); } val_free(id); val_free(x); val_free(y); val_free(lr); return m_ret_num((double)loss); }
-    if(!strcmp(nombre_func,"ia_mlp_predecir")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor x=expr(); sp(); if(*p==')')p++; IaMLP *m=pj_ia_mlp_get((int)id.num); double out=0.0; if(m){ float fx[64]; pj_parse_floats_csv(x.str?x.str:"",fx,64); ia_mlp_forward(m,fx); out=(double)m->out->data[0]; } val_free(id); val_free(x); return m_ret_num(out); }
+    if(!strcmp(nombre_func,"ia_mlp_predecir")){ sp(); if(*p=='(')p++; Valor id=expr(); sp(); if(*p==',')p++; sp(); Valor x=expr(); sp(); if(*p==')')p++; IaMLP *m=pj_ia_mlp_get((int)id.num); double out=0.0; if(m){ float fx[64]; pj_parse_floats_csv(x.str?x.str:"",fx,64); ia_mlp_forward(m,fx); out=(double)m->out_data[0]; } val_free(id); val_free(x); return m_ret_num(out); }
     if(!strcmp(nombre_func,"ia_mem_guardar")){ sp(); if(*p=='(')p++; Valor k=expr(); sp(); if(*p==',')p++; sp(); Valor v=expr(); sp(); if(*p==')')p++; int ok=ia_mem_guardar(k.str?k.str:"",v.str?v.str:""); val_free(k); val_free(v); return m_ret_num(ok); }
     if(!strcmp(nombre_func,"ia_mem_buscar")){ sp(); if(*p=='(')p++; Valor k=expr(); sp(); if(*p==')')p++; const char *res=ia_mem_buscar(k.str?k.str:""); Valor r=m_ret_num(0); r.tipo=T_STR; r.str=strdup(res?res:""); val_free(k); return r; }
 
@@ -736,43 +831,38 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     Funcion *f_user = buscar_func(nombre_func);
     if (f_user) {
         sp();
+        Valor args[8]; int nargs = 0;
         if (*p == '(') {
             p++;
-            int arg_idx = 0;
             while (*p && *p != ')') {
                 sp();
                 if (*p == ')') break;
                 Valor arg = expr();
-                if (arg_idx < f_user->nparams) {
-                    set_var(f_user->params[arg_idx], arg);
-                } else {
-                    val_free(arg);
-                }
-                arg_idx++;
+                if (nargs < f_user->nparams && nargs < 8) args[nargs++] = arg;
+                else val_free(arg);
                 sp();
                 if (*p == ',') p++;
             }
             if (*p == ')') p++;
         }
-        
         int ret_antes = retornando;
         Valor val_ret_antes = val_copy(valor_retorno);
-        char *p_antes = p;  // ✅ SALVAR el puntero del parser
-        
+        char *p_antes = p;
         retornando = 0;
         valor_retorno = val_num(0);
-        
         push_scope();
+        for (int i2 = 0; i2 < nargs; i2++) {
+            Variable *v = crear_var(f_user->params[i2]);
+            if (v) v->val = args[i2];
+            else val_free(args[i2]);
+        }
         ejecutar_bloque(f_user->linea_inicio, f_user->linea_fin, 1);
         pop_scope();
-        
         Valor res = val_copy(valor_retorno);
-        
         retornando = ret_antes;
         val_free(valor_retorno);
         valor_retorno = val_ret_antes;
-        p = p_antes;  // ✅ RESTAURAR el puntero del parser
-        
+        p = p_antes;
         return res;
     }
     
