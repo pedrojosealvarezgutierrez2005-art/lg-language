@@ -730,6 +730,22 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     while(*s){ if((*s & 0xC0) != 0x80) l++; s++; }
     r=l;
 } else if(arg.tipo==T_DICT) r=arg.tam_dict; val_free(arg); return val_num(r);}
+
+    if(!strcmp(nombre_func,"memoria")){
+        sp(); if(*p=='(') p++; if(*p==')') p++;
+        FILE *f = fopen("/proc/self/statm", "r");
+        double mb = 0;
+        if(f){
+            long size, resident;
+            if(fscanf(f, "%ld %ld", &size, &resident) == 2){
+                // resident está en páginas. Una página en Android suele ser 4096 bytes.
+                mb = (resident * 4096.0) / (1024.0 * 1024.0);
+            }
+            fclose(f);
+        }
+        return val_num(mb);
+    }
+
     if(!strcmp(nombre_func,"claves")){sp(); if(*p=='(') p++; Valor arg=expr(); sp(); if(*p==')') p++; if(arg.tipo!=T_DICT){val_free(arg); error_suave("no es diccionario",linea_llamada);} Valor elems[MAXD]; for(int i=0;i<arg.tam_dict;i++) elems[i]=val_str(arg.dict_claves[i]); int t=arg.tam_dict; val_free(arg); return val_lista(elems,t);}
     if(!strcmp(nombre_func,"abrir")){sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor m=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR||m.tipo!=T_STR){val_free(a);val_free(m);error_suave("abrir requiere strings",linea_llamada);} if(narch>=MAXARCH){val_free(a);val_free(m);error_suave("demasiados archivos",linea_llamada);} FILE *f=fopen(a.str,m.str); val_free(a); val_free(m); if(!f) error_suave("no se pudo abrir archivo",linea_llamada); archivos[narch]=f; Valor v=val_num(0); v.tipo=T_ARCH; v.arch_idx=narch++; return v;}
     if(!strcmp(nombre_func,"leer_archivo")){sp(); if(*p=='(') p++; Valor arg=expr(); sp(); if(*p==')') p++; if(arg.tipo!=T_ARCH){val_free(arg);error_suave("no es archivo",linea_llamada);} FILE *f=archivos[arg.arch_idx]; fseek(f,0,SEEK_END); long t=ftell(f); fseek(f,0,SEEK_SET); char *buf=malloc(t+1); size_t leido=fread(buf,1,t,f); buf[leido]=0; val_free(arg); return val_str(buf);}
