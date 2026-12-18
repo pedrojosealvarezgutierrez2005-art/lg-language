@@ -1,7 +1,7 @@
 # 🗺️ PJScript — Base de Datos de Estado (`info`)
 **Autor:** Pedro José Alvarez Gutiérrez  
 **Proyecto:** PJScript (`~/lg-language`) | **Hardware:** Termux (Helio P22, 6GB RAM) + antiX 32-bit  
-**Última actualización:** 2026-12-18 | **Nivel actual:** 5 (Bytecode / VM + Suite Ofimática completa)
+**Última actualización:** 2026-12-18 | **Nivel actual:** 5 (Bytecode / VM + Suite Ofimática + IA nativa en diseño)
 
 ---
 
@@ -26,9 +26,10 @@
 
 ---
 
-## ⬜ QUÉ ME FALTA (Nivel 5)
+## ⬜ QUÉ ME FALTA (Nivel 5 + IA nativa)
 - [ ] Bytecode / VM: conectar `vm.h` con `lg.c`, emitir bytecode desde expresiones/globales/control y completar fases 2–4.
 - [ ] Exponer `oficio.h` como funciones nativas dentro de `lg.c`.
+- [ ] Módulo de IA nativa (`ia.h`): tensores, autograd/entrenamiento básico, inferencia/agentes y diseño extensible para métodos futuros.
 - [ ] Garbage Collector (GC) más allá de `val_free` manual.
 - [ ] Mensajes de error más detallados y suite de tests automatizada.
 - [ ] Formateador y documentación actualizada.
