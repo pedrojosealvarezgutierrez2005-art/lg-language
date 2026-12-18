@@ -39,11 +39,16 @@ typedef struct {
     int const_cap;
 } Chunk;
 
+typedef Valor (*pj_vm_get_global_fn)(const char *name, int *ok);
+typedef int (*pj_vm_set_global_fn)(const char *name, Valor val);
+
 typedef struct {
     Chunk *chunk;
     uint8_t *ip;
     Valor stack[VM_STACK_MAX];
     int sp;
+    pj_vm_get_global_fn get_global;
+    pj_vm_set_global_fn set_global;
 } VM;
 
 static void chunk_init(Chunk *c) {
@@ -92,6 +97,8 @@ static void vm_init(VM *vm, Chunk *chunk) {
     vm->chunk = chunk;
     vm->ip = chunk->code;
     vm->sp = 0;
+    vm->get_global = NULL;
+    vm->set_global = NULL;
 }
 
 static int vm_push(VM *vm, Valor v) {
@@ -252,8 +259,34 @@ static int vm_run(VM *vm) {
             case OP_RETURN: {
                 return 1;
             }
-            case OP_GET_GLOBAL:
-            case OP_SET_GLOBAL:
+            case OP_GET_GLOBAL: {
+                uint8_t idx = *vm->ip++;
+                Valor name_val = vm->chunk->constants[idx];
+                const char *name = (name_val.tipo == T_STR && name_val.str) ? name_val.str : "";
+                int ok = 0;
+                Valor v = val_num(0);
+                if (vm->get_global) v = vm->get_global(name, &ok);
+                if (!ok) {
+                    fprintf(stderr, "[VM] Variable global no definida: %s\n", name);
+                    return 0;
+                }
+                if (!vm_push(vm, val_copy(v))) return 0;
+                break;
+            }
+            case OP_SET_GLOBAL: {
+                uint8_t idx = *vm->ip++;
+                Valor name_val = vm->chunk->constants[idx];
+                const char *name = (name_val.tipo == T_STR && name_val.str) ? name_val.str : "";
+                if (vm->sp <= 0) {
+                    fprintf(stderr, "[VM] Stack underflow en OP_SET_GLOBAL\n");
+                    return 0;
+                }
+                Valor v = vm->stack[vm->sp - 1];
+                if (vm->set_global) {
+                    if (!vm->set_global(name, val_copy(v))) return 0;
+                }
+                break;
+            }
             default:
                 fprintf(stderr, "[VM] Opcode no implementado en Fase 1: %d\n", (int)inst);
                 return 0;

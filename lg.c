@@ -558,6 +558,19 @@ int buscar_fin(int i, int sino) { int d=0; for(int j=i+1;j<n;j++){char *s=L[j]; 
 void imprimir_valor(Valor v) { if(v.tipo==T_NUM) printf("%.10g",v.num); else if(v.tipo==T_STR) printf("%s",v.str?v.str:""); else if(v.tipo==T_LISTA){printf("["); for(int i=0;i<v.tam_lista;i++){if(i>0) printf(", "); imprimir_valor(v.lista[i]);} printf("]");} else if(v.tipo==T_DICT){printf("{"); for(int i=0;i<v.tam_dict;i++){if(i>0) printf(", "); printf("%s: ",v.dict_claves[i]); imprimir_valor(v.dict_vals[i]);} printf("}");} else if(v.tipo==T_ARCH) printf("<archivo %d>",v.arch_idx); else if(v.tipo==T_SQL) printf("<db %d>",v.sql_idx); else if(v.tipo==T_ESCENA) printf("<escena %d>",v.escena_idx); else if(v.tipo==T_NODO) printf("<nodo %d>",v.nodo_idx); else if(v.tipo==T_MATRIZ && v.mat) { printf("Matriz(%dx%d):\n", v.mat->filas, v.mat->cols); for(int i=0; i<v.mat->filas; i++) { for(int j=0; j<v.mat->cols; j++) printf("%8.4g ", v.mat->data[i*v.mat->cols + j]); printf("\n"); } } }
 void imprimir(void) { int primero=1; for(;;){sp(); if(*p=='\0') break; Valor v=expr(); if(!primero) printf(" "); primero=0; imprimir_valor(v); val_free(v); sp(); if(*p==',') p++; else break;} putchar('\n'); }
 
+
+static Valor pj_bridge_get_global(const char *name, int *ok) {
+    Variable *v = buscar_var(name);
+    if (!v) { *ok = 0; return val_num(0); }
+    *ok = 1;
+    return v->val;
+}
+
+static int pj_bridge_set_global(const char *name, Valor val) {
+    set_var(name, val);
+    return 1;
+}
+
 int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { error_suave("no se pudo importar archivo", linea_actual); return 0; } int n_antes = n; char b[8192]; while (n < MAXL && fgets(b, 8192, f)) { char *s = b; while (*s == ' ' || *s == '\t') s++; s[strcspn(s, "\r\n")] = 0; if (!*s || *s == '#') continue; L[n] = strdup(s); es_modulo[n] = 1; n++; } fclose(f); for (int i = n_antes; i < n; i++) { char *line = L[i]; if (kw(line, "funcion")) { char *old_p = p; p = line; p += 7; sp(); char nom[32]; leer_nombre(nom); Funcion *func = &funcs[nfuncs++]; strcpy(func->nombre, nom); func->nparams = 0; sp(); if (*p == '(') { p++; while (*p && *p != ')') { sp(); if (*p == ')') break; leer_nombre(func->params[func->nparams++]); sp(); if (*p == ',') p++; } if (*p == ')') p++; } int d = 0; int fin_func = i; for (int j = i + 1; j < n; j++) { if (kw(L[j], "si") || kw(L[j], "mientras") || kw(L[j], "funcion") || kw(L[j], "para") || kw(L[j], "intentar")) d++; else if (kw(L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } func->linea_inicio = i + 1; func->linea_fin = fin_func; p = old_p; } } int pc_mod = n_antes; while (pc_mod < n) { p = L[pc_mod]; sp(); if (kw(p, "funcion")) { int d = 0; int fin_func = pc_mod; for (int j = pc_mod + 1; j < n; j++) { if (kw(L[j], "si") || kw(L[j], "mientras") || kw(L[j], "funcion") || kw(L[j], "para") || kw(L[j], "intentar")) d++; else if (kw(L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } pc_mod = fin_func + 1; } else if (kw(p, "si") || kw(p, "mientras") || kw(p, "para") || kw(p, "intentar")) { int fin_bloque = buscar_fin(pc_mod, 0) + 1; ejecutar_bloque(pc_mod, fin_bloque, 0); pc_mod = fin_bloque; } else { ejecutar_bloque(pc_mod, pc_mod + 1, 0); pc_mod++; } } return n - n_antes; }
 
 Valor llamar_funcion(char *nombre_func, int linea_llamada) {
@@ -913,6 +926,8 @@ static int pj_vm_demo(void) {
 
     VM vm;
     vm_init(&vm, &ch);
+    vm.get_global = pj_bridge_get_global;
+    vm.set_global = pj_bridge_set_global;
     int ok = vm_run(&vm);
     chunk_free(&ch);
     return ok;
