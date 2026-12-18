@@ -522,7 +522,7 @@ Valor aplicar_acceso(Valor base) {
     return base; 
 }
 
-Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') p++; return v; } if (*p=='[') { p++; Valor elems[100]; int tam=0; sp(); if(*p!=']'){while(1){elems[tam++]=expr(); sp(); if(*p==',') p++; else break;}} sp(); if(*p==']') p++; return val_lista(elems,tam); } if (*p=='{') { p++; char *claves[MAXD]; Valor vals[MAXD]; int tam=0; sp(); if(*p!='}'){while(1){sp(); if(*p!='"') error_suave("clave debe ser string",linea_actual); p++; char buf[256]; leer_string(buf,256,'"'); claves[tam]=strdup(buf); sp(); if(*p!=':') error_suave("se esperaba ':'",linea_actual); p++; vals[tam]=expr(); tam++; sp(); if(*p==',') p++; else break;}} sp(); if(*p=='}') p++; return val_dict(claves,vals,tam); } if (*p=='"' || *p=='\'') { char q = *p; p++; char buf[1024]; leer_string(buf,1024,q); return val_str(buf); } if (*p=='-') { p++; Valor v=term(); if(v.tipo!=T_NUM){val_free(v); error_suave("no se puede negar texto",linea_actual); return val_num(0);} double n=-v.num; val_free(v); return val_num(n); } if (isdigit((unsigned char)*p)||*p=='.') { double v=strtod(p,&p); return val_num(v); } if (isalpha((unsigned char)*p)||*p=='_') { 
+Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') p++; return v; } if (*p=='[') { p++; Valor *elems=NULL; int tam=0; int cap=0; sp(); if(*p!=']'){while(1){if(tam>=cap){cap=cap?cap*2:16; elems=realloc(elems,cap*sizeof(Valor));} elems[tam++]=expr(); sp(); if(*p==',') p++; else break;}} sp(); if(*p==']') p++; return val_lista(elems,tam); } if (*p=='{') { p++; char **claves=NULL; Valor *vals=NULL; int tam=0; int cap=0; sp(); if(*p!='}'){while(1){sp(); if(*p!='"') error_suave("clave debe ser string",linea_actual); p++; char buf[256]; leer_string(buf,256,'"'); if(tam>=cap){cap=cap?cap*2:16; claves=realloc(claves,cap*sizeof(char*)); vals=realloc(vals,cap*sizeof(Valor));} claves[tam]=strdup(buf); sp(); if(*p!=':') error_suave("se esperaba ':'",linea_actual); p++; vals[tam]=expr(); tam++; sp(); if(*p==',') p++; else break;}} sp(); if(*p=='}') p++; return val_dict(claves,vals,tam); } if (*p=='"' || *p=='\'') { char q = *p; p++; char buf[1024]; leer_string(buf,1024,q); return val_str(buf); } if (*p=='-') { p++; Valor v=term(); if(v.tipo!=T_NUM){val_free(v); error_suave("no se puede negar texto",linea_actual); return val_num(0);} double n=-v.num; val_free(v); return val_num(n); } if (isdigit((unsigned char)*p)||*p=='.') { double v=strtod(p,&p); return val_num(v); } if (isalpha((unsigned char)*p)||*p=='_') { 
     char s[32]; 
     leer_nombre(s); 
     sp(); 
@@ -607,7 +607,7 @@ Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') 
             return obj;
         }
     }
-    if (*p=='(') { return llamar_funcion(s, linea_actual); } Variable *v=buscar_var(s); if(!v) v=crear_var(s); Valor base = val_copy(v->val); return aplicar_acceso(base); } error_suave("expresion no valida",linea_actual); return val_num(0); }
+    if (*p=='(') { return llamar_funcion(s, linea_actual); } Variable *v=buscar_var(s); if(!v){ error_suave("variable no definida", linea_actual); return val_num(0); } Valor base = val_copy(v->val); return aplicar_acceso(base); } error_suave("expresion no valida",linea_actual); return val_num(0); }
 
 Valor term(void) { Valor v=atomo(); for(;;){sp(); if(*p=='*'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num*=b.num; else error_suave("no se puede multiplicar texto",linea_actual);} else if(*p=='/'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){if(b.num==0) error_suave("division por cero",linea_actual); v.num/=b.num;} else error_suave("no se puede dividir texto",linea_actual);} else if(*p=='%'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){long d=(long)b.num; if(d==0) error_suave("modulo por cero",linea_actual); v.num=d?(long)v.num%d:0;} else error_suave("no se puede aplicar modulo a texto",linea_actual);} else break;} return v; }
 Valor suma(void) { Valor v=term(); for(;;){sp(); if(*p=='+'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num+=b.num; else {char buf[2048]; char s1[1024],s2[1024]; if(v.tipo==T_NUM) snprintf(s1,1024,"%.15g",v.num); else strncpy(s1,v.str?v.str:"",1023); if(b.tipo==T_NUM) snprintf(s2,1024,"%.15g",b.num); else snprintf(s2,1024,"%s",b.str?b.str:""); snprintf(buf,2048,"%s%s",s1,s2); val_free(v); v=val_str(buf);}} else if(*p=='-'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num-=b.num; else error_suave("no se puede restar texto",linea_actual);} else break;} return v; }
@@ -678,7 +678,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     if(!strcmp(nombre_func,"cos")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_NUM){val_free(a); error_suave("cos requiere numero",linea_llamada);} double r=cos(a.num); val_free(a); return val_num(r); }
 
     // === FUNCIONES DE TEXTO ===
-    if(!strcmp(nombre_func,"longitud")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("longitud requiere string",linea_llamada);} int len=strlen(a.str); val_free(a); return val_num(len); }
+    
     if(!strcmp(nombre_func,"mayusculas")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("mayusculas requiere string",linea_llamada);} char *s=strdup(a.str); for(int i=0;s[i];i++) s[i]=toupper(s[i]); val_free(a); Valor r=val_str(s); free(s); return r; }
     if(!strcmp(nombre_func,"minusculas")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("minusculas requiere string",linea_llamada);} char *s=strdup(a.str); for(int i=0;s[i];i++) s[i]=tolower(s[i]); val_free(a); Valor r=val_str(s); free(s); return r; }
     if(!strcmp(nombre_func,"subtexto")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor ini=expr(); sp(); if(*p==',') p++; Valor fin=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); val_free(ini); val_free(fin); error_suave("subtexto requiere string",linea_llamada);} int i=(int)ini.num, f=(int)fin.num; if(i<0) i=0; if(f>strlen(a.str)) f=strlen(a.str); char *s=malloc(f-i+1); strncpy(s, a.str+i, f-i); s[f-i]=0; val_free(a); val_free(ini); val_free(fin); Valor r=val_str(s); free(s); return r; }
@@ -688,7 +688,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
 
     // === FUNCIONES DE LISTA ===
     if(!strcmp(nombre_func,"agregar")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor elem=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA){val_free(a); val_free(elem); error_suave("agregar requiere lista",linea_llamada);} Valor r=val_num(0); r.tipo=T_LISTA; r.tam_lista=a.tam_lista+1; r.lista=malloc(r.tam_lista*sizeof(Valor)); for(int i=0;i<a.tam_lista;i++) r.lista[i]=val_copy(a.lista[i]); r.lista[a.tam_lista]=val_copy(elem); /* No liberar a ni elem: set_var gestionará la memoria */ return r; }
-    if(!strcmp(nombre_func,"longitud_lista")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA){val_free(a); error_suave("longitud_lista requiere lista",linea_llamada);} int len=a.tam_lista; val_free(a); return val_num(len); }
+    
     // === FIN FUNCIONES DE LISTA ===
 
     if(!strcmp(nombre_func,"tan")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; double r=tan(a.num); val_free(a); return val_num(r); }
@@ -828,6 +828,32 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     if(!strcmp(nombre_func,"crear_texto")){ sp(); if(*p=='(') p++; Valor x=expr(); sp(); if(*p==',') p++; Valor y=expr(); sp(); if(*p==',') p++; Valor t=expr(); sp(); if(*p==',') p++; Valor cc=expr(); sp(); if(*p==')') p++; Valor r=m_crear_texto((int)x.num,(int)y.num,t.str,cc.str); val_free(x);val_free(y);val_free(t);val_free(cc); return r; }
     if(!strcmp(nombre_func,"esperar_tecla")){ sp(); if(*p=='(') p++; if(*p==')') p++; return m_esperar_tecla(); }
     /* =============================== */
+    
+    if(!strcmp(nombre_func,"afirmar")){
+        sp(); if(*p=='(') p++;
+        Valor cond = expr();
+        sp();
+        const char *msg = "afirmacion fallida";
+        if(*p==','){
+            p++; sp();
+            if(*p=='"' || *p=='\''){
+                char q = *p; p++;
+                char buf[512]; int i=0;
+                while(*p && *p!=q && i<511) buf[i++] = *p++;
+                buf[i]=0;
+                if(*p==q) p++;
+                msg = strdup(buf);
+            }
+        }
+        sp(); if(*p==')') p++;
+        if(!cond.num){
+            fprintf(stderr, "error: %s (linea %d)\n", msg, linea_llamada);
+            exit(1);
+        }
+        val_free(cond);
+        return val_num(1);
+    }
+
     Funcion *f_user = buscar_func(nombre_func);
     if (f_user) {
         sp();

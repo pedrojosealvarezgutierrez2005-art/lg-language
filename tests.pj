@@ -44,3 +44,23 @@ afirmar(20 / 4 == 5, "division")
 imprimir("========================================")
 imprimir("TODOS LOS TESTS PASARON")
 imprimir("========================================")
+
+# Test de lista grande (más de 100 elementos)
+funcion crear_lista_grande(n)
+  resultado = []
+  i = 0
+  mientras i < n
+    resultado = resultado + [i]
+    i = i + 1
+  fin
+  retornar resultado
+fin
+
+lista = crear_lista_grande(200)
+afirmar(longitud(lista) == 200, "lista de 200 elementos")
+imprimir("lista grande OK")
+
+# 8. longitud() polimorfica
+afirmar(longitud("hola") == 4, "longitud string")
+afirmar(longitud([1,2,3]) == 3, "longitud lista")
+afirmar(longitud({"a":1}) == 1, "longitud dict")
