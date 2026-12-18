@@ -935,6 +935,59 @@ static int pj_vm_demo(void) {
     return ok;
 }
 
+static int ejecutar_linea_pj(const char *linea) {
+    if (!linea || !*linea) return 1;
+    const char *s = linea;
+    while (*s == ' ' || *s == '\t') s++;
+    if (!*s || *s == '#') return 1;
+
+    /* Soporte directo para correr <archivo.pj> desde terminal_pj.h */
+    if (strncmp(s, "cargar(\"", 8) == 0) {
+        char ruta[512];
+        size_t i = 0;
+        const char *q = s + 8;
+        while (*q && !(*q == '"' && *(q + 1) == ')') && i + 1 < sizeof(ruta)) {
+            if (*q == '\\' && *(q + 1)) q++;
+            ruta[i++] = *q++;
+        }
+        ruta[i] = '\0';
+        if (ruta[0]) {
+            procesar_modulo(ruta);
+            return 1;
+        }
+    }
+
+    if (n >= MAXL) {
+        for (int i = 0; i < n; i++) {
+            free(L[i]);
+            L[i] = NULL;
+            es_modulo[i] = 0;
+        }
+        n = 0;
+    }
+
+    int inicio = n;
+    L[n] = strdup(s);
+    if (!L[inicio]) {
+        perror("ejecutar_linea_pj");
+        return 1;
+    }
+    es_modulo[n] = 0;
+    n++;
+
+    /* Evita re-ejecutar lineas previas marcandolas temporalmente como modulo */
+    int prev_mod[MAXL];
+    for (int i = 0; i < inicio; i++) {
+        prev_mod[i] = es_modulo[i];
+        es_modulo[i] = 1;
+    }
+    run();
+    for (int i = 0; i < inicio; i++) {
+        es_modulo[i] = prev_mod[i];
+    }
+    return 1;
+}
+
 static int pj_eval_linea_es(const char *linea) {
     if (!linea || !*linea) return 1;
 #if defined(PJ_HAS_EVAL_LINEA)
@@ -952,4 +1005,4 @@ static int pj_eval_linea_es(const char *linea) {
     return system(cmd) == 0 ? 1 : 1;
 #endif
 }
-int main(int argc, char **argv) { signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(argc<2){puts("uso: pj archivo.pj | pj --vm-demo"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
+int main(int argc, char **argv) { signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(argc<2){puts("uso: pj archivo.pj | pj --vm-demo | pj --terminal"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
