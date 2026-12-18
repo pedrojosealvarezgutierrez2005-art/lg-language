@@ -17,24 +17,24 @@ all: hosted nucleo
 hosted: lg
 
 lg: lg.c terminal_pj.h
-$(CC_HOST) $(CFLAGS_HOST) -o lg lg.c $(LDFLAGS_HOST)
+	$(CC_HOST) $(CFLAGS_HOST) -o lg lg.c $(LDFLAGS_HOST)
 
 nucleo: $(KERN_ELF)
 
 nucleo_so/arranque_x86.o: nucleo_so/arranque_x86.S nucleo_so/pj_nucleo.h
-$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
+	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
 
 nucleo_so/nucleo_minimo.o: nucleo_so/nucleo_minimo.c nucleo_so/pj_nucleo.h nucleo_so/pj_vm_nucleo.h
-$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
+	$(CC_KERN) $(CFLAGS_KERN) -c $< -o $@
 
 $(KERN_ELF): $(KERN_OBJS) nucleo_so/linker.ld
-$(LD_KERN) $(LDFLAGS_KERN) $(KERN_OBJS) -o $@
+	$(LD_KERN) $(LDFLAGS_KERN) $(KERN_OBJS) -o $@
 
 probar-terminal: lg
-printf "donde\nlimpiar\ncorrer\nsalir\n" | ./lg --terminal
+	printf "donde\nlimpiar\ncorrer\nsalir\n" | ./lg --terminal
 
 probar-tests: lg
-./tests/run_tests.sh
+	./tests/run_tests.sh
 
 limpiar-build:
-rm -f $(KERN_OBJS) $(KERN_ELF)
+	rm -f $(KERN_OBJS) $(KERN_ELF)
