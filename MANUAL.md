@@ -683,3 +683,38 @@ imprimir(qubit_estado(q))   # 0.7071|00> + 0.7071|11>
 - `musica_guardar(p, "cancion.wav")` exporta un WAV mono 16 bits a 44100 Hz.
 - `musica_duracion(p)` devuelve la duracion en milisegundos.
 - `musica_liberar(p)` libera la pista.
+
+## Mejoras nuevas (`lg_mejoras.h` y `lg_crypto.h`)
+
+Forman parte del interprete: no hace falta instalar nada extra.
+
+### Texto y conversion
+- `a_cadena(valor)` convierte numero, texto, lista, diccionario o matriz a texto.
+- `reemplazar(texto, viejo, nuevo)` cambia todas las apariciones.
+- `recortar(texto)` quita espacios al inicio y al final.
+- `invertir(texto)` invierte el texto (respeta tildes y enie); `invertir(lista)` invierte una lista.
+- `repetir(texto, n)` repite el texto n veces.
+- `empieza_con(t, s)`, `termina_con(t, s)`, `contiene(t, s)` devuelven 1 o 0.
+- `formato("Hola {}, tienes {}", ["Ana", 3])` rellena cada `{}` con un elemento de la lista.
+
+### Listas y numeros
+- `rango(ini, fin [, paso])` devuelve una lista de numeros (no incluye `fin`).
+- `ordenar(lista)` devuelve una lista nueva ordenada (numeros o textos).
+- `min(x)`, `max(x)` aceptan una lista o dos numeros; `suma(lista)` o `suma(a, b, ...)`.
+- `redondear(x [, decimales])`, `piso(x)`, `techo(x)`.
+- `aleatorio(ini, fin)` devuelve un entero entre ini y fin (ambos incluidos). Usa `semilla(n)` para repetir la misma serie.
+
+### Entrada y tiempo
+- `leer_linea(["pregunta"])` muestra la pregunta (si se pasa) y lee una linea del teclado.
+- `hora()` devuelve los segundos desde 1970; `fecha()` devuelve texto `AAAA-MM-DD HH:MM:SS`.
+
+### Cifrado moderno autenticado
+- `cifrar_seguro(texto, clave)` devuelve un paquete en hexadecimal.
+  Usa ChaCha20 para cifrar, HMAC-SHA256 para detectar cambios, una sal aleatoria de 16 bytes
+  y una clave derivada con HMAC-SHA256 repetido 20000 veces.
+- `descifrar_seguro(paquete, clave)` devuelve el texto original.
+  Si la clave es incorrecta o el paquete fue modificado, devuelve `""` y muestra un aviso;
+  el programa continua.
+- Guarda el paquete completo: si cambias un solo caracter, la comprobacion falla.
+
+Ejemplos: `demo_mejoras.pj` y `test_mejoras.pj`.

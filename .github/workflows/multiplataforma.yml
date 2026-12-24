@@ -7,6 +7,8 @@ on:
     paths:
       - 'lg.c'
       - 'lg_extras.h'
+      - 'lg_mejoras.h'
+      - 'lg_crypto.h'
       - 'Makefile'
       - '.github/workflows/multiplataforma.yml'
 
@@ -55,7 +57,7 @@ jobs:
         if: matrix.nombre == 'windows'
         shell: msys2 {0}
         run: |
-          gcc -O2 -DPJ_HAS_EVAL_LINEA -o lg.exe lg.c -lncurses -lcurl -lsqlite3 -lm -lws2_32
+          gcc -O2 -DPJ_HAS_EVAL_LINEA -o lg.exe lg.c -lncurses -lcurl -lsqlite3 -lm -lws2_32 -lbcrypt
           ./lg.exe demo_extras.pj
 
       - uses: actions/upload-artifact@v4

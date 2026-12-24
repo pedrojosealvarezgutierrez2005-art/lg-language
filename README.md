@@ -67,6 +67,20 @@ Repositorio: https://github.com/pedrojosealvarezgutierrez2005-art/lg-language
 
 Ejemplos: `demo_extras.pj`, `demo_autodestruccion.pj`, `test_extras.pj`.
 
+## ⚡ Mejoras (`lg_mejoras.h` + `lg_crypto.h`)
+
+- ✅ **Texto**: `a_cadena(valor)`, `reemplazar(texto, viejo, nuevo)`, `recortar(texto)`,
+  `invertir(texto|lista)`, `repetir(texto, n)`, `empieza_con`, `termina_con`, `contiene`,
+  `formato("Hola {}, tienes {}", [nombre, edad])`.
+- ✅ **Listas y numeros**: `rango(ini, fin, paso)`, `ordenar(lista)`, `min`, `max`, `suma`,
+  `redondear(x, decimales)`, `piso`, `techo`, `aleatorio(ini, fin)`.
+- ✅ **Entrada y tiempo**: `leer_linea("pregunta")`, `hora()`, `fecha()`.
+- ✅ **Cifrado moderno**: `cifrar_seguro(texto, clave)` y `descifrar_seguro(paquete, clave)`.
+  Usa ChaCha20 + HMAC-SHA256 con sal aleatoria y clave derivada (20000 iteraciones).
+  Si la clave es incorrecta o el paquete cambia, devuelve `""` y avisa; no termina el programa.
+
+Ejemplos: `demo_mejoras.pj`, `test_mejoras.pj`.
+
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  
 📩 **Telegram**: [@Peterjosep](https://t.me/Peterjosep)

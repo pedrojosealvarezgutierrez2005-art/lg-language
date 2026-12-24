@@ -25,7 +25,7 @@ case "$TIPO" in
     ;;
   windows)
     CC="${CC_WIN:-x86_64-w64-mingw32-gcc}"
-    "$CC" -O2 -DPJ_HAS_EVAL_LINEA -o lg.exe lg.c -lncurses -lcurl -lsqlite3 -lm -lws2_32
+    "$CC" -O2 -DPJ_HAS_EVAL_LINEA -o lg.exe lg.c -lncurses -lcurl -lsqlite3 -lm -lws2_32 -lbcrypt
     echo "OK: lg.exe (Windows)"
     ;;
   servidor)

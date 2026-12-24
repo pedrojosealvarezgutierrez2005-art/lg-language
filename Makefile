@@ -11,7 +11,7 @@ KERN_OBJS := nucleo_so/arranque_x86.o nucleo_so/nucleo_minimo.o
 KERN_ELF  := nucleo_so/pj_nucleo.elf
 
 CC_WIN ?= x86_64-w64-mingw32-gcc
-LDFLAGS_WIN ?= -lncurses -lcurl -lsqlite3 -lm -lws2_32
+LDFLAGS_WIN ?= -lncurses -lcurl -lsqlite3 -lm -lws2_32 -lbcrypt
 
 .PHONY: all hosted nucleo probar-terminal probar-tests limpiar-build compilar-windows compilar-macos compilar-linux
 
@@ -19,7 +19,7 @@ all: hosted nucleo
 
 hosted: lg
 
-lg: lg.c lg_extras.h terminal_pj.h
+lg: lg.c lg_extras.h lg_mejoras.h lg_crypto.h terminal_pj.h
 	$(CC_HOST) $(CFLAGS_HOST) -o lg lg.c $(LDFLAGS_HOST)
 
 compilar-linux:
@@ -28,7 +28,7 @@ compilar-linux:
 compilar-macos:
 	clang -O2 -DPJ_HAS_EVAL_LINEA -o lg lg.c -lncurses -lcurl -lsqlite3 -lm
 
-compilar-windows: lg.c lg_extras.h terminal_pj.h
+compilar-windows: lg.c lg_extras.h lg_mejoras.h lg_crypto.h terminal_pj.h
 	$(CC_WIN) $(CFLAGS_HOST) -o lg.exe lg.c $(LDFLAGS_WIN)
 
 nucleo: $(KERN_ELF)

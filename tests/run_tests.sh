@@ -14,4 +14,11 @@ cd "$(dirname "$0")/.."
 ./lg demo_extras.pj | grep -q "WAV guardado: 1"
 rm -f escala.wav
 
+# Modulo lg_mejoras.h
+./lg test_mejoras.pj | grep -q "a_cadena lista: \[1,2,3\]"
+./lg test_mejoras.pj | grep -q "formato: Hola Ana, tienes 3"
+./lg test_mejoras.pj | grep -q "descifrado: mensaje secreto ñ"
+./lg test_mejoras.pj | grep -q "clave mala: 1"
+printf 'Pedro\n' | ./lg demo_mejoras.pj | grep -q "Descifrado: Mi mensaje privado"
+
 echo "OK: suite base del Nivel 5 en verde"

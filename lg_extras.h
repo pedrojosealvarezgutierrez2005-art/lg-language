@@ -157,6 +157,12 @@ static Valor lg_ext_ayuda(void) {
         "  Musica      : musica_crear(), musica_nota(id,freq,ms), musica_tono(id,\"LA4\",ms),\n"
         "                musica_acorde(id,\"DO4,MI4,SOL4\",ms), musica_silencio(id,ms),\n"
         "                musica_guardar(id,\"cancion.wav\"), musica_duracion(id), musica_liberar(id)\n"
+        "  Mejoras     : a_cadena(v), reemplazar(t,viejo,nuevo), recortar(t), invertir(t|lista),\n"
+        "                repetir(t,n), empieza_con(t,s), termina_con(t,s), contiene(t,s), formato(plantilla,lista),\n"
+        "                rango(ini,fin,paso), ordenar(lista), min(...), max(...), suma(...),\n"
+        "                redondear(x,dec), piso(x), techo(x), aleatorio(ini,fin),\n"
+        "                leer_linea(prompt), hora(), fecha(),\n"
+        "                cifrar_seguro(texto,clave), descifrar_seguro(paquete,clave)\n"
         "Usa la seguridad solo en sistemas que te pertenecen o con autorizacion escrita."
     );
 }

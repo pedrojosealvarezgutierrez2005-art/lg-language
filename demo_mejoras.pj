@@ -1,0 +1,36 @@
+# Demo de las mejoras nuevas de LG / PJScript
+# Texto, listas, numeros, entrada, hora y cifrado moderno
+
+# --- Texto y conversion ---
+imprimir("a_cadena:", a_cadena(3.5), a_cadena([10, 20]))
+imprimir("reemplazar:", reemplazar("me gusta el cafe", "cafe", "te"))
+imprimir("recortar:", "[" + recortar("   hola   ") + "]")
+imprimir("invertir texto:", invertir("hola mundo"))
+imprimir("invertir lista:", a_cadena(invertir([1, 2, 3])))
+imprimir("repetir:", repetir("LG ", 3))
+imprimir("empieza_con:", empieza_con("PJScript", "PJ"), "termina_con:", termina_con("PJScript", "cript"), "contiene:", contiene("PJScript", "Scr"))
+imprimir("formato:", formato("{} tiene {} anios", ["Pedro", 20]))
+
+# --- Listas y numeros ---
+imprimir("rango:", a_cadena(rango(1, 6)))
+imprimir("pares:", a_cadena(rango(0, 10, 2)))
+imprimir("ordenar:", a_cadena(ordenar([5, 2, 9, 1, 7])))
+imprimir("min:", min([5, 2, 9]), "max:", max([5, 2, 9]), "suma:", suma([5, 2, 9]))
+imprimir("redondear:", redondear(2.71828, 3), "piso:", piso(2.9), "techo:", techo(2.1))
+semilla(42)
+imprimir("dado:", aleatorio(1, 6))
+
+# --- Entrada y tiempo ---
+imprimir("fecha:", fecha())
+imprimir("hora (segundos):", piso(hora()))
+# Leer una linea (si no hay entrada, devuelve "")
+respuesta = leer_linea("Escribe tu nombre: ")
+imprimir("Hola,", respuesta)
+
+# --- Cifrado autenticado moderno ---
+secreto = "Mi mensaje privado con enie: ñ"
+cifrado = cifrar_seguro(secreto, "clave-super-fuerte")
+imprimir("Paquete cifrado (hex):", cifrado)
+claro = descifrar_seguro(cifrado, "clave-super-fuerte")
+imprimir("Descifrado:", claro)
+imprimir("Clave incorrecta devuelve vacio:", descifrar_seguro(cifrado, "clave-mala") == "")
