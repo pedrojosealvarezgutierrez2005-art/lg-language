@@ -1,0 +1,99 @@
+# Pruebas del Nivel 10: motores propios (memoria viva, cuantica, multi-realidad, reversible, fisica, aprendizaje).
+prueba_iniciar("Nivel 10 - motores propios")
+
+verificar(version() == "PJScript 10.0", "version 10.0")
+
+# --- Backend cuantico y teleportacion ---
+qb = qubit_backend()
+verificar_igual(qb["tipo"], "simulado", "backend tipo")
+verificar_igual(qb["max_qubits"], 10, "backend max qubits")
+
+q = qubit_crear(3)
+a0 = qubit_amplitud(q, 0)
+verificar_igual(a0["probabilidad"], 1, "amplitud inicial")
+qubit_x(q, 0)
+a1 = qubit_amplitud(q, 1)
+verificar_igual(a1["probabilidad"], 1, "amplitud tras X")
+tel = qubit_teleportar(q, 0, 1, 2)
+verificar_igual(tel["backend"], "simulado", "teleportacion backend")
+verificar_igual(tel["aux2"], 2, "teleportacion aux2")
+
+# --- Memoria viva ---
+id = dato_vivo("aaaaa", sensibilidad: "privada", politica: "cifrar_y_expulsar", vida: 0)
+verificar_igual(vivo_leer(id), "aaaaa", "vivo leer")
+est = vivo_estado(id)
+verificar_igual(est["integridad"], 1, "vivo integridad")
+verificar(vivo_optimizar(id) == 1, "vivo optimizar")
+verificar(vivo_validar(id) == 1, "vivo validar")
+verificar_igual(vivo_cerrar(id), 1, "vivo cerrar")
+verificar_igual(vivo_activos(), 0, "vivo activos tras cerrar")
+verificar_igual(vivo_gc(), 0, "vivo gc sin expirados")
+
+# --- Multi-realidad ---
+rs = realidades()
+verificar_igual(contar(rs), 5, "cinco realidades")
+verificar_igual(realidad_actual(), "cpu_nativa", "realidad actual")
+verificar_igual(realidad_disponible("cpu"), 1, "cpu disponible")
+verificar_igual(realidad_disponible("nube"), 0, "nube no disponible")
+plan = planificar_realidad(politica: "privacidad_maxima", privacidad: "local")
+verificar_igual(plan["realidad"], "cpu", "plan privacidad maxima")
+plan2 = planificar_realidad(requiere: "cuantica")
+verificar_igual(plan2["realidad"], "qpu_simulado", "plan requiere cuantica")
+
+funcion doble_n10(x)
+    retornar x * 2
+fin
+ej = ejecutar_politica(funcion: "doble_n10", 21)
+verificar_igual(ej["resultado"], 42, "ejecutar politica resultado")
+verificar_igual(ej["ejecucion"], "cpu_nativa", "ejecutar politica ejecucion")
+
+# --- Programacion reversible ---
+reversible_iniciar()
+x = 5
+verificar_igual(reversible_guardar("x"), 1, "reversible guardar")
+x = 9
+verificar_igual(reversible_pendientes(), 1, "reversible pendientes")
+verificar_igual(reversible_deshacer(), 1, "reversible deshacer")
+verificar_igual(x, 5, "reversible restaurado")
+verificar_igual(contar(reversible_historial()), 0, "reversible historial vacio")
+
+# --- Fisica nativa ---
+c = cuerpo(masa: 2, posicion: [1, 0, 0], velocidad: [0, 1, 0])
+verificar_igual(c["masa"], 2, "cuerpo masa")
+campo = campo_gravitatorio(10)
+verificar_igual(campo["tipo"], "newtoniano_puntual", "campo gravitatorio")
+ct = campo_termico(n: 2, volumen: 1, temperatura: 300, masa: 1)
+verificar_igual(ct["tipo"], "gas_ideal", "campo termico")
+c2 = integrar(c, campo, 0.1)
+verificar_igual(c2["masa"], 2, "integrar masa")
+verificar_igual(factor_gamma(0.6), 1.25, "factor gamma")
+verificar_igual(tiempo_propio(t: 10, velocidad: 0.6), 8, "tiempo propio")
+obs = observador_relativo(velocidad: 0.6)
+verificar_igual(obs["gamma"], 1.25, "observador gamma")
+verificar_igual(velocidad_luz(), 299792458, "velocidad de la luz")
+ent = entropia(n: 1, volumen: 1, temperatura: 300, masa: 1)
+verificar(ent > 0, "entropia positiva")
+ent2 = entropia(ct)
+verificar(ent2 > 0, "entropia desde campo")
+
+# --- Aprendizaje local ---
+aprender_borrar()
+verificar_igual(aprender("guardar", "Ctrl+S"), 1, "aprender primero")
+aprender("guardar", "Ctrl+S")
+aprender("guardar", "Ctrl+S")
+sug = sugerencias()
+verificar_igual(contar(sug), 1, "sugerencias cuenta")
+verificar_igual(sug[0], "guardar -> Ctrl+S", "sugerencia texto")
+estilo = aprender_estilo("auto")
+verificar_igual(estilo["estilo"], "auto", "aprender estilo")
+perfil = perfil_aprender()
+verificar_igual(perfil["patrones"], 1, "perfil patrones")
+tmp = "/tmp/lg_n10_learn.txt"
+verificar_igual(aprender_guardar(tmp), 1, "aprender guardar")
+aprender_borrar()
+verificar_igual(aprender_cargar(tmp), 1, "aprender cargar")
+
+fallos = prueba_resumen()
+si fallos == 0
+    imprimir("NIVEL10 OK")
+fin

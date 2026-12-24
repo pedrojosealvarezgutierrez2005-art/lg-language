@@ -1,7 +1,7 @@
 # Pruebas del Nivel 9: pipelines (|>) y tipo ADN nativo (transcripcion y mutacion).
 prueba_iniciar("Nivel 9 - pipelines y ADN nativo")
 
-verificar(version() == "PJScript 9.0", "version 9.0")
+verificar(version() == "PJScript 10.0", "version 9.0")
 
 funcion doble(x)
     retornar x * 2

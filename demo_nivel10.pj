@@ -1,0 +1,47 @@
+# Demo del Nivel 10: motores propios.
+qb = qubit_backend()
+imprimir("Backend cuantico:", qb["tipo"], "qubits:", qb["max_qubits"])
+
+q = qubit_crear(3)
+qubit_x(q, 0)
+tel = qubit_teleportar(q, 0, 1, 2)
+imprimir("Teleportacion:", tel["m1"], tel["m2"], tel["backend"])
+
+id = dato_vivo("secreto", sensibilidad: "privada", politica: "cifrar_y_expulsar", vida: 0)
+imprimir("Vivo creado:", id, "leido:", vivo_leer(id))
+est = vivo_estado(id)
+imprimir("Vivo estado integridad:", est["integridad"])
+imprimir("Vivo optimizar:", vivo_optimizar(id))
+imprimir("Vivo activos:", vivo_activos())
+
+plan = planificar_realidad(politica: "privacidad_maxima", privacidad: "local")
+imprimir("Plan realidad:", plan["realidad"], plan["ejecucion"])
+
+funcion doble(x)
+    retornar x * 2
+fin
+ej = ejecutar_politica(funcion: "doble", 21)
+imprimir("Ejecucion politica resultado:", ej["resultado"])
+
+reversible_iniciar()
+x = 7
+reversible_guardar("x")
+x = 99
+reversible_deshacer()
+imprimir("Reversible x:", x)
+
+c = cuerpo(masa: 1, posicion: [1, 0, 0], velocidad: [0, 0, 0])
+campo = campo_gravitatorio(1)
+imprimir("Energia total:", energia_total(c, campo))
+imprimir("Gamma 0.6:", factor_gamma(0.6))
+imprimir("Tiempo propio:", tiempo_propio(t: 10, velocidad: 0.6))
+imprimir("Velocidad luz:", velocidad_luz())
+imprimir("Entropia:", entropia(n: 1, volumen: 1, temperatura: 300, masa: 1))
+
+aprender_borrar()
+aprender("guardar", "Ctrl+S")
+aprender("guardar", "Ctrl+S")
+aprender("guardar", "Ctrl+S")
+imprimir("Sugerencias:", sugerencias())
+perfil = perfil_aprender()
+imprimir("Perfil:", perfil["patrones"], perfil["usos_totales"])

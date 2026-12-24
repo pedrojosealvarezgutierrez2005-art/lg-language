@@ -168,9 +168,32 @@ Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/test_nivel8_extra.pj`
     devuelve un ADN nuevo sin alterar el original (posicion 0-based).
   - Los errores de base, posicion o tipo son capturables con
     `intentar`/`capturar`.
-- ✅ **Version**: `PJScript 9.0`.
+- ✅ **Version**: `PJScript 10.0`.
 
 Ejemplos: `demo_nivel9.pj`, `tests/test_nivel9.pj`.
+
+## 🧠 Nivel 10 (`lg_nivel10.h`): motores propios (memoria viva, cuantica,
+multi-realidad, reversible, fisica nativa y aprendizaje local)
+
+- ✅ **Memoria viva**: `dato_vivo`, `vivo_leer`, `vivo_estado`,
+  `vivo_optimizar`, `vivo_validar`, `vivo_cerrar`, `vivo_gc`,
+  `vivo_activos`. Compresion LZ propia y cifrado ChaCha20-Poly1305 propio.
+- ✅ **Cuantica simulada**: `qubit_backend`, `qubit_amplitud`,
+  `qubit_teleportar` (hasta 10 qubits).
+- ✅ **Multi-realidad**: `realidades`, `realidad_actual`,
+  `realidad_disponible`, `planificar_realidad`, `ejecutar_politica`.
+- ✅ **Reversible**: `reversible_iniciar`, `reversible_guardar`,
+  `reversible_deshacer`, `reversible_historial`,
+  `reversible_pendientes`, `reversible_limpiar`.
+- ✅ **Fisica nativa**: `cuerpo`, `campo_gravitatorio`, `campo_termico`,
+  `integrar`, `energia_total`, `factor_gamma`, `tiempo_propio`,
+  `observador_relativo`, `velocidad_luz`, `entropia`.
+- ✅ **Aprendizaje local**: `aprender`, `sugerencias`, `aprender_estilo`,
+  `perfil_aprender`, `aprender_borrar`, `aprender_guardar`,
+  `aprender_cargar`.
+- ✅ **Version**: `PJScript 10.0`.
+
+Ejemplos: `demo_nivel10.pj`, `tests/test_nivel10.pj`.
 
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  

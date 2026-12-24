@@ -90,4 +90,16 @@ grep -q "Proteina: MAIVMGR" /tmp/lg_demo_nivel9.out
 grep -q "Original intacto: 1" /tmp/lg_demo_nivel9.out
 grep -q "Error capturado: 1" /tmp/lg_demo_nivel9.out
 
-echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado y Nivel 9 en verde"
+# Nivel 10: motores propios (memoria viva, cuantica, multi-realidad, reversible, fisica, aprendizaje)
+./lg tests/test_nivel10.pj > /tmp/lg_test_nivel10.out
+grep -q "NIVEL10 OK" /tmp/lg_test_nivel10.out
+grep -q "FALLOS: 0" /tmp/lg_test_nivel10.out
+./lg demo_nivel10.pj > /tmp/lg_demo_nivel10.out
+grep -q "Backend cuantico: simulado" /tmp/lg_demo_nivel10.out
+grep -q "Plan realidad: cpu cpu_nativa" /tmp/lg_demo_nivel10.out
+grep -q "Ejecucion politica resultado: 42" /tmp/lg_demo_nivel10.out
+grep -q "Reversible x: 7" /tmp/lg_demo_nivel10.out
+grep -q "Velocidad luz: 299792458" /tmp/lg_demo_nivel10.out
+grep -q "Sugerencias: \[guardar -> Ctrl+S\]" /tmp/lg_demo_nivel10.out
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9 y Nivel 10 en verde"

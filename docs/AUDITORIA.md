@@ -392,7 +392,7 @@ propio, en C, y solo usa las bibliotecas C del sistema ya presentes.
   0-based, rango, base A/C/G/T (normaliza minusculas). La traduccion usa una
   tabla de 64 codones (A=0, C=1, G=2, T=3) y se detiene en el primer codon de
   parada. Los errores se emiten con `error_suave` y son capturables.
-- **Version:** `version()` y `./lg --version` devuelven `PJScript 9.0`; se
+- **Version:** `version()` y `./lg --version` devuelven `PJScript 10.0`; se
   actualizaron las pruebas de version de los Niveles 6, 7 y 8 y `demo_nivel8.pj`.
 
 ## Hallazgos y correcciones en esta fase
@@ -457,3 +457,54 @@ propio, en C, y solo usa las bibliotecas C del sistema ya presentes.
 2. Usar parentesis al combinar pipelines con `&&`, `||` o comparaciones.
 3. Si se necesita ADN en la VM, portar las nativas ADN como funciones nativas
    de la VM en una fase posterior.
+
+# Auditoria del Nivel 10 (PJScript / LG 10.0)
+
+Fechas: 2026-12-24 (Nivel 10: memoria viva, cuantica, multi-realidad,
+reversible, fisica nativa y aprendizaje local).
+
+## Alcance
+
+Revision de `lg_nivel10.h` (nuevo), cambios en `lg.c`, `Makefile`, CI,
+pruebas y documentacion. Todo el codigo nuevo es propio, en C, y solo usa las
+bibliotecas C del sistema ya presentes (`libcurl`, `sqlite3`, `ncurses`,
+`libm`).
+
+## Diseno implementado
+
+- **Memoria viva:** `dato_vivo` crea un dato con sensibilidad, politica y
+  vida. `vivo_leer`, `vivo_estado`, `vivo_optimizar`, `vivo_validar`,
+  `vivo_cerrar`, `vivo_gc` y `vivo_activos` gestionan su ciclo. Los datos
+  pueden comprimirse con LZ propio y cifrarse con ChaCha20-Poly1305 propio.
+  `vivo_estado` informa fase, bytes y huella SHA-256.
+- **Cuantica:** `qubit_backend` expone el contrato QPU (simulado, hasta 10
+  qubits). `qubit_amplitud` devuelve real, imag, probabilidad y backend.
+  `qubit_teleportar` simula el protocolo con medicion y correcciones X/Z.
+- **Multi-realidad:** `realidades` lista CPU, GPU, QPU simulada, borde y nube.
+  `realidad_actual`, `realidad_disponible`, `planificar_realidad` y
+  `ejecutar_politica` planifican y ejecutan funciones nativas o propias sobre
+  la realidad elegida (CPU nativa o simulador cuantico).
+- **Reversible:** `reversible_iniciar`, `reversible_guardar`,
+  `reversible_deshacer`, `reversible_historial`, `reversible_pendientes` y
+  `reversible_limpiar` mantienen un journal de valores anteriores.
+- **Fisica nativa:** `cuerpo`, `campo_gravitatorio`, `campo_termico`,
+  `integrar` (Euler/Verlet), `energia_total`, `factor_gamma`,
+  `tiempo_propio`, `observador_relativo`, `velocidad_luz` y `entropia`.
+- **Aprendizaje local:** `aprender`, `sugerencias`, `aprender_estilo`,
+  `perfil_aprender`, `aprender_borrar`, `aprender_guardar` y
+  `aprender_cargar` guardan patrones y sugerencias en memoria y en archivo.
+- **Version:** `version()` y `./lg --version` devuelven `PJScript 10.0`.
+
+## Pruebas
+
+- `tests/test_nivel10.pj`: 44 pruebas, 0 fallos.
+- `demo_nivel10.pj`: demostracion completa.
+- Suite `tests/run_tests.sh` en verde, incluyendo Nivel 10.
+- Compilacion con ASAN/UBSAN sin errores.
+
+## Riesgos conocidos del Nivel 10
+
+- La cuantica es simulada (hasta 10 qubits); no hay hardware QPU real.
+- Multi-realidad solo planifica; la ejecucion real sigue siendo CPU nativa,
+  con QPU simulada disponible.
+- El aprendizaje local no envia datos fuera del proceso.
