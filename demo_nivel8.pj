@@ -1,0 +1,44 @@
+# Demo del Nivel 8: compilador a bytecode, VM propia y recolector GC.
+imprimir("== PJScript 8.0: VM propia y GC ==")
+imprimir("Version:", version())
+
+# 1) Ejecutar codigo directo en la VM (se compila a bytecode en memoria).
+salida = vm_evaluar("imprimir \"Hola desde la VM:\", 6 * 7")
+imprimir("Salida VM:", salida)
+
+# 2) Compilar un archivo a un modulo y ejecutarlo.
+id = vm_compilar_archivo("tests/vm_programa.pj")
+imprimir("Modulo compilado id:", id)
+info = vm_info(id)
+imprimir("Codigo:", info["codigo"], "constantes:", info["constantes"], "funciones:", info["funciones"])
+salida2 = vm_ejecutar(id)
+imprimir("--- salida del programa ---")
+imprimir(salida2)
+
+# 3) Ver bytecode legible y guardarlo en formato portable LGBYT1 (hex).
+des = vm_desensamblar(id)
+lineas_des = dividir(des, "\n")
+imprimir("--- primeras instrucciones ---")
+para k en rango(0, 8, 1)
+    imprimir(lineas_des[k])
+fin
+hex = vm_bytecode_hex(id)
+imprimir("Bytecode hex (primeros 24):", subtexto(hex, 0, 24))
+id2 = vm_cargar_bytecode(hex)
+imprimir("Modulo cargado desde hex id:", id2)
+imprimir("Ejecutar cargado:", vm_ejecutar(id2) == salida2)
+vm_liberar(id)
+vm_liberar(id2)
+
+# 4) Recolector de memoria: bucle que crea basura.
+imprimir("--- recolector mark-sweep ---")
+antes = vm_gc_estado()
+imprimir("GC antes: objetos", antes["objetos"], "recolecciones", antes["recolecciones"])
+basura = "i = 0\nmientras i < 4000\nbasura = [i, \"dato \" + cadena(i)]\ni = i + 1\nfin\nimprimir i\n"
+imprimir("Resultado del bucle:", vm_evaluar(basura))
+despues = vm_gc_estado()
+imprimir("GC despues: objetos", despues["objetos"], "bytes", despues["bytes"])
+imprimir("Recolecciones:", despues["recolecciones"], "liberados:", despues["liberados"])
+liberados = vm_gc_recolectar()
+imprimir("Liberados al forzar:", liberados)
+imprimir("== Fin de la demo ==")

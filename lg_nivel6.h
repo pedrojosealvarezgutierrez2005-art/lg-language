@@ -1171,7 +1171,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             r = val_str(lg_argv_global[idx]);
         else r = val_str("");
     } else if (!strcmp(fn, "version")) {
-        r = val_str("PJScript 7.0");
+        r = val_str("PJScript 8.0");
     }
 
     lg_ext_liberar(a, n);

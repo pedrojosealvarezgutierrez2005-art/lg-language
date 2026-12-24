@@ -772,3 +772,29 @@ La especificacion completa esta en `docs/ESPECIFICACION.md` y la auditoria en
   devuelven un diccionario con `ok`, `lineas`, `funciones`, `errores`, `avisos`.
   La herramienta `herramientas/analizador.pj` imprime el informe.
   Ejemplos: `demo_nivel7.pj` y `tests/test_nivel7.pj`.
+
+## Nivel 8: bytecode, VM propia y recolector de memoria
+
+- **Terminal:** `./lg --vm archivo.pj` compila y ejecuta en la VM;
+  `./lg --bc archivo.pj` muestra el bytecode desensamblado.
+- **Compilar y ejecutar desde PJScript:**
+  - `vm_evaluar(texto)` compila y ejecuta; devuelve la salida como texto.
+  - `vm_compilar(texto)` y `vm_compilar_archivo(ruta)` devuelven un id de modulo.
+  - `vm_ejecutar(id)` ejecuta el modulo y devuelve su salida.
+  - `vm_desensamblar(id)` devuelve el listado de bytecode legible.
+  - `vm_info(id)` devuelve un diccionario con `codigo`, `constantes`,
+    `funciones`, `globales` e `inicio`.
+  - `vm_liberar(id)` quita el modulo de la tabla (hasta 16 abiertos a la vez).
+- **Bytecode portable:** formato `LGBYT1`. `vm_bytecode_hex(id)` devuelve el
+  modulo en hex; `vm_cargar_bytecode(hex)` lo carga y devuelve un id nuevo.
+- **Recolector mark-sweep propio:** `vm_gc_recolectar()` fuerza una recoleccion
+  y devuelve cuantos objetos libero; `vm_gc_estado()` devuelve un diccionario
+  con `objetos`, `bytes`, `umbral`, `recolecciones` y `liberados`.
+- **Subconjunto que compila la VM:** numeros, texto, listas, indices, variables
+  globales, variables locales y parametros en funciones, `retornar`, `imprimir`,
+  `si`/`sino`, `mientras`, `para ... en`, funciones recursivas, operadores
+  aritmeticos, comparaciones, `&&`, `||`, `!`/`no`, y las nativas de la VM:
+  `abs`, `raiz`, `piso`, `techo`, `redondeo`, `seno`, `coseno`, `potencia`,
+  `min`, `max`, `longitud`, `tipo_de`, `cadena`, `numero`, `agregar`, `rango`.
+  No compila todavia clases, `intentar`, `importar`, `leer` ni `sino si`.
+  Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/vm_programa.pj`.

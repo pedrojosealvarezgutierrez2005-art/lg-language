@@ -50,4 +50,16 @@ grep -q "NIVEL7 OK" /tmp/lg_test_nivel7.out
 grep -q "FALLOS: 0" /tmp/lg_test_nivel7.out
 rm -f tmp7_datos.kv tmp7_datos.kv.tmp tmp7_lz.txt tmp7_lz.bin tmp7_lz.out
 
-echo "OK: suite base del Nivel 5, Nivel 6 y Nivel 7 en verde"
+# Nivel 8: compilador a bytecode, VM propia y recolector mark-sweep
+./lg tests/test_nivel8.pj > /tmp/lg_test_nivel8.out
+grep -q "NIVEL8 OK" /tmp/lg_test_nivel8.out
+grep -q "FALLOS: 0" /tmp/lg_test_nivel8.out
+./lg --vm tests/vm_programa.pj > /tmp/lg_vm_programa.out
+grep -q "fib(10) = 55" /tmp/lg_vm_programa.out
+grep -q "suma = 15" /tmp/lg_vm_programa.out
+grep -q "cuadrados = 55" /tmp/lg_vm_programa.out
+./lg --bc tests/vm_programa.pj | grep -q "LLAMA"
+./lg --vm-demo | grep -q "20"
+rm -f tmp8_prog.pj
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7 y Nivel 8 en verde"

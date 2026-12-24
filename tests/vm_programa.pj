@@ -1,0 +1,27 @@
+# Programa de ejemplo para la VM propia (Nivel 8)
+funcion fib(n)
+    si n < 2
+        retornar n
+    fin
+    retornar fib(n - 1) + fib(n - 2)
+fin
+
+funcion suma_lista(lista)
+    total = 0
+    para x en lista
+        total = total + x
+    fin
+    retornar total
+fin
+
+imprimir "fib(10) =", fib(10)
+datos = [1, 2, 3, 4]
+agregar(datos, 5)
+imprimir "suma =", suma_lista(datos)
+i = 1
+acum = 0
+mientras i <= 5
+    acum = acum + i * i
+    i = i + 1
+fin
+imprimir "cuadrados =", acum

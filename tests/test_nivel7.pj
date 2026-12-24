@@ -3,7 +3,7 @@
 prueba_iniciar("Nivel 7 - motores propios: regex, LZ, KV y analisis")
 
 # --- Version ---
-verificar(version() == "PJScript 7.0", "version 7.0")
+verificar(version() == "PJScript 8.0", "version 8.0")
 
 # --- Expresiones regulares (NFA Thompson propio) ---
 verificar(regex_coincide("hola123", "[a-z]+[0-9]+"), "regex coincide clase y cuantificador")

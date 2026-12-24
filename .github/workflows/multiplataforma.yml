@@ -11,6 +11,7 @@ on:
       - 'lg_crypto.h'
       - 'lg_nivel6.h'
       - 'lg_nivel7.h'
+      - 'lg_nivel8.h'
       - 'vm.h'
       - 'tests/**'
       - 'Makefile'
@@ -45,6 +46,9 @@ jobs:
           TMPHOME=$(mktemp -d)
           HOME="$TMPHOME" ./lg tests/test_nivel6.pj | grep -q "NIVEL6 OK"
           ./lg tests/test_nivel7.pj | grep -q "NIVEL7 OK"
+          ./lg tests/test_nivel8.pj | grep -q "NIVEL8 OK"
+          ./lg --vm tests/vm_programa.pj | grep -q "fib(10) = 55"
+          ./lg --bc tests/vm_programa.pj | grep -q "LLAMA"
           ./lg tests/test_ffi.pj | grep -q "FFI OK"
           ./lg tests/error_pila.pj 2> /tmp/err.txt || true
           grep -q "en interna" /tmp/err.txt
@@ -62,6 +66,8 @@ jobs:
           TMPHOME=$(mktemp -d)
           HOME="$TMPHOME" ./lg tests/test_nivel6.pj | grep -q "NIVEL6 OK"
           ./lg tests/test_nivel7.pj | grep -q "NIVEL7 OK"
+          ./lg tests/test_nivel8.pj | grep -q "NIVEL8 OK"
+          ./lg --vm tests/vm_programa.pj | grep -q "fib(10) = 55"
           rm -rf "$TMPHOME"
 
       - name: Compilar en Windows (MSYS2 / MinGW)
@@ -87,6 +93,8 @@ jobs:
           TMPHOME=$(mktemp -d)
           HOME="$TMPHOME" ./lg.exe tests/test_nivel6.pj | grep -q "NIVEL6 OK"
           ./lg.exe tests/test_nivel7.pj | grep -q "NIVEL7 OK"
+          ./lg.exe tests/test_nivel8.pj | grep -q "NIVEL8 OK"
+          ./lg.exe --vm tests/vm_programa.pj | grep -q "fib(10) = 55"
           rm -rf "$TMPHOME"
 
       - uses: actions/upload-artifact@v4

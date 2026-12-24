@@ -10,7 +10,7 @@ verificar(es_numero(3), "es_numero")
 verificar(es_texto("x"), "es_texto")
 verificar(es_lista([1]), "es_lista")
 verificar(es_dict(desde_json("{\"a\": 1}")), "es_dict")
-verificar(version() == "PJScript 7.0", "version")
+verificar(version() == "PJScript 8.0", "version")
 
 # --- Listas y diccionarios ---
 verificar_igual(contar([1, 2, 3]), 3, "contar lista")

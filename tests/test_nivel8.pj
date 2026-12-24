@@ -1,0 +1,138 @@
+# Pruebas del Nivel 8: compilador a bytecode, VM propia y recolector GC.
+prueba_iniciar("Nivel 8 - bytecode, VM propia y recolector mark-sweep")
+
+verificar(version() == "PJScript 8.0", "version 8.0")
+
+# --- Expresiones, precedencia y texto ---
+verificar_igual(vm_evaluar("imprimir 1 + 2 * 3"), "7\n", "precedencia")
+verificar_igual(vm_evaluar("imprimir (1 + 2) * 3"), "9\n", "parentesis")
+verificar_igual(vm_evaluar("imprimir 10 / 4"), "2.5\n", "division")
+verificar_igual(vm_evaluar("imprimir 10 % 3"), "1\n", "modulo")
+verificar_igual(vm_evaluar("imprimir -5 + 2"), "-3\n", "negativo")
+verificar_igual(vm_evaluar("imprimir 2 + \"x\""), "2x\n", "suma numero texto")
+verificar_igual(vm_evaluar("imprimir \"Hola, \" + \"PJ\""), "Hola, PJ\n", "concatenar")
+verificar_igual(vm_evaluar("imprimir nulo"), "nulo\n", "valor nulo")
+
+# --- Comparaciones y logica ---
+verificar_igual(vm_evaluar("imprimir 3 > 2, 3 == 3, 2 != 2, 1 <= 0"), "1 1 0 0\n", "comparaciones")
+verificar_igual(vm_evaluar("imprimir 1 && 0, 0 || 2, !0, no 1"), "0 1 1 0\n", "logica")
+verificar_igual(vm_evaluar("imprimir \"a\" < \"b\", [1, 2] == [1, 2]"), "1 1\n", "orden texto e igualdad lista")
+
+# --- Variables, condiciones y bucles ---
+verificar_igual(vm_evaluar("a = 10\nb = a * 2\nimprimir b"), "20\n", "variables globales")
+programa_si = "x = 5\nsi x > 3\nimprimir \"mayor\"\nsino\nimprimir \"menor\"\nfin\n"
+verificar_igual(vm_evaluar(programa_si), "mayor\n", "si sino verdadero")
+programa_si2 = "x = 1\nsi x > 3\nimprimir \"mayor\"\nsino\nimprimir \"menor\"\nfin\n"
+verificar_igual(vm_evaluar(programa_si2), "menor\n", "si sino falso")
+programa_mientras = "i = 1\ns = 0\nmientras i <= 10\ns = s + i\ni = i + 1\nfin\nimprimir s\n"
+verificar_igual(vm_evaluar(programa_mientras), "55\n", "mientras suma")
+programa_para = "s = 0\npara x en [1, 2, 3, 4]\ns = s + x\nfin\nimprimir s\n"
+verificar_igual(vm_evaluar(programa_para), "10\n", "para en lista")
+
+# --- Funciones, recursion y listas ---
+programa_fact = "funcion fact(n)\nsi n <= 1\nretornar 1\nfin\nretornar n * fact(n - 1)\nfin\nimprimir fact(5)\n"
+verificar_igual(vm_evaluar(programa_fact), "120\n", "funcion recursiva fact")
+programa_fib = "funcion fib(n)\nsi n < 2\nretornar n\nfin\nretornar fib(n - 1) + fib(n - 2)\nfin\nimprimir fib(10)\n"
+verificar_igual(vm_evaluar(programa_fib), "55\n", "funcion recursiva fib")
+programa_lista = "a = [1, 2, 3]\nimprimir longitud(a), a[1]\na[1] = 20\nagregar(a, 4)\nimprimir a\n"
+verificar_igual(vm_evaluar(programa_lista), "3 2\n[1, 20, 3, 4]\n", "listas e indices")
+verificar_igual(vm_evaluar("imprimir \"hola\"[1]"), "o\n", "indice de texto")
+
+# --- Funciones nativas de la VM ---
+verificar_igual(vm_evaluar("imprimir abs(-5), raiz(81), min(3, 8), max(3, 8)"), "5 9 3 8\n", "nativas matematicas")
+verificar_igual(vm_evaluar("imprimir piso(2.9), techo(2.1), redondeo(2.6)"), "2 3 3\n", "nativas redondeo")
+prog_tipos = "imprimir tipo_de(1), tipo_de(\"x\"), tipo_de([1])"
+verificar_igual(vm_evaluar(prog_tipos), "numero texto lista\n", "nativa tipo_de")
+verificar_igual(vm_evaluar("imprimir cadena(42) + \"!\""), "42!\n", "nativa cadena")
+verificar_igual(vm_evaluar("imprimir numero(\"12.5\") + 1"), "13.5\n", "nativa numero")
+
+# --- Errores de compilacion y ejecucion capturables ---
+ok = 1
+intentar
+    vm_evaluar("imprimir (")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "error de compilacion capturable")
+ok = 1
+intentar
+    vm_evaluar("imprimir 1 / 0")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "error de ejecucion capturable")
+ok = 1
+intentar
+    vm_evaluar("imprimir 1\nfin")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "error de bloque capturable")
+
+# --- Compilacion a archivo, desensamblado, modulo y bytecode portable ---
+prog = "funcion doble(x)\nretornar x * 2\nfin\nimprimir doble(21)\n"
+verificar(guardar_texto("tmp8_prog.pj", prog), "guardar programa VM")
+id = vm_compilar_archivo("tmp8_prog.pj")
+verificar(id >= 1, "compilar archivo")
+info = vm_info(id)
+verificar_igual(info["funciones"], 1, "info funciones")
+verificar_igual(info["globales"], 0, "info globales")
+des = vm_desensamblar(id)
+verificar(contar(regex_buscar(des, "LLAMA")) == 2, "desensamblar contiene LLAMA")
+verificar(contar(regex_buscar(des, "RETURN")) == 2, "desensamblar contiene RETURN")
+verificar_igual(vm_ejecutar(id), "42\n", "ejecutar modulo compilado")
+hex = vm_bytecode_hex(id)
+verificar(subtexto(hex, 0, 12) == "4c4742595431", "cabecera hex LGBYT1")
+verificar(contar(hex) > 40, "bytecode serializado largo")
+id2 = vm_cargar_bytecode(hex)
+verificar(id2 >= 1, "cargar bytecode portable")
+verificar_igual(vm_ejecutar(id2), "42\n", "ejecutar bytecode cargado")
+verificar_igual(vm_liberar(id), 1, "liberar modulo")
+verificar_igual(vm_liberar(id), 0, "liberar modulo dos veces")
+verificar_igual(vm_liberar(id2), 1, "liberar modulo cargado")
+
+ok = 1
+intentar
+    vm_cargar_bytecode("zz")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "hex invalido capturable")
+ok = 1
+intentar
+    vm_cargar_bytecode("4c4742595431")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "bytecode truncado capturable")
+ok = 1
+intentar
+    vm_ejecutar(999)
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "id de modulo invalido capturable")
+borrar_archivo("tmp8_prog.pj")
+
+# --- Recolector de memoria mark-sweep ---
+gc_antes = vm_gc_estado()
+verificar(tiene_clave(gc_antes, "objetos"), "estado GC tiene objetos")
+verificar(tiene_clave(gc_antes, "recolecciones"), "estado GC tiene recolecciones")
+programa_gc = "i = 0\nmientras i < 3000\nbasura = [i, \"texto\" + cadena(i)]\ni = i + 1\nfin\nimprimir i\n"
+verificar_igual(vm_evaluar(programa_gc), "3000\n", "bucle que genera basura")
+gc_despues = vm_gc_estado()
+verificar(gc_despues["recolecciones"] >= 1, "el GC recolecto durante el bucle")
+verificar(gc_despues["liberados"] >= 1, "el GC libero objetos")
+verificar(gc_despues["objetos"] < 1000, "monton acotado tras recolectar")
+idg = vm_compilar("x = [1, 2, 3]\nimprimir x")
+verificar_igual(vm_ejecutar(idg), "[1, 2, 3]\n", "modulo para probar liberacion")
+verificar_igual(vm_liberar(idg), 1, "liberar modulo GC")
+liberados = vm_gc_recolectar()
+verificar(liberados >= 1, "recoleccion forzada libera objetos")
+gc_final = vm_gc_estado()
+verificar(gc_final["objetos"] <= gc_antes["objetos"], "objetos estables tras recolectar")
+
+fallos = prueba_resumen()
+si fallos == 0
+    imprimir("NIVEL8 OK")
+fin

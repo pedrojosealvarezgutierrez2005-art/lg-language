@@ -1,6 +1,6 @@
-# Auditoria de los Niveles 6 y 7 (PJScript / LG 7.0)
+# Auditoria de los Niveles 6, 7 y 8 (PJScript / LG 8.0)
 
-Fechas: 2026-12-24 (Nivel 6 y Nivel 7).
+Fechas: 2026-12-24 (Nivel 6, Nivel 7 y Nivel 8).
 
 ## Alcance
 
@@ -137,5 +137,102 @@ bibliotecas C estandar del sistema.
   archivo completo en cada cambio.
 - Analizador: analisis de texto, no un comprobador de tipos ni de variables
   sin definir.
-- Siguen pendientes: empaquetado final, GC, compilador completo a bytecode,
-  WebAssembly, LSP e hilos; probar en Windows, macOS y Android reales.
+- Siguen pendientes: empaquetado final, compilador completo de todo el
+  lenguaje a bytecode, WebAssembly, LSP e hilos; probar en Windows, macOS y
+  Android reales. (El recolector y la VM de bytecode del Nivel 8 cubren solo
+  la VM nueva; ver la auditoria del Nivel 8.)
+
+# Auditoria del Nivel 8 (PJScript / LG 8.0)
+
+Fecha: 2026-12-24.
+
+## Alcance
+
+Revision de `lg_nivel8.h` (nuevo), cambios en `lg.c`, `Makefile`, CI, pruebas
+y documentacion. Todo el codigo nuevo es propio, en C; no se incrustaron
+motores, bibliotecas ni lenguajes de otros. Se usaron solo las bibliotecas C
+estandar del sistema y `libm`.
+
+## Motores nuevos revisados
+
+1. **Compilador a bytecode**: lee `.pj` por lineas, quita comentarios fuera de
+   texto, separa funciones en una primera pasada y compila expresiones con
+   precedencia (unario, `* / %`, `+ -`, comparaciones, `&&`, `||`), llamadas,
+   listas, indices, asignaciones y bloques `si`/`sino`, `mientras`, `para`.
+   Las funciones tienen parametros, variables locales (hasta 32), recursion y
+   llamadas a nativas. Limites: 64 funciones, 8 parametros, 1024 constantes,
+   256 globales, 65535 bytes de codigo. Errores con numero de linea.
+2. **VM propia**: pila de 4096 valores, 256 marcos, 20 000 000 de pasos
+   maximos, comprobacion de limites de pila, indices, saltos, constantes,
+   aridad y operandos truncados. Opcodes propios con desensamblador (`--bc`)
+   y ejecucion desde terminal (`--vm`).
+3. **Bytecode portable `LGBYT1`**: cabecera propia, codigo, lineas, constantes,
+   funciones, globales e inicio de `main` en little-endian. Al cargar se
+   validan tamanos, tipos, rangos de codigo y longitudes; el hex se valida y
+   se limita a 1 MiB de datos. No ejecuta bytecode arbitrario sin pasar por
+   el validador y la VM.
+4. **Recolector mark-sweep propio**: objetos texto, lista, funcion y modulo;
+   marcas en pila, globales, tabla de modulos y modulo activo; barrido con
+   lista enlazada y liberacion de memoria; umbral dinamico (minimo 64 KiB).
+   La recoleccion solo se dispara al inicio del bucle de la VM, cuando todos
+   los valores vivos estan en raices; durante el compilador se pausa.
+
+## Compilacion
+
+- Ubuntu 24.04, gcc 13.3, bibliotecas reales `libcurl`, `sqlite3`, `ncurses`
+  (extraidas en `/tmp/lgsysroot`, sin sudo) y `libm`.
+- `make -B hosted` con `-O2 -Wall -Wextra`: codigo de salida 0. Sin avisos en
+  `lg_nivel8.h` (los avisos restantes son los historicos de `lg.c`).
+
+## Pruebas ejecutadas
+
+- `bash tests/run_tests.sh`: suite completa en verde (Niveles 5, 6, 7 y 8 y
+  46 pruebas de cripto). Codigo de salida 0.
+- `tests/test_nivel8.pj`: 56 comprobaciones, 0 fallos, imprime `NIVEL8 OK`.
+  Cubre precedencia, texto, comparaciones, logica con cortocircuito,
+  variables, `si`/`sino`, `mientras`, `para`, funciones recursivas (`fact`,
+  `fib`), listas e indices, nativas, errores capturables de compilacion,
+  ejecucion y bloque, compilacion de archivo, desensamblado, `LGBYT1`
+  (guardar, cargar y ejecutar), ids invalidos y recolector GC.
+- `tests/vm_programa.pj`: ejecutado con `./lg --vm` (imprime `fib(10) = 55`,
+  `suma = 15`, `cuadrados = 55`) y desensamblado con `./lg --bc`.
+- `demo_nivel8.pj`: ejecuta sin errores; en el bucle de 4000 iteraciones el GC
+  hizo 10 recolecciones y libero 12 025 objetos; quedo con 0 objetos.
+- ASAN + UBSAN (`-fsanitize=address,undefined`, `detect_leaks=0` por fugas
+  historicas del interprete): 0 errores en `tests/test_nivel8.pj` y
+  `demo_nivel8.pj`.
+
+## Hallazgos y correcciones en esta fase
+
+1. El cortocircuito `&&`/`||` hacia doble descarte del valor y vaciaba la
+   pila. Se corrigio la semantica de `JF_KEEP`/`JT_KEEP`: el salto conserva el
+   valor y el `POP` siguiente lo descarta cuando no se salta.
+2. El acceso por indice en expresiones (`a[i]`) no existia en el compilador;
+   se agrego como operacion postfija de primario.
+3. El mensaje de error de ejecucion podia truncarse con aviso del compilador;
+   se limito el formato con `%.*s`.
+4. La tabla temporal de funciones del compilador usaba el contador de memoria
+   del GC y no se descontaba; se cambio a `calloc`/`free` normales.
+5. Se ajustaron las pruebas de version del Nivel 6 y 7 a `PJScript 8.0`.
+
+## Riesgos conocidos del Nivel 8
+
+- La VM compila un subconjunto de PJScript: aun no soporta clases, `intentar`,
+  `importar`, `leer`, diccionarios, `sino si` ni acceso a objetos.
+- El recolector es de detencion del mundo, de un solo hilo y solo para los
+  objetos de la VM. El interprete por lineas sigue usando `val_free` manual.
+- El bytecode `LGBYT1` no tiene firma ni suma de control; se valida la
+  estructura, pero no se autentica el origen. No ejecutar bytecode de fuentes
+  no confiables.
+- Los errores de compilacion dentro de `vm_evaluar` dejan el modulo a medias
+  como basura hasta la siguiente recoleccion; no hay fuga permanente.
+- Sin JIT, sin WebAssembly y sin LSP; no se probo en Windows, macOS ni Android
+  reales en este entorno (solo CI configurada).
+
+## Recomendaciones
+
+1. Ejecutar la CI en Linux, macOS y Windows antes de publicar una version.
+2. No ejecutar bytecode `LGBYT1` ni `.pj` de origen desconocido.
+3. Usar `vm_liberar` en programas largos que compilan muchos modulos.
+4. Las siguientes ampliaciones naturales son clases/diccionarios en la VM,
+   `intentar` compilado y la VM propia del interprete por lineas.
