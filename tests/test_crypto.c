@@ -230,6 +230,31 @@ static void prueba_aleatorio(void) {
     check("azar del sistema", ok == 1 && distinto);
 }
 
+static void prueba_aead_azar(void) {
+    uint64_t s = 0x9e3779b97f4a7c15ULL;
+    int ok = 1;
+    for (int r = 0; r < 200 && ok; r++) {
+        uint8_t key[32], nonce[12], aad[32], pt[64], ct[64], out[64], tag[16];
+        for (size_t i = 0; i < sizeof(key); i++) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; key[i] = (uint8_t)s; }
+        for (size_t i = 0; i < sizeof(nonce); i++) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; nonce[i] = (uint8_t)s; }
+        size_t al = (size_t)(s % 33);
+        for (size_t i = 0; i < al; i++) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; aad[i] = (uint8_t)s; }
+        size_t pl = (size_t)((s >> 8) % 65);
+        for (size_t i = 0; i < pl; i++) { s ^= s << 13; s ^= s >> 7; s ^= s << 17; pt[i] = (uint8_t)s; }
+        lgc_aead_seal(key, nonce, aad, al, pt, pl, ct, tag);
+        if (!lgc_aead_open(key, nonce, aad, al, ct, pl, out, tag)) { ok = 0; break; }
+        if (pl && memcmp(out, pt, pl) != 0) { ok = 0; break; }
+        if (pl) {
+            ct[pl / 2] ^= 0x01;
+            if (lgc_aead_open(key, nonce, aad, al, ct, pl, out, tag)) { ok = 0; break; }
+            ct[pl / 2] ^= 0x01;
+        }
+        tag[r % 16] ^= 0x80;
+        if (lgc_aead_open(key, nonce, aad, al, ct, pl, out, tag)) { ok = 0; break; }
+    }
+    check("aead fuzz 200 rondas", ok);
+}
+
 int main(void) {
     prueba_aleatorio();
     prueba_sha256();
@@ -238,6 +263,7 @@ int main(void) {
     prueba_poly1305();
     prueba_chacha20();
     prueba_aead_todo();
+    prueba_aead_azar();
     if (fallos) {
         printf("FALLARON %d de %d pruebas de cripto\n", fallos, total);
         return 1;

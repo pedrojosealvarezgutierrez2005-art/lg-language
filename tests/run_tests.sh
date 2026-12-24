@@ -27,4 +27,21 @@ printf 'Pedro\n' | ./lg demo_mejoras.pj | grep -q "Descifrado: Mi mensaje privad
 ${CC:-gcc} -O2 -Wall -Wextra -I. tests/test_crypto.c -o /tmp/lg_test_crypto
 /tmp/lg_test_crypto
 
-echo "OK: suite base del Nivel 5 en verde"
+# Nivel 6: biblioteca estandar, archivos, herramientas, paquetes, FFI y trazas
+TMPHOME=$(mktemp -d)
+HOME="$TMPHOME" ./lg tests/test_nivel6.pj > /tmp/lg_test_nivel6.out
+grep -q "NIVEL6 OK" /tmp/lg_test_nivel6.out
+grep -q "FALLOS: 0" /tmp/lg_test_nivel6.out
+if [ "$(uname -s)" = "Linux" ]; then
+  ./lg tests/test_ffi.pj | grep -q "FFI OK"
+fi
+./lg tests/error_pila.pj 2> /tmp/lg_error_pila.err || true
+grep -q "en interna" /tmp/lg_error_pila.err
+grep -q "en externa" /tmp/lg_error_pila.err
+LG_TRAZA=1 ./lg tests/proceso_hijo.pj 2> /tmp/lg_traza.err | grep -q "hijo-ok"
+grep -q "\[traza\]" /tmp/lg_traza.err
+HOME="$TMPHOME" ./lg herramientas/gestor.pj instalar paquetes/ejemplo_saludo.lgpkg | grep -q "instalar: 1"
+HOME="$TMPHOME" ./lg herramientas/gestor.pj listar | grep -q "ejemplo_saludo 1.0.0"
+rm -rf "$TMPHOME" tmp_nivel6.txt tmp_formato.pj tmp_formato.pj.bak
+
+echo "OK: suite base del Nivel 5 y Nivel 6 en verde"

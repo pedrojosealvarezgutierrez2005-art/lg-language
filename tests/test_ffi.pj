@@ -1,0 +1,14 @@
+# Prueba de FFI con la biblioteca matematica del sistema (libm)
+prueba_iniciar("Nivel 6 - FFI")
+lib = nativa_cargar("libm.so.6")
+verificar(lib >= 0, "cargar libm.so.6")
+verificar(nativa_existe(lib, "cos"), "simbolo cos existe")
+valor = nativa_llamar_real(lib, "cos", [0])
+verificar(abs(valor - 1) < 0.0000001, "cos(0) == 1")
+valor2 = nativa_llamar_real(lib, "sqrt", [81])
+verificar(abs(valor2 - 9) < 0.0000001, "sqrt(81) == 9")
+verificar(nativa_cerrar(lib), "cerrar biblioteca")
+fallos = prueba_resumen()
+si fallos == 0
+    imprimir("FFI OK")
+fin

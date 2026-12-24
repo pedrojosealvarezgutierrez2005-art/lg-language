@@ -722,3 +722,32 @@ Forman parte del interprete: no hace falta instalar nada extra.
   `tests/vectores_crypto.txt`; `tests/test_crypto.c` los comprueba.
 
 Ejemplos: `demo_mejoras.pj` y `test_mejoras.pj`.
+
+### Nivel 6: biblioteca ampliada y herramientas propias
+
+- **Tipos y listas:** `tipo_de`, `es_numero`, `es_texto`, `es_lista`, `es_dict`, `es_matriz`,
+  `contar`, `primero`, `ultimo`, `aplanar`, `rebanar(lista|texto, ini, fin)`, `indice`,
+  `insertar`, `quitar`, `concatenar`, `clonar`, `valores`, `tiene_clave`, `unica`.
+- **Texto:** `capitalizar`, `separar(texto, sep)`, `contar_ocurrencias`, `coincide(texto, patron)`
+  (comodines propios `*` y `?`), `codigo_caracter`, `caracter_de`, `solo_espacios`.
+- **Matematicas:** `aseno`, `acoseno`, `atano`, `atan2`, `log10`, `log2`, `raiz_cubica`,
+  `signo`, `limitar`, `truncar`, `mcd`, `mcm`, `factorial`, `es_primo`, `promedio`,
+  `mediana`, `desviacion`, `pi`, `e`, `grado_a_radian`, `radian_a_grado`, `aleatorio_seguro`.
+- **Archivos y rutas:** `leer_texto`, `guardar_texto`, `anexar_texto`, `existe_archivo`,
+  `tamano_archivo`, `borrar_archivo`, `listar_archivos`, `crear_carpeta`, `ruta_unir`, `ruta_actual`.
+- **Tiempo:** `dormir(ms)`, `fecha_formato(segundos, formato)`.
+- **Pruebas:** `prueba_iniciar(nombre)`, `verificar(cond, [msg])`, `verificar_igual(a, b, [msg])`,
+  `verificar_distinto(a, b, [msg])`, `prueba_resumen()`.
+- **Formateador:** `formatear_texto(texto)`, `formatear_archivo(ruta)` crea `ruta.bak`.
+- **Paquetes:** `paquete_instalar("archivo.lgpkg")`, `paquete_listar()`, `paquete_importar("nombre")`.
+  La herramienta `herramientas/gestor.pj` ofrece `instalar`, `listar` e `importar`.
+- **FFI:** `nativa_cargar(ruta)`, `nativa_existe(id, "funcion")`,
+  `nativa_llamar_real(id, "funcion", [args])`, `nativa_llamar_entero(id, "funcion", [args])`,
+  `nativa_cerrar(id)`. Usar solo bibliotecas propias o autorizadas.
+- **Procesos (POSIX):** `proceso_lanzar("archivo.pj")` devuelve el PID,
+  `proceso_esperar(pid)` devuelve el codigo de salida, `proceso_terminar(pid)` lo detiene.
+- **Diagnostico:** `traza(1|0)`, `argumentos()`, `argumento(n)`, `version()`.
+  La pila de llamadas se muestra en errores no capturados.
+
+La especificacion completa esta en `docs/ESPECIFICACION.md` y la auditoria en
+`docs/AUDITORIA.md`. Ejemplos: `tests/test_nivel6.pj` y `tests/test_ffi.pj`.

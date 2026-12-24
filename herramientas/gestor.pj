@@ -1,0 +1,34 @@
+# Gestor de paquetes LGPAQUETE (motor propio, escrito en PJScript)
+# Uso:
+#   ./lg herramientas/gestor.pj instalar paquetes/ejemplo_saludo.lgpkg
+#   ./lg herramientas/gestor.pj listar
+#   ./lg herramientas/gestor.pj importar ejemplo_saludo
+
+args = argumentos()
+n = longitud(args)
+si n >= 3
+    comando = args[2]
+    si comando == "instalar"
+        si n < 4
+            imprimir("falta la ruta del paquete .lgpkg")
+        sino
+            imprimir("instalar:", paquete_instalar(args[3]))
+        fin
+    sino
+        si comando == "importar"
+            si n < 4
+                imprimir("falta el nombre del paquete")
+            sino
+                imprimir("importar:", paquete_importar(args[3]))
+            fin
+        sino
+            si comando == "listar"
+                imprimir("paquetes:", a_cadena(paquete_listar()))
+            sino
+                imprimir("uso: ./lg herramientas/gestor.pj instalar archivo.lgpkg | listar | importar nombre")
+            fin
+        fin
+    fin
+sino
+    imprimir("uso: ./lg herramientas/gestor.pj instalar archivo.lgpkg | listar | importar nombre")
+fin

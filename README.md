@@ -81,6 +81,30 @@ Ejemplos: `demo_extras.pj`, `demo_autodestruccion.pj`, `test_extras.pj`.
 
 Ejemplos: `demo_mejoras.pj`, `test_mejoras.pj`.
 
+## 🧩 Nivel 6 (`lg_nivel6.h` + `herramientas/` + `paquetes/`)
+
+- ✅ **Biblioteca ampliada**: `tipo_de`, `es_*`, `contar`, `primero`, `ultimo`, `aplanar`,
+  `rebanar`, `indice`, `insertar`, `quitar`, `concatenar`, `clonar`, `valores`,
+  `tiene_clave`, `unica`, `capitalizar`, `separar`, `contar_ocurrencias`, `coincide`,
+  `codigo_caracter`, `caracter_de`, `solo_espacios`, matematicas y estadistica,
+  `leer_texto`, `guardar_texto`, `anexar_texto`, `existe_archivo`, `tamano_archivo`,
+  `borrar_archivo`, `listar_archivos`, `crear_carpeta`, `ruta_unir`, `ruta_actual`,
+  `dormir`, `fecha_formato`.
+- ✅ **Marco de pruebas propio**: `prueba_iniciar`, `verificar`, `verificar_igual`,
+  `verificar_distinto`, `prueba_resumen`.
+- ✅ **Formateador**: `formatear_texto` y `formatear_archivo` (con respaldo `.bak`).
+- ✅ **Gestor de paquetes propio** con formato `LGPAQUETE 1`: `paquete_instalar`,
+  `paquete_listar`, `paquete_importar` y la herramienta `herramientas/gestor.pj`.
+- ✅ **FFI** con bibliotecas nativas: `nativa_cargar`, `nativa_existe`,
+  `nativa_llamar_real`, `nativa_llamar_entero`, `nativa_cerrar`.
+- ✅ **Procesos hijos** (POSIX): `proceso_lanzar`, `proceso_esperar`, `proceso_terminar`.
+- ✅ **Diagnostico**: pila de llamadas en errores, traza con `traza()` o `LG_TRAZA=1`,
+  `argumentos()`, `argumento(n)` y `version()`.
+- ✅ **Especificacion**: [docs/ESPECIFICACION.md](docs/ESPECIFICACION.md).
+  **Auditoria**: [docs/AUDITORIA.md](docs/AUDITORIA.md).
+
+Ejemplos: `tests/test_nivel6.pj`, `tests/test_ffi.pj`, `herramientas/gestor.pj`.
+
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  
 📩 **Telegram**: [@Peterjosep](https://t.me/Peterjosep)

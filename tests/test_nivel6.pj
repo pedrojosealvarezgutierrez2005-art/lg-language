@@ -1,0 +1,116 @@
+# Pruebas del Nivel 6: biblioteca estandar ampliada, archivos,
+# formateador, paquetes, procesos y marco de pruebas propio.
+prueba_iniciar("Nivel 6 - biblioteca, archivos y herramientas")
+
+# --- Tipos ---
+verificar(tipo_de(42) == "numero", "tipo_de numero")
+verificar(tipo_de("hola") == "texto", "tipo_de texto")
+verificar(tipo_de([1, 2]) == "lista", "tipo_de lista")
+verificar(es_numero(3), "es_numero")
+verificar(es_texto("x"), "es_texto")
+verificar(es_lista([1]), "es_lista")
+verificar(es_dict(desde_json("{\"a\": 1}")), "es_dict")
+verificar(version() == "PJScript 6.0", "version")
+
+# --- Listas y diccionarios ---
+verificar_igual(contar([1, 2, 3]), 3, "contar lista")
+verificar_igual(contar("hola"), 4, "contar texto")
+verificar_igual(primero([9, 8, 7]), 9, "primero")
+verificar_igual(ultimo([9, 8, 7]), 7, "ultimo")
+verificar_igual(aplanar([1, [2, [3, 4]], 5]), [1, 2, 3, 4, 5], "aplanar")
+verificar_igual(rebanar([10, 20, 30, 40], 1, 3), [20, 30], "rebanar lista")
+verificar_igual(rebanar("PJScript", 2, 6), "Scri", "rebanar texto")
+verificar_igual(indice(["a", "b", "c"], "b"), 1, "indice")
+verificar_igual(indice([1, 2], 9), -1, "indice ausente")
+verificar_igual(insertar([1, 3], 1, 2), [1, 2, 3], "insertar")
+verificar_igual(quitar([1, 2, 3], 1), [1, 3], "quitar")
+verificar_igual(concatenar([1, 2], [3, 4]), [1, 2, 3, 4], "concatenar listas")
+verificar_igual(concatenar("PJ", "Script"), "PJScript", "concatenar texto")
+verificar_igual(clonar([1, 2]), [1, 2], "clonar")
+d = desde_json("{\"a\": 1, \"b\": 2}")
+verificar(tiene_clave(d, "a"), "tiene_clave si")
+verificar(tiene_clave(d, "z") == 0, "tiene_clave no")
+verificar_igual(valores(d), [1, 2], "valores")
+verificar_igual(unica([1, 2, 1, 3, 2]), [1, 2, 3], "unica")
+
+# --- Texto ---
+verificar_igual(capitalizar("hola"), "Hola", "capitalizar")
+verificar_igual(separar("a,b,c", ","), ["a", "b", "c"], "separar")
+verificar_igual(separar("sin-sep", ""), ["sin-sep"], "separar vacio")
+verificar_igual(contar_ocurrencias("banana", "an"), 2, "contar_ocurrencias")
+verificar(coincide("hola mundo", "hola*"), "coincide *")
+verificar(coincide("hola", "h?la"), "coincide ?")
+verificar(coincide("hola", "adios") == 0, "coincide falso")
+verificar_igual(codigo_caracter("A"), 65, "codigo_caracter")
+verificar_igual(caracter_de(65), "A", "caracter_de")
+verificar(solo_espacios("   \t"), "solo_espacios si")
+verificar(solo_espacios(" x ") == 0, "solo_espacios no")
+
+# --- Matematicas ---
+verificar_igual(factorial(5), 120, "factorial")
+verificar(es_primo(7), "es_primo 7")
+verificar(es_primo(8) == 0, "es_primo 8")
+verificar_igual(mcd(12, 18), 6, "mcd")
+verificar_igual(mcm(4, 6), 12, "mcm")
+verificar_igual(promedio([2, 4, 6]), 4, "promedio")
+verificar_igual(mediana([3, 1, 2]), 2, "mediana")
+verificar(abs(desviacion([2, 4, 6]) - 1.6329931618) < 0.0001, "desviacion")
+verificar_igual(limitar(15, 0, 10), 10, "limitar")
+verificar_igual(signo(-5), -1, "signo")
+verificar_igual(truncar(3.9), 3, "truncar")
+verificar(abs(raiz_cubica(27) - 3) < 0.0000001, "raiz_cubica")
+verificar(abs(grado_a_radian(180) - pi()) < 0.0000001, "grado_a_radian")
+verificar(abs(radian_a_grado(pi()) - 180) < 0.0000001, "radian_a_grado")
+r = aleatorio_seguro(1, 6)
+verificar(r >= 1 && r <= 6, "aleatorio_seguro")
+verificar(abs(log10(1000) - 3) < 0.0000001, "log10")
+verificar(abs(atan2(1, 1) - pi() / 4) < 0.0000001, "atan2")
+
+# --- Archivos ---
+dir_actual = ruta_actual()
+ruta = ruta_unir(dir_actual, "tmp_nivel6.txt")
+verificar(guardar_texto(ruta, "hola"), "guardar_texto")
+verificar(anexar_texto(ruta, " mundo"), "anexar_texto")
+verificar_igual(leer_texto(ruta), "hola mundo", "leer_texto")
+verificar(existe_archivo(ruta), "existe_archivo")
+verificar_igual(tamano_archivo(ruta), 10, "tamano_archivo")
+lista_dir = listar_archivos(dir_actual)
+verificar(indice(lista_dir, "tmp_nivel6.txt") >= 0, "listar_archivos")
+verificar(borrar_archivo(ruta), "borrar_archivo")
+verificar(existe_archivo(ruta) == 0, "archivo borrado")
+verificar(contiene(ruta_unir("a", "b"), "a/b") || contiene(ruta_unir("a", "b"), "a\\b"), "ruta_unir")
+
+# --- Formateador ---
+original = "si 1\nimprimir(\"a\")\nfin\n"
+esperado = "si 1\n    imprimir(\"a\")\nfin\n"
+verificar_igual(formatear_texto(original), esperado, "formatear_texto")
+ruta_fmt = ruta_unir(dir_actual, "tmp_formato.pj")
+guardar_texto(ruta_fmt, original)
+verificar(formatear_archivo(ruta_fmt), "formatear_archivo")
+verificar_igual(leer_texto(ruta_fmt), esperado, "contenido formateado")
+verificar(existe_archivo(concatenar(ruta_fmt, ".bak")), "respaldo .bak")
+borrar_archivo(ruta_fmt)
+borrar_archivo(concatenar(ruta_fmt, ".bak"))
+
+# --- Paquetes LGPAQUETE ---
+verificar(paquete_instalar("paquetes/ejemplo_saludo.lgpkg"), "paquete_instalar")
+lista_paquetes = paquete_listar()
+verificar(indice(lista_paquetes, "ejemplo_saludo 1.0.0") >= 0, "paquete_listar")
+verificar(paquete_importar("ejemplo_saludo"), "paquete_importar")
+verificar_igual(saludar("Ana"), "Hola, Ana desde un paquete", "funcion del paquete")
+
+# --- Procesos hijos (solo POSIX; en Windows devuelve -1) ---
+si sistema_operativo() != "windows"
+    pid = proceso_lanzar("tests/proceso_hijo.pj")
+    verificar(pid > 0, "proceso_lanzar")
+    verificar_igual(proceso_esperar(pid), 0, "proceso_esperar")
+fin
+
+# --- Argumentos y traza ---
+verificar(longitud(argumentos()) >= 1, "argumentos")
+verificar_igual(traza(0), 0, "traza apagada")
+
+fallos = prueba_resumen()
+si fallos == 0
+    imprimir("NIVEL6 OK")
+fin

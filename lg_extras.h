@@ -163,7 +163,11 @@ static Valor lg_ext_ayuda(void) {
         "                redondear(x,dec), piso(x), techo(x), aleatorio(ini,fin),\n"
         "                leer_linea(prompt), hora(), fecha(),\n"
         "                cifrar_seguro(texto,clave), descifrar_seguro(paquete,clave)\n"
-        "Usa la seguridad solo en sistemas que te pertenecen o con autorizacion escrita."
+        "  Nivel 6     : tipo_de, es_*, contar, rebanar, aplanar, separar, coincide, factorial, es_primo,\n"
+        "                promedio, mediana, leer_texto, guardar_texto, listar_archivos, formatear_texto,\n"
+        "                prueba_iniciar/verificar/prueba_resumen, paquete_instalar/listar/importar,\n"
+        "                nativa_*, proceso_*, traza, argumentos, version\n"
+        "Usa la seguridad, FFI y procesos solo en sistemas que te pertenecen o con autorizacion escrita."
     );
 }
 

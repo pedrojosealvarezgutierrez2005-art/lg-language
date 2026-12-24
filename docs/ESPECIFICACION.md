@@ -1,0 +1,140 @@
+# Especificacion del lenguaje PJScript / LG (version 6.0)
+
+Este documento describe el lenguaje que implementa `lg.c` y sus cabeceras.
+Todos los motores son propios, escritos en C. El interprete no carga ni
+ejecuta Python, JavaScript, Lua ni otro lenguaje dentro de si mismo.
+El codigo fuente se guarda en archivos de texto `.pj`.
+
+## 1. Estructura de un programa
+
+Un programa es una lista de lineas. Cada linea es una instruccion o un
+comentario. Los comentarios empiezan con `#`. Las lineas vacias se ignoran.
+Los bloques usan palabras clave y terminan con `fin`.
+
+```
+programa   := linea*
+linea      := comentario | asignacion | instruccion | bloque | funcion | clase
+bloque     := "si" expr NL linea* ("sino" NL linea*)? "fin"
+            | "mientras" expr NL linea* "fin"
+            | "para" nombre "en" expr NL linea* "fin"
+            | "intentar" NL linea* ("capturar" NL linea*)? "fin"
+funcion    := "funcion" nombre "(" parametros? ")" NL linea* "fin"
+clase      := "clase" nombre NL (funcion)* "fin"
+```
+
+## 2. Tipos de datos
+
+- Numero: valor de coma flotante de doble precision (`double`).
+- Texto: cadena UTF-8. Usa comillas dobles o simples. Escapes: `\n`, `\t`, `\r`, `\\`, `\"`, `\'`.
+- Lista: arreglo ordenado de valores. Literal: `[1, 2, 3]`.
+- Diccionario: pares clave (texto) y valor. Se crea con JSON o con funciones.
+- Matriz: estructura de filas y columnas con numeros (`crear_matriz`, etc.).
+- Archivo, SQL, objeto, escena y nodo: tipos internos de las funciones nativas.
+
+`tipo_de(valor)` devuelve el nombre del tipo: `numero`, `texto`, `lista`,
+`diccionario`, `matriz`, `archivo`, `sql`, `objeto`, `escena` o `nodo`.
+
+## 3. Operadores y expresiones
+
+- Aritmeticos: `+`, `-`, `*`, `/`, `%`, potencia segun el parser.
+- Comparacion: `==`, `!=`, `<`, `>`, `<=`, `>=`.
+- Logicos: `y`, `&&`, `o`, `||`, `no`, `!`.
+- `+` concatena textos y suma numeros.
+- Acceso a listas y diccionarios: `variable[indice]` o `variable["clave"]`.
+- Acceso a modulos, objetos y metodos: `objeto.campo`, `objeto.metodo(args)`.
+- Crear objeto: `nuevo Clase(args)`.
+
+## 4. Instrucciones
+
+- Asignacion: `nombre = expresion`.
+- Imprimir: `imprimir expr...` o `imprimir(expr...)`.
+- Leer: `leer nombre` lee una linea de la entrada estandar.
+- Retorno: `retornar expr`.
+- Importar: `importar "archivo.pj"` ejecuta un modulo.
+- Funciones: `funcion nombre(a, b)` ... `retornar` ... `fin`.
+- Clases: `clase Nombre` con metodos `funcion` y acceso con `esto`.
+- Errores: `intentar` ... `capturar` ... `fin`. En `capturar`, la variable
+  `error` contiene el texto del error.
+
+## 5. Errores y diagnostico
+
+- `error_suave(mensaje, linea)` lanza un error capturable dentro de `intentar`.
+- Fuera de `intentar`, el interprete imprime `error (linea N): mensaje` y
+  muestra la pila de llamadas: `en funcion (llamada en linea N)`.
+- Traza de ejecucion: `traza(1)` la activa y `traza(0)` la apaga. La variable
+  de entorno `LG_TRAZA=1` la activa al inicio. Cada linea ejecutada se muestra
+  en la salida de errores con el formato `[traza] archivo:linea | codigo`.
+- `argumentos()` devuelve la lista de argumentos del proceso.
+  `argumento(n)` devuelve el argumento `n`.
+
+## 6. Modulos y paquetes propios
+
+`importar "ruta.pj"` carga un archivo del sistema.
+
+El gestor de paquetes usa el formato propio `LGPAQUETE 1`:
+
+```
+LGPAQUETE 1
+nombre: ejemplo_saludo
+version: 1.0.0
+--- archivo: principal.pj ---
+funcion saludar(nombre)
+    retornar "Hola, " + nombre
+fin
+```
+
+Funciones:
+
+- `paquete_instalar("archivo.lgpkg")` instala en `$HOME/.lg/paquetes/<nombre>/`.
+- `paquete_listar()` devuelve la lista de paquetes instalados.
+- `paquete_importar("nombre")` carga `principal.pj` del paquete.
+
+Herramienta de linea de ordenes escrita en PJScript:
+`herramientas/gestor.pj` con las ordenes `instalar`, `listar` e `importar`.
+
+## 7. Biblioteca estandar
+
+Las funciones nativas viven en tres modulos propios:
+
+- `lg_extras.h`: revision, plataforma, seguridad, cuantica, musica,
+  autodestruccion y llaves.
+- `lg_mejoras.h` + `lg_crypto.h`: texto, listas, numeros, entrada, tiempo y
+  cifrado autenticado PBKDF2-HMAC-SHA256 + ChaCha20-Poly1305.
+- `lg_nivel6.h`: biblioteca ampliada, archivos, rutas, pruebas, formateador,
+  paquetes, FFI, procesos y trazas.
+
+Funciones del Nivel 6 por grupo:
+
+- Tipos y listas: `tipo_de`, `es_numero`, `es_texto`, `es_lista`, `es_dict`,
+  `es_matriz`, `contar`, `primero`, `ultimo`, `aplanar`, `rebanar`, `indice`,
+  `insertar`, `quitar`, `concatenar`, `clonar`, `valores`, `tiene_clave`, `unica`.
+- Texto: `capitalizar`, `separar`, `contar_ocurrencias`, `coincide` (comodines
+  propios `*` y `?`), `codigo_caracter`, `caracter_de`, `solo_espacios`.
+- Matematicas: `aseno`, `acoseno`, `atano`, `atan2`, `log10`, `log2`,
+  `raiz_cubica`, `signo`, `limitar`, `truncar`, `mcd`, `mcm`, `factorial`,
+  `es_primo`, `promedio`, `mediana`, `desviacion`, `pi`, `e`, `grado_a_radian`,
+  `radian_a_grado`, `aleatorio_seguro`.
+- Archivos y rutas: `leer_texto`, `guardar_texto`, `anexar_texto`,
+  `existe_archivo`, `tamano_archivo`, `borrar_archivo`, `listar_archivos`,
+  `crear_carpeta`, `ruta_unir`, `ruta_actual`.
+- Tiempo: `dormir`, `fecha_formato`.
+- Pruebas propias: `prueba_iniciar`, `verificar`, `verificar_igual`,
+  `verificar_distinto`, `prueba_resumen`.
+- Formateador: `formatear_texto`, `formatear_archivo` (guarda respaldo `.bak`).
+- Paquetes: `paquete_instalar`, `paquete_listar`, `paquete_importar`.
+- FFI nativa: `nativa_cargar`, `nativa_cerrar`, `nativa_existe`,
+  `nativa_llamar_real`, `nativa_llamar_entero`. Usa `dlopen` en POSIX y
+  `LoadLibrary` en Windows. Solo para bibliotecas propias o autorizadas.
+- Procesos: `proceso_lanzar`, `proceso_esperar`, `proceso_terminar`. Ejecutan
+  otra copia de este interprete con `fork`/`exec` (POSIX).
+- Diagnostico: `traza`, `argumentos`, `argumento`, `version`.
+
+## 8. Limites actuales
+
+- `MAXL = 4000` lineas; `MAX_SCOPES = 5000`; `MAX_VARS_PER_SCOPE = 200`.
+- La memoria de valores se libera de forma manual (`val_free`). Todavia no
+  hay recolector de basura.
+- La VM (`vm.h`) ejecuta bytecode basico; el compilador completo de `.pj` a
+  bytecode y un compilador a WebAssembly estan pendientes.
+- Los tipos se comprueban en ejecucion. No hay comprobador estatico.
+- Los procesos hijos solo funcionan en POSIX. El FFI se probo en Linux.

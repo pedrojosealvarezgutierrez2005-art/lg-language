@@ -1,0 +1,9 @@
+funcion interna(x)
+    retornar sqrt(x)
+fin
+
+funcion externa(y)
+    retornar interna(y)
+fin
+
+externa("no-es-numero")

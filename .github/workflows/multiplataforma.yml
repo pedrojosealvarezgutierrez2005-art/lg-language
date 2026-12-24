@@ -9,6 +9,9 @@ on:
       - 'lg_extras.h'
       - 'lg_mejoras.h'
       - 'lg_crypto.h'
+      - 'lg_nivel6.h'
+      - 'vm.h'
+      - 'tests/**'
       - 'Makefile'
       - '.github/workflows/multiplataforma.yml'
 
@@ -28,19 +31,35 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compilar en Linux
+      - name: Compilar y probar en Linux
         if: matrix.nombre == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libcurl4-openssl-dev libsqlite3-dev libncurses-dev
           gcc -O2 -DPJ_HAS_EVAL_LINEA -o lg lg.c -lncurses -lcurl -lsqlite3 -lm
           ./lg demo_extras.pj
+          ./lg test_mejoras.pj | grep -q "descifrado: mensaje secreto ñ"
+          gcc -O2 -Wall -Wextra -I. tests/test_crypto.c -o /tmp/test_crypto
+          /tmp/test_crypto
+          TMPHOME=$(mktemp -d)
+          HOME="$TMPHOME" ./lg tests/test_nivel6.pj | grep -q "NIVEL6 OK"
+          ./lg tests/test_ffi.pj | grep -q "FFI OK"
+          ./lg tests/error_pila.pj 2> /tmp/err.txt || true
+          grep -q "en interna" /tmp/err.txt
+          HOME="$TMPHOME" ./lg herramientas/gestor.pj instalar paquetes/ejemplo_saludo.lgpkg | grep -q "instalar: 1"
+          rm -rf "$TMPHOME"
 
-      - name: Compilar en macOS
+      - name: Compilar y probar en macOS
         if: matrix.nombre == 'macos'
         run: |
           clang -O2 -DPJ_HAS_EVAL_LINEA -o lg lg.c -lncurses -lcurl -lsqlite3 -lm
           ./lg demo_extras.pj
+          ./lg test_mejoras.pj | grep -q "descifrado: mensaje secreto ñ"
+          clang -O2 -Wall -Wextra -I. tests/test_crypto.c -o /tmp/test_crypto
+          /tmp/test_crypto
+          TMPHOME=$(mktemp -d)
+          HOME="$TMPHOME" ./lg tests/test_nivel6.pj | grep -q "NIVEL6 OK"
+          rm -rf "$TMPHOME"
 
       - name: Compilar en Windows (MSYS2 / MinGW)
         if: matrix.nombre == 'windows'
@@ -53,12 +72,18 @@ jobs:
             mingw-w64-x86_64-curl
             mingw-w64-x86_64-sqlite3
             mingw-w64-x86_64-ncurses
-      - name: Construir lg.exe
+      - name: Construir y probar lg.exe
         if: matrix.nombre == 'windows'
         shell: msys2 {0}
         run: |
           gcc -O2 -DPJ_HAS_EVAL_LINEA -o lg.exe lg.c -lncurses -lcurl -lsqlite3 -lm -lws2_32 -lbcrypt
           ./lg.exe demo_extras.pj
+          ./lg.exe test_mejoras.pj | grep -q "clave mala: 1"
+          gcc -O2 -Wall -Wextra -I. tests/test_crypto.c -o test_crypto.exe
+          ./test_crypto.exe
+          TMPHOME=$(mktemp -d)
+          HOME="$TMPHOME" ./lg.exe tests/test_nivel6.pj | grep -q "NIVEL6 OK"
+          rm -rf "$TMPHOME"
 
       - uses: actions/upload-artifact@v4
         with:

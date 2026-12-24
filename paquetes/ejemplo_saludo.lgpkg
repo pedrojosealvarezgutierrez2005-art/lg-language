@@ -1,0 +1,7 @@
+LGPAQUETE 1
+nombre: ejemplo_saludo
+version: 1.0.0
+--- archivo: principal.pj ---
+funcion saludar(nombre)
+    retornar "Hola, " + nombre + " desde un paquete"
+fin
