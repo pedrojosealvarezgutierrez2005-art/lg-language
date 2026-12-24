@@ -1,0 +1,16 @@
+# Demo de la llave de destruccion / autodestruccion controlada.
+# La llave se registra al inicio. Con la llave correcta, el programa
+# borra sus variables de memoria, cierra archivos, bases y servidores,
+# y termina. Si la llave es incorrecta, no hace nada.
+
+llave_destruccion("mi-clave-secreta")
+imprimir("Llave activa:", hay_llave())
+
+# Intento incorrecto: devuelve 0 y el programa continua.
+r = autodestruir("clave-equivocada")
+imprimir("Intento incorrecto:", r)
+
+# Intento correcto: autodestruccion.
+imprimir("Activando autodestruccion...")
+autodestruir("mi-clave-secreta")
+imprimir("Esta linea no se ejecuta")

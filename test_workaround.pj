@@ -1,0 +1,21 @@
+funcion clasificar(n)
+    si n < 0
+        retornar "negativo"
+    sino si n == 0
+        retornar "cero"
+    sino
+        retornar "positivo"
+    fin
+fin
+
+funcion probar(nombre, condicion)
+    si condicion == 1
+        imprimir "✅", nombre
+    sino
+        imprimir "❌", nombre
+    fin
+fin
+
+# Workaround: asignar a variable primero
+r = clasificar(-5)
+probar("test workaround", r == "negativo")

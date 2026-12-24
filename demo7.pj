@@ -1,0 +1,4 @@
+# API simple que devuelve JSON
+respuesta = http_get("https://api.github.com/zen")
+imprimir "Codigo:", http_codigo()
+imprimir "Respuesta:", respuesta

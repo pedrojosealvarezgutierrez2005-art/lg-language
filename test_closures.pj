@@ -1,0 +1,11 @@
+# Test de funciones anidadas
+funcion outer()
+    x = 10
+    funcion inner()
+        retornar x + 5
+    fin
+    retornar inner()
+fin
+
+resultado = outer()
+imprimir "Resultado:", resultado

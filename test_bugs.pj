@@ -1,0 +1,46 @@
+# === TEST DE BUGS ESPECÍFICOS ===
+
+# BUG 1: Operador !=
+imprimir "=== TEST 1: Operador != ==="
+a = 5
+b = 10
+si a != b
+    imprimir "✅ != funciona con números"
+sino
+    imprimir "❌ != NO funciona con números"
+fin
+
+x = "hola"
+y = "adios"
+si x != y
+    imprimir "✅ != funciona con strings"
+sino
+    imprimir "❌ != NO funciona con strings"
+fin
+
+# BUG 2: sino si
+imprimir ""
+imprimir "=== TEST 2: sino si ==="
+funcion clasificar(n)
+    si n < 0
+        retornar "negativo"
+    sino si n == 0
+        retornar "cero"
+    sino
+        retornar "positivo"
+    fin
+fin
+
+r1 = clasificar(-5)
+r2 = clasificar(0)
+r3 = clasificar(5)
+
+imprimir "clasificar(-5) =", r1
+imprimir "clasificar(0) =", r2
+imprimir "clasificar(5) =", r3
+
+si r1 == "negativo" && r2 == "cero" && r3 == "positivo"
+    imprimir "✅ sino si funciona"
+sino
+    imprimir "❌ sino si NO funciona"
+fin

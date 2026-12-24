@@ -1,0 +1,134 @@
+# ==========================================
+#  Loop App - Servidor Web Nativo en LG
+# ==========================================
+
+imprimir "=== Servidor Loop (LG) iniciado ==="
+imprimir "Abre http://localhost:8080 en tu navegador"
+
+# 1. Iniciar el servidor en el puerto 8080
+servidor = servidor_iniciar(8080)
+
+# 2. Bucle infinito para escuchar peticiones
+mientras 1 == 1
+    peticion = servidor_aceptar(servidor)
+    ruta = peticion["ruta"]
+    metodo = peticion["metodo"]
+
+    # 3. Ruta principal: Interfaz de Loop
+    si ruta == "/"
+        # Construimos la interfaz completa en una sola cadena
+        ui = "<!DOCTYPE html>"
+        ui = ui + "<html lang='es'>"
+        ui = ui + "<head>"
+        ui = ui + "<meta charset='UTF-8'>"
+        ui = ui + "<meta name='viewport' content='width=device-width, initial-scale=1.0'>"
+        ui = ui + "<title>Loop - Habit Tracker</title>"
+        ui = ui + "<link href='https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap' rel='stylesheet'>"
+        ui = ui + "<style>"
+        
+        # --- Estilos (CSS) ---
+        ui = ui + ":root { --bg-cream: #F5F0E1; --bg-blue-light: #B3D4E6; --bg-blue-dark: #6B8E9F; --text-dark: #3A2A2A; --white: #FFFFFF; }"
+        ui = ui + "body { background-color: var(--bg-cream); font-family: 'Quicksand', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }"
+        ui = ui + ".app-container { width: 100%; max-width: 380px; background: var(--bg-cream); border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden; padding-bottom: 80px; position: relative; }"
+        ui = ui + ".header { background: var(--bg-blue-light); padding: 20px; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; text-align: center; }"
+        ui = ui + ".logo { font-size: 2.5rem; font-weight: 700; color: var(--white); font-style: italic; margin-bottom: 10px; }"
+        ui = ui + ".user-greeting { background: rgba(255,255,255,0.5); display: inline-block; padding: 4px 16px; border-radius: 20px; font-weight: 600; color: var(--text-dark); }"
+        ui = ui + ".progress-section { display: flex; justify-content: center; margin-top: -20px; margin-bottom: 20px; }"
+        ui = ui + ".progress-ring { width: 100px; height: 100px; border-radius: 50%; background: conic-gradient(var(--bg-blue-dark) 0deg, var(--white) 0deg); display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: background 0.5s; }"
+        ui = ui + ".progress-ring::before { content: ''; position: absolute; width: 80px; height: 80px; background: var(--bg-cream); border-radius: 50%; }"
+        ui = ui + ".progress-text { position: relative; font-size: 1.5rem; font-weight: 700; color: var(--bg-blue-dark); }"
+        ui = ui + ".habit-list { padding: 0 20px; }"
+        ui = ui + ".habit-item { display: flex; align-items: center; background: var(--white); padding: 15px 20px; margin-bottom: 12px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }"
+        ui = ui + ".habit-checkbox { appearance: none; width: 28px; height: 28px; border: 2px solid var(--bg-blue-dark); border-radius: 50%; margin-right: 15px; cursor: pointer; position: relative; transition: all 0.2s; }"
+        ui = ui + ".habit-checkbox:checked { background: var(--bg-blue-dark); }"
+        ui = ui + ".habit-checkbox:checked::after { content: '✓'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 16px; }"
+        ui = ui + ".habit-text { font-weight: 600; color: var(--text-dark); }"
+        ui = ui + ".habit-checkbox:checked + .habit-text { text-decoration: line-through; color: #7A6B6B; }"
+        ui = ui + ".timer-section { background: var(--white); margin: 20px; padding: 20px; border-radius: 20px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }"
+        ui = ui + ".timer-display { font-size: 2.2rem; font-weight: 700; color: var(--bg-blue-dark); margin-bottom: 15px; }"
+        ui = ui + ".timer-btn { background: var(--bg-blue-dark); color: white; border: none; padding: 8px 20px; border-radius: 20px; font-weight: 600; cursor: pointer; margin: 0 5px; }"
+        ui = ui + ".bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: var(--text-dark); display: flex; justify-content: space-around; align-items: center; padding: 15px 0; border-top-left-radius: 25px; border-top-right-radius: 25px; }"
+        ui = ui + ".nav-item { color: white; text-decoration: none; font-size: 1.5rem; opacity: 0.6; }"
+        ui = ui + ".nav-item.active { opacity: 1; }"
+        ui = ui + ".add-btn { background: var(--bg-blue-dark); width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.8rem; opacity: 1; }"
+        ui = ui + "</style>"
+        ui = ui + "</head>"
+        ui = ui + "<body>"
+
+        # --- Estructura Visual ---
+        ui = ui + "<div class='app-container'>"
+        ui = ui + "<header class='header'>"
+        ui = ui + "<div class='logo'>Loop</div>"
+        ui = ui + "<div class='user-greeting'>Mehak</div>"
+        ui = ui + "</header>"
+        
+        ui = ui + "<div class='progress-section'>"
+        ui = ui + "<div class='progress-ring' id='progressRing'><span class='progress-text' id='progressText'>0%</span></div>"
+        ui = ui + "</div>"
+
+        ui = ui + "<div class='habit-list' id='habitList'>"
+        ui = ui + "<div class='habit-item'><input type='checkbox' class='habit-checkbox' id='h1'><label for='h1' class='habit-text'>Head to grocery store</label></div>"
+        ui = ui + "<div class='habit-item'><input type='checkbox' class='habit-checkbox' id='h2'><label for='h2' class='habit-text'>Meeting with Accountant</label></div>"
+        ui = ui + "<div class='habit-item'><input type='checkbox' class='habit-checkbox' id='h3'><label for='h3' class='habit-text'>Content for social media</label></div>"
+        ui = ui + "<div class='habit-item'><input type='checkbox' class='habit-checkbox' id='h4'><label for='h4' class='habit-text'>Call doctor</label></div>"
+        ui = ui + "</div>"
+
+        ui = ui + "<div class='timer-section'>"
+        ui = ui + "<div class='timer-display' id='timerDisplay'>00:00:00</div>"
+        ui = ui + "<button class='timer-btn' id='startBtn'>Iniciar</button>"
+        ui = ui + "<button class='timer-btn' id='pauseBtn'>Pausar</button>"
+        ui = ui + "<button class='timer-btn' id='resetBtn'>Reiniciar</button>"
+        ui = ui + "</div>"
+
+        ui = ui + "<nav class='bottom-nav'>"
+        ui = ui + "<a href='#' class='nav-item active'>🏠</a>"
+        ui = ui + "<a href='#' class='nav-item'>📊</a>"
+        ui = ui + "<a href='#' class='nav-item add-btn'>+</a>"
+        ui = ui + "<a href='#' class='nav-item'>✏️</a>"
+        ui = ui + "<a href='#' class='nav-item'>👤</a>"
+        ui = ui + "</nav>"
+        ui = ui + "</div>"
+
+        # --- Interactividad (JavaScript) ---
+        ui = ui + "<script>"
+        ui = ui + "const checkboxes = document.querySelectorAll('.habit-checkbox');"
+        ui = ui + "const ring = document.getElementById('progressRing');"
+        ui = ui + "const text = document.getElementById('progressText');"
+        ui = ui + "function updateProgress() {"
+        ui = ui + "  const total = checkboxes.length;"
+        ui = ui + "  const checked = document.querySelectorAll('.habit-checkbox:checked').length;"
+        ui = ui + "  const percent = Math.round((checked / total) * 100);"
+        ui = ui + "  text.innerText = percent + '%';"
+        ui = ui + "  const angle = (percent / 100) * 360;"
+        ui = ui + "  ring.style.background = `conic-gradient(var(--bg-blue-dark) 0deg, var(--bg-blue-dark) ${angle}deg, var(--white) ${angle}deg)`;"
+        ui = ui + "}"
+        ui = ui + "checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));"
+        ui = ui + "updateProgress();"
+        
+        ui = ui + "let timerInterval = null; let seconds = 0;"
+        ui = ui + "const display = document.getElementById('timerDisplay');"
+        ui = ui + "function formatTime(s) {"
+        ui = ui + "  const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); const sec = s % 60;"
+        ui = ui + "  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;"
+        ui = ui + "}"
+        ui = ui + "document.getElementById('startBtn').onclick = () => { if (!timerInterval) { timerInterval = setInterval(() => { seconds++; display.innerText = formatTime(seconds); }, 1000); } };"
+        ui = ui + "document.getElementById('pauseBtn').onclick = () => { clearInterval(timerInterval); timerInterval = null; };"
+        ui = ui + "document.getElementById('resetBtn').onclick = () => { clearInterval(timerInterval); timerInterval = null; seconds = 0; display.innerText = formatTime(0); };"
+        ui = ui + "</script>"
+
+        ui = ui + "</body>"
+        ui = ui + "</html>"
+
+        # 4. Enviar la respuesta al navegador
+        servidor_responder(servidor, 200, "text/html", ui)
+
+    # 5. Ruta API de estado (opcional)
+    sino si ruta == "/api/status"
+        datos = dict_a_json({"app": "Loop", "status": "running", "language": "LG"})
+        servidor_responder(servidor, 200, "application/json", datos)
+    
+    # 6. Manejo de errores 404
+    sino
+        servidor_responder(servidor, 404, "text/html", "<h1>404 - Ruta no encontrada</h1>")
+    fin
+fin

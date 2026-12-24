@@ -1,0 +1,3 @@
+edad = 21
+nombre = "Pedro"
+imprimir "Nombre:", nombre, "| Edad:", edad

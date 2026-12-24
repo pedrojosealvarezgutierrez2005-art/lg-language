@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loop - Habit Tracker</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-cream: #F5F0E1; --bg-blue-light: #B3D4E6; --bg-blue-dark: #6B8E9F; --text-dark: #3A2A2A; --white: #FFFFFF; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Quicksand', sans-serif; }
+        body { background-color: var(--bg-cream); color: var(--text-dark); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+        .app-container { width: 100%; max-width: 380px; background-color: var(--bg-cream); border-radius: 30px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); overflow: hidden; position: relative; padding-bottom: 80px; }
+        .header { background-color: var(--bg-blue-light); padding: 20px 20px 30px 20px; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; text-align: center; position: relative; }
+        .logo { font-size: 2.5rem; font-weight: 700; color: var(--white); font-style: italic; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.1); }
+        .user-greeting { font-size: 1rem; color: var(--text-dark); font-weight: 600; background-color: rgba(255,255,255,0.5); display: inline-block; padding: 4px 16px; border-radius: 20px; }
+        .progress-section { display: flex; justify-content: center; margin-top: -20px; margin-bottom: 20px; }
+        .progress-ring { width: 100px; height: 100px; border-radius: 50%; background: conic-gradient(var(--bg-blue-dark) 0deg, var(--white) 0deg); display: flex; justify-content: center; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: background 0.5s; position: relative; }
+        .progress-ring::before { content: ''; position: absolute; width: 80px; height: 80px; background-color: var(--bg-cream); border-radius: 50%; }
+        .progress-text { position: relative; font-size: 1.5rem; font-weight: 700; color: var(--bg-blue-dark); }
+        .habit-list { padding: 0 20px; }
+        .habit-item { display: flex; align-items: center; background-color: var(--white); padding: 15px 20px; margin-bottom: 12px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .habit-checkbox { appearance: none; width: 28px; height: 28px; border: 2px solid var(--bg-blue-dark); border-radius: 50%; margin-right: 15px; cursor: pointer; position: relative; flex-shrink: 0; transition: all 0.2s; }
+        .habit-checkbox:checked { background-color: var(--bg-blue-dark); border-color: var(--bg-blue-dark); }
+        .habit-checkbox:checked::after { content: '✓'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 16px; font-weight: bold; }
+        .habit-text { flex-grow: 1; font-size: 1rem; font-weight: 600; color: var(--text-dark); transition: color 0.2s; }
+        .habit-checkbox:checked + .habit-text { text-decoration: line-through; color: #7A6B6B; }
+        .timer-section { background-color: var(--white); margin: 20px; padding: 20px; border-radius: 20px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .timer-title { font-size: 0.9rem; color: #7A6B6B; margin-bottom: 10px; font-weight: 600; }
+        .timer-display { font-size: 2.2rem; font-weight: 700; color: var(--bg-blue-dark); margin-bottom: 15px; font-variant-numeric: tabular-nums; }
+        .timer-controls { display: flex; justify-content: center; gap: 10px; }
+        .timer-btn { background-color: var(--bg-blue-dark); color: var(--white); border: none; padding: 8px 20px; border-radius: 20px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: background-color 0.2s; font-family: 'Quicksand', sans-serif; }
+        .timer-btn:hover { background-color: #5A7A8A; }
+        .bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background-color: var(--text-dark); display: flex; justify-content: space-around; align-items: center; padding: 15px 0; border-top-left-radius: 25px; border-top-right-radius: 25px; }
+        .nav-item { color: var(--white); font-size: 1.5rem; text-decoration: none; opacity: 0.6; transition: opacity 0.2s; cursor: pointer; }
+        .nav-item.active { opacity: 1; }
+        .nav-item.add-btn { background-color: var(--bg-blue-dark); width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.8rem; opacity: 1; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
+        @media (max-width: 400px) { .app-container { border-radius: 0; max-width: 100%; min-height: 100vh; } }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="header">
+            <div class="logo">Loop</div>
+            <div class="user-greeting">Mehak</div>
+        </header>
+        <div class="progress-section">
+            <div class="progress-ring" id="progressRing">
+                <span class="progress-text" id="progressText">0%</span>
+            </div>
+        </div>
+        <div class="habit-list" id="habitList">
+            <div class="habit-item"><input type="checkbox" class="habit-checkbox" id="habit1"><label for="habit1" class="habit-text">Head to grocery store</label></div>
+            <div class="habit-item"><input type="checkbox" class="habit-checkbox" id="habit2"><label for="habit2" class="habit-text">Meeting with Accountant for billing purposes</label></div>
+            <div class="habit-item"><input type="checkbox" class="habit-checkbox" id="habit3"><label for="habit3" class="habit-text">Content for social media</label></div>
+            <div class="habit-item"><input type="checkbox" class="habit-checkbox" id="habit4"><label for="habit4" class="habit-text">Call doctor</label></div>
+        </div>
+        <div class="timer-section">
+            <div class="timer-title">Timer</div>
+            <div class="timer-display" id="timerDisplay">00:00:00</div>
+            <div class="timer-controls">
+                <button class="timer-btn" id="startBtn">Iniciar</button>
+                <button class="timer-btn" id="pauseBtn">Pausar</button>
+                <button class="timer-btn" id="resetBtn">Reiniciar</button>
+            </div>
+        </div>
+        <nav class="bottom-nav">
+            <a href="#" class="nav-item active">🏠</a>
+            <a href="#" class="nav-item">📊</a>
+            <a href="#" class="nav-item add-btn">+</a>
+            <a href="#" class="nav-item">✏️</a>
+            <a href="#" class="nav-item">👤</a>
+        </nav>
+    </div>
+    <script>
+        const checkboxes = document.querySelectorAll('.habit-checkbox');
+        const progressRing = document.getElementById('progressRing');
+        const progressText = document.getElementById('progressText');
+        function updateProgress() {
+            const total = checkboxes.length;
+            const checked = document.querySelectorAll('.habit-checkbox:checked').length;
+            const percentage = total > 0 ? Math.round((checked / total) * 100) : 0;
+            progressText.textContent = percentage + '%';
+            const angle = (percentage / 100) * 360;
+            progressRing.style.background = `conic-gradient(var(--bg-blue-dark) 0deg, var(--bg-blue-dark) ${angle}deg, var(--white) ${angle}deg, var(--white) 360deg)`;
+        }
+        checkboxes.forEach(checkbox => { checkbox.addEventListener('change', updateProgress); });
+        updateProgress();
+
+        let timerInterval = null; let seconds = 0;
+        const timerDisplay = document.getElementById('timerDisplay');
+        function formatTime(secs) {
+            const h = Math.floor(secs / 3600); const m = Math.floor((secs % 3600) / 60); const s = secs % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+        document.getElementById('startBtn').onclick = () => { if (!timerInterval) { timerInterval = setInterval(() => { seconds++; timerDisplay.textContent = formatTime(seconds); }, 1000); } };
+        document.getElementById('pauseBtn').onclick = () => { clearInterval(timerInterval); timerInterval = null; };
+        document.getElementById('resetBtn').onclick = () => { clearInterval(timerInterval); timerInterval = null; seconds = 0; timerDisplay.textContent = formatTime(0); };
+    </script>
+</body>
+</html>

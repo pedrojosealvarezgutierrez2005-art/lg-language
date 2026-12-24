@@ -1,0 +1,14 @@
+funcion uno()
+    retornar 1
+fin
+imprimir "Sin params:", uno()
+
+funcion dos(a)
+    retornar a
+fin
+imprimir "Un param:", dos(42)
+
+funcion tres(a, b)
+    retornar a + b
+fin
+imprimir "Dos params:", tres(10, 20)

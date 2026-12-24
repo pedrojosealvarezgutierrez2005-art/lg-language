@@ -1,0 +1,54 @@
+imprimir "=== INICIANDO APP TOTAL .PE ==="
+
+db = sql_abrir("mi_app.db")
+sql_ejecutar(db, "CREATE TABLE IF NOT EXISTS visitas (id INTEGER PRIMARY KEY, contador INTEGER)")
+sql_ejecutar(db, "INSERT OR IGNORE INTO visitas (id, contador) VALUES (1, 0)")
+
+servidor = servidor_iniciar(9090)
+imprimir "Servidor listo en http://127.0.0.1:9090"
+
+mientras 1 == 1
+    peticion = servidor_aceptar(servidor)
+    ruta = peticion["ruta"]
+    metodo = peticion["metodo"]
+
+    si ruta == "/"
+        # CSS en una variable
+        css = "body { font-family: sans-serif; background: #222; color: #fff; padding: 20px; } h1 { color: #00ffcc; } button { background: #00ffcc; color: #222; border: none; padding: 10px; cursor: pointer; font-weight: bold; margin-top: 10px; }"
+        
+        # Cabecera
+        cabecera = cabeza([titulo("App Total .PE"), estilo(css)])
+        
+        # Botones
+        boton_db = boton_ajax("Leer Base de Datos (AJAX)", "/api/contador", "panel_contador")
+        boton_json = boton_ajax("Obtener JSON Matemático", "/api/json", "panel_json")
+        
+        # Contenido del cuerpo
+        contenido = [h1("Lenguaje .PE Full-Stack"), parrafo("Esta página usa SQLite, HTML nativo y AJAX."), div_id("panel_contador", [parrafo("Cargando datos...")]), boton_db, div_id("panel_json", [parrafo("Esperando JSON...")]), boton_json]
+        
+        # Página final
+        web = pagina([cabecera, cuerpo(contenido)])
+        servidor_responder(servidor, 200, "text/html", web)
+
+    sino si ruta == "/api/contador"
+        sql_ejecutar(db, "UPDATE visitas SET contador = contador + 1 WHERE id = 1")
+        resultado = sql_consultar(db, "SELECT contador FROM visitas WHERE id = 1")
+        numero_visitas = resultado[0]["contador"]
+        html_respuesta = parrafo("¡Esta página ha sido visitada " + numero_visitas + " veces (leído de SQLite)!")
+        servidor_responder(servidor, 200, "text/html", html_respuesta)
+
+    sino si ruta == "/api/json"
+        m1 = crear_matriz(2, 2)
+        m2 = matriz_unos(2, 2)
+        suma_matrices = matriz_sum(m1, m2)
+        
+        datos = {"status": "ok", "mensaje": "Matriz calculada en PE", "matriz_suma": suma_matrices}
+        json_string = dict_a_json(datos)
+        
+        html_json = codigo("JSON del servidor: " + json_string)
+        servidor_responder(servidor, 200, "text/html", html_json)
+
+    sino
+        servidor_responder(servidor, 404, "text/html", h1("404 - Ruta no encontrada"))
+    fin
+fin

@@ -1,0 +1,8 @@
+iniciar_tui()
+escena = crear_escena(80, 24)
+texto = crear_texto(0, 0, "TEST", "blanco")
+agregar_nodo(escena, texto)
+renderizar(escena)
+esperar_tecla()
+terminar_tui()
+imprimir "Fin"

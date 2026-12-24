@@ -1,0 +1,14 @@
+funcion fib(n)
+  si n <= 1
+    retornar n
+  fin
+  retornar fib(n-1) + fib(n-2)
+fin
+imprimir(fib(20))
+funcion cuenta(n)
+  si n == 0
+    retornar 0
+  fin
+  retornar 1 + cuenta(n-1)
+fin
+imprimir(cuenta(100))

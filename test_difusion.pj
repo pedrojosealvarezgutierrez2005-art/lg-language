@@ -1,0 +1,54 @@
+iniciar_tui()
+escena = crear_escena(80, 24)
+marco = crear_rectangulo(1, 1, 78, 22, "azul")
+titulo = crear_texto(22, 2, "DIFUSION MOLECULAR - PJScript", "cyan")
+ayuda = crear_texto(22, 21, "q: salir", "blanco")
+agregar_nodo(escena, marco)
+agregar_nodo(escena, titulo)
+agregar_nodo(escena, ayuda)
+
+p1 = crear_texto(40, 12, "*", "rojo")
+p2 = crear_texto(40, 12, "*", "verde")
+p3 = crear_texto(40, 12, "*", "amarillo")
+p4 = crear_texto(40, 12, "*", "magenta")
+p5 = crear_texto(40, 12, "*", "cyan")
+p6 = crear_texto(40, 12, "*", "blanco")
+p7 = crear_texto(40, 12, "*", "rojo")
+p8 = crear_texto(40, 12, "*", "verde")
+p9 = crear_texto(40, 12, "*", "amarillo")
+p10 = crear_texto(40, 12, "*", "magenta")
+agregar_nodo(escena, p1)
+agregar_nodo(escena, p2)
+agregar_nodo(escena, p3)
+agregar_nodo(escena, p4)
+agregar_nodo(escena, p5)
+agregar_nodo(escena, p6)
+agregar_nodo(escena, p7)
+agregar_nodo(escena, p8)
+agregar_nodo(escena, p9)
+agregar_nodo(escena, p10)
+
+t = 0
+salir = 0
+mientras (t < 300) y (salir == 0):
+    r = t * 0.12
+    mover(p1, 40 + sin(t*0.30 + 0.0)*r, 12 + cos(t*0.27 + 0.0)*r*0.5)
+    mover(p2, 40 + sin(t*0.30 + 0.7)*r, 12 + cos(t*0.27 + 0.7)*r*0.5)
+    mover(p3, 40 + sin(t*0.30 + 1.4)*r, 12 + cos(t*0.27 + 1.4)*r*0.5)
+    mover(p4, 40 + sin(t*0.30 + 2.1)*r, 12 + cos(t*0.27 + 2.1)*r*0.5)
+    mover(p5, 40 + sin(t*0.30 + 2.8)*r, 12 + cos(t*0.27 + 2.8)*r*0.5)
+    mover(p6, 40 + sin(t*0.30 + 3.5)*r, 12 + cos(t*0.27 + 3.5)*r*0.5)
+    mover(p7, 40 + sin(t*0.30 + 4.2)*r, 12 + cos(t*0.27 + 4.2)*r*0.5)
+    mover(p8, 40 + sin(t*0.30 + 4.9)*r, 12 + cos(t*0.27 + 4.9)*r*0.5)
+    mover(p9, 40 + sin(t*0.30 + 5.6)*r, 12 + cos(t*0.27 + 5.6)*r*0.5)
+    mover(p10, 40 + sin(t*0.30 + 6.3)*r, 12 + cos(t*0.27 + 6.3)*r*0.5)
+    renderizar(escena)
+    k = leer_tecla_especial(20)
+    si k == "q":
+        salir = 1
+    fin
+    t = t + 1
+fin
+
+terminar_tui()
+imprimir("difusion completada")

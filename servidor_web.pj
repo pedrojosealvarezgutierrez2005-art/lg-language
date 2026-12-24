@@ -1,0 +1,27 @@
+imprimir "=== Servidor Web LG ==="
+imprimir "Abre http://localhost:9090 en tu navegador"
+
+servidor = servidor_iniciar(9090)
+
+mientras 1 == 1
+    peticion = servidor_aceptar(servidor)
+    ruta = peticion["ruta"]
+    metodo = peticion["metodo"]
+    imprimir metodo, ruta
+
+    si ruta == "/"
+        web = pagina([cabeza([titulo("Mi Web con LG"), estilo("body { background: #1a1a2e; color: #eee; font-family: Arial; padding: 20px; } h1 { color: #00d4ff; }")]), cuerpo([h1("¡Hola desde LG!"), parrafo("Esta página está generada por mi lenguaje nativo. Sin HTML escrito a mano."), h2("Características"), lista(["Servidor HTTP nativo (IPv4 + IPv6)", "HTML generado con funciones LG", "Bases de datos SQLite", "Inteligencia Artificial", "JSON y APIs"]), enlace("/api/datos", "Ver API JSON")])])
+        servidor_responder(servidor, 200, "text/html", web)
+
+    sino si ruta == "/api/datos"
+        datos = dict_a_json({"lenguaje":"LG","version":"1.0","autor":"Pedro","features":["IA","Web","SQLite"]})
+        servidor_responder(servidor, 200, "application/json", datos)
+
+    sino si ruta == "/health"
+        servidor_responder(servidor, 200, "application/json", '{"status":"ok"}')
+
+    sino
+        p404 = pagina([cuerpo([h1("404 - No encontrado"), parrafo("La ruta " + ruta + " no existe."), enlace("/", "Volver al inicio")])])
+        servidor_responder(servidor, 404, "text/html", p404)
+    fin
+fin

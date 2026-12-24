@@ -1,0 +1,11 @@
+si "hola" == "hola"
+  imprimir "strings iguales: OK"
+fin
+si "hola" != "adios"
+  imprimir "strings diferentes: OK"
+fin
+si "a" == "b"
+  imprimir "ERROR: esto no debe salir"
+sino
+  imprimir "comparacion correcta: OK"
+fin

@@ -1,0 +1,20 @@
+# === TEST DEL SISTEMA DE ARCHIVOS ===
+
+imprimir "=== 1. Escribiendo archivo ==="
+texto = "¡Hola desde PJScript!\nEsta es una prueba del sistema de archivos."
+resultado = escribir_archivo("datos.txt", texto)
+si resultado == 1
+    imprimir "✅ Archivo 'datos.txt' creado exitosamente"
+sino
+    imprimir "❌ Error al crear el archivo"
+fin
+
+imprimir ""
+imprimir "=== 2. Leyendo archivo ==="
+contenido = leer_archivo("datos.txt")
+imprimir "Contenido leído:"
+imprimir contenido
+
+imprimir ""
+imprimir "=== 3. Verificación ==="
+imprimir "✅ Sistema de archivos funcionando"

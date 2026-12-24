@@ -1,0 +1,6 @@
+funcion f(x)
+  imprimir "dentro de f, x =", x
+fin
+x = "hola mundo"
+f(x)
+imprimir "despues de f, x =", x

@@ -1,0 +1,8 @@
+iniciar_tui()
+e = crear_escena(80, 24)
+demo_cubo3d_solido(e)
+exportar_svg("cubo_pjscript.svg")
+terminar_tui()
+imprimir("SVG listo. Abre http://127.0.0.1:8765")
+servir_grafica("cubo_pjscript.svg", 8765)
+imprimir("Visor terminado")

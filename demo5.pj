@@ -1,0 +1,13 @@
+archivo = abrir("datos.txt", "w")
+escribir_archivo(archivo, "Hola desde mi lenguaje\n")
+escribir_archivo(archivo, "Segunda linea\n")
+cerrar_archivo(archivo)
+
+archivo2 = abrir("datos.txt", "r")
+contenido = leer_archivo(archivo2)
+cerrar_archivo(archivo2)
+imprimir "Contenido:"
+imprimir contenido
+
+imprimir "Salto de linea:", "uno\ndos"
+imprimir "Tabulacion:", "a\tb"

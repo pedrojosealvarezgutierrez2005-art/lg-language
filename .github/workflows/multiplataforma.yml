@@ -1,0 +1,66 @@
+name: LG Multiplataforma
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'lg.c'
+      - 'lg_extras.h'
+      - 'Makefile'
+      - '.github/workflows/multiplataforma.yml'
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            nombre: linux
+          - os: macos-latest
+            nombre: macos
+          - os: windows-latest
+            nombre: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar en Linux
+        if: matrix.nombre == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcurl4-openssl-dev libsqlite3-dev libncurses-dev
+          gcc -O2 -DPJ_HAS_EVAL_LINEA -o lg lg.c -lncurses -lcurl -lsqlite3 -lm
+          ./lg demo_extras.pj
+
+      - name: Compilar en macOS
+        if: matrix.nombre == 'macos'
+        run: |
+          clang -O2 -DPJ_HAS_EVAL_LINEA -o lg lg.c -lncurses -lcurl -lsqlite3 -lm
+          ./lg demo_extras.pj
+
+      - name: Compilar en Windows (MSYS2 / MinGW)
+        if: matrix.nombre == 'windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-curl
+            mingw-w64-x86_64-sqlite3
+            mingw-w64-x86_64-ncurses
+      - name: Construir lg.exe
+        if: matrix.nombre == 'windows'
+        shell: msys2 {0}
+        run: |
+          gcc -O2 -DPJ_HAS_EVAL_LINEA -o lg.exe lg.c -lncurses -lcurl -lsqlite3 -lm -lws2_32
+          ./lg.exe demo_extras.pj
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lg-${{ matrix.nombre }}
+          path: |
+            lg
+            lg.exe

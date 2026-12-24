@@ -1,0 +1,5 @@
+# Enviar datos a una API de prueba (httpbin.org)
+datos = dict_a_json({"nombre": "Pedro", "edad": 21, "mensaje": "Hola desde mi lenguaje"})
+respuesta = http_post("https://httpbin.org/post", datos)
+imprimir "Codigo:", http_codigo()
+imprimir "Respuesta:", respuesta

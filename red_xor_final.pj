@@ -1,0 +1,279 @@
+# === RED NEURONAL XOR FINAL: Solución Verificada ===
+# Arquitectura: 2 entradas -> 2 ocultas -> 1 salida
+# Sin momentum, con verificación estricta
+
+funcion sigmoide(x)
+    retornar 1 / (1 + exp(0 - x))
+fin
+
+funcion probar_xor(s)
+    semilla(s)
+    
+    # Inicialización: pesos en [-0.5, 0.5]
+    w1_1 = (rand() - 0.5)
+    w1_2 = (rand() - 0.5)
+    b1 = (rand() - 0.5) * 0.5
+    w2_1 = (rand() - 0.5)
+    w2_2 = (rand() - 0.5)
+    b2 = (rand() - 0.5) * 0.5
+    w3_1 = (rand() - 0.5) * 2
+    w3_2 = (rand() - 0.5) * 2
+    b3 = (rand() - 0.5)
+    
+    lr = 0.5
+    epoca = 0
+    
+    mientras epoca < 15000
+        # Caso 1: 0,0 -> 0
+        x1 = 0; x2 = 0; y_real = 0
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        d3 = error * y_pred * (1 - y_pred)
+        w3_1 = w3_1 + lr * d3 * h1
+        w3_2 = w3_2 + lr * d3 * h2
+        b3 = b3 + lr * d3
+        d1 = d3 * w3_1 * h1 * (1 - h1)
+        d2 = d3 * w3_2 * h2 * (1 - h2)
+        w1_1 = w1_1 + lr * d1 * x1
+        w1_2 = w1_2 + lr * d1 * x2
+        b1 = b1 + lr * d1
+        w2_1 = w2_1 + lr * d2 * x1
+        w2_2 = w2_2 + lr * d2 * x2
+        b2 = b2 + lr * d2
+        
+        # Caso 2: 0,1 -> 1
+        x1 = 0; x2 = 1; y_real = 1
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        d3 = error * y_pred * (1 - y_pred)
+        w3_1 = w3_1 + lr * d3 * h1
+        w3_2 = w3_2 + lr * d3 * h2
+        b3 = b3 + lr * d3
+        d1 = d3 * w3_1 * h1 * (1 - h1)
+        d2 = d3 * w3_2 * h2 * (1 - h2)
+        w1_1 = w1_1 + lr * d1 * x1
+        w1_2 = w1_2 + lr * d1 * x2
+        b1 = b1 + lr * d1
+        w2_1 = w2_1 + lr * d2 * x1
+        w2_2 = w2_2 + lr * d2 * x2
+        b2 = b2 + lr * d2
+        
+        # Caso 3: 1,0 -> 1
+        x1 = 1; x2 = 0; y_real = 1
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        d3 = error * y_pred * (1 - y_pred)
+        w3_1 = w3_1 + lr * d3 * h1
+        w3_2 = w3_2 + lr * d3 * h2
+        b3 = b3 + lr * d3
+        d1 = d3 * w3_1 * h1 * (1 - h1)
+        d2 = d3 * w3_2 * h2 * (1 - h2)
+        w1_1 = w1_1 + lr * d1 * x1
+        w1_2 = w1_2 + lr * d1 * x2
+        b1 = b1 + lr * d1
+        w2_1 = w2_1 + lr * d2 * x1
+        w2_2 = w2_2 + lr * d2 * x2
+        b2 = b2 + lr * d2
+        
+        # Caso 4: 1,1 -> 0
+        x1 = 1; x2 = 1; y_real = 0
+        h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+        h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+        y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+        error = y_real - y_pred
+        d3 = error * y_pred * (1 - y_pred)
+        w3_1 = w3_1 + lr * d3 * h1
+        w3_2 = w3_2 + lr * d3 * h2
+        b3 = b3 + lr * d3
+        d1 = d3 * w3_1 * h1 * (1 - h1)
+        d2 = d3 * w3_2 * h2 * (1 - h2)
+        w1_1 = w1_1 + lr * d1 * x1
+        w1_2 = w1_2 + lr * d1 * x2
+        b1 = b1 + lr * d1
+        w2_1 = w2_1 + lr * d2 * x1
+        w2_2 = w2_2 + lr * d2 * x2
+        b2 = b2 + lr * d2
+        
+        epoca = epoca + 1
+    fin
+    
+    # Probar resultados
+    h1 = sigmoide(0*w1_1 + 0*w1_2 + b1)
+    h2 = sigmoide(0*w2_1 + 0*w2_2 + b2)
+    r1 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    h1 = sigmoide(0*w1_1 + 1*w1_2 + b1)
+    h2 = sigmoide(0*w2_1 + 1*w2_2 + b2)
+    r2 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    h1 = sigmoide(1*w1_1 + 0*w1_2 + b1)
+    h2 = sigmoide(1*w2_1 + 0*w2_2 + b2)
+    r3 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    h1 = sigmoide(1*w1_1 + 1*w1_2 + b1)
+    h2 = sigmoide(1*w2_1 + 1*w2_2 + b2)
+    r4 = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+    
+    # VERIFICACIÓN ESTRICTA:
+    # 0,0 -> ~0 (r1 < 0.1)
+    # 0,1 -> ~1 (r2 > 0.9)
+    # 1,0 -> ~1 (r3 > 0.9)
+    # 1,1 -> ~0 (r4 < 0.1)
+    exito = 1
+    si r1 > 0.1
+        exito = 0
+    fin
+    si r2 < 0.9
+        exito = 0
+    fin
+    si r3 < 0.9
+        exito = 0
+    fin
+    si r4 > 0.1
+        exito = 0
+    fin
+    
+    retornar exito
+fin
+
+imprimir "=== RED NEURONAL XOR - SOLUCIÓN REAL ==="
+imprimir "Buscando inicialización que funcione..."
+imprimir ""
+
+encontrado = 0
+s = 1
+
+mientras s < 1000 && encontrado == 0
+    resultado = probar_xor(s)
+    si resultado == 1
+        encontrado = 1
+        imprimir "✅ ¡XOR RESUELTO con semilla", s, "!"
+        imprimir ""
+        imprimir "=== Predicciones Finales ==="
+        
+        # Recalcular con la semilla ganadora para mostrar valores
+        semilla(s)
+        w1_1 = (rand() - 0.5)
+        w1_2 = (rand() - 0.5)
+        b1 = (rand() - 0.5) * 0.5
+        w2_1 = (rand() - 0.5)
+        w2_2 = (rand() - 0.5)
+        b2 = (rand() - 0.5) * 0.5
+        w3_1 = (rand() - 0.5) * 2
+        w3_2 = (rand() - 0.5) * 2
+        b3 = (rand() - 0.5)
+        
+        lr = 0.5
+        epoca = 0
+        mientras epoca < 15000
+            x1 = 0; x2 = 0; y_real = 0
+            h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+            h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+            y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+            error = y_real - y_pred
+            d3 = error * y_pred * (1 - y_pred)
+            w3_1 = w3_1 + lr * d3 * h1
+            w3_2 = w3_2 + lr * d3 * h2
+            b3 = b3 + lr * d3
+            d1 = d3 * w3_1 * h1 * (1 - h1)
+            d2 = d3 * w3_2 * h2 * (1 - h2)
+            w1_1 = w1_1 + lr * d1 * x1
+            w1_2 = w1_2 + lr * d1 * x2
+            b1 = b1 + lr * d1
+            w2_1 = w2_1 + lr * d2 * x1
+            w2_2 = w2_2 + lr * d2 * x2
+            b2 = b2 + lr * d2
+            
+            x1 = 0; x2 = 1; y_real = 1
+            h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+            h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+            y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+            error = y_real - y_pred
+            d3 = error * y_pred * (1 - y_pred)
+            w3_1 = w3_1 + lr * d3 * h1
+            w3_2 = w3_2 + lr * d3 * h2
+            b3 = b3 + lr * d3
+            d1 = d3 * w3_1 * h1 * (1 - h1)
+            d2 = d3 * w3_2 * h2 * (1 - h2)
+            w1_1 = w1_1 + lr * d1 * x1
+            w1_2 = w1_2 + lr * d1 * x2
+            b1 = b1 + lr * d1
+            w2_1 = w2_1 + lr * d2 * x1
+            w2_2 = w2_2 + lr * d2 * x2
+            b2 = b2 + lr * d2
+            
+            x1 = 1; x2 = 0; y_real = 1
+            h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+            h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+            y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+            error = y_real - y_pred
+            d3 = error * y_pred * (1 - y_pred)
+            w3_1 = w3_1 + lr * d3 * h1
+            w3_2 = w3_2 + lr * d3 * h2
+            b3 = b3 + lr * d3
+            d1 = d3 * w3_1 * h1 * (1 - h1)
+            d2 = d3 * w3_2 * h2 * (1 - h2)
+            w1_1 = w1_1 + lr * d1 * x1
+            w1_2 = w1_2 + lr * d1 * x2
+            b1 = b1 + lr * d1
+            w2_1 = w2_1 + lr * d2 * x1
+            w2_2 = w2_2 + lr * d2 * x2
+            b2 = b2 + lr * d2
+            
+            x1 = 1; x2 = 1; y_real = 0
+            h1 = sigmoide(x1*w1_1 + x2*w1_2 + b1)
+            h2 = sigmoide(x1*w2_1 + x2*w2_2 + b2)
+            y_pred = sigmoide(h1*w3_1 + h2*w3_2 + b3)
+            error = y_real - y_pred
+            d3 = error * y_pred * (1 - y_pred)
+            w3_1 = w3_1 + lr * d3 * h1
+            w3_2 = w3_2 + lr * d3 * h2
+            b3 = b3 + lr * d3
+            d1 = d3 * w3_1 * h1 * (1 - h1)
+            d2 = d3 * w3_2 * h2 * (1 - h2)
+            w1_1 = w1_1 + lr * d1 * x1
+            w1_2 = w1_2 + lr * d1 * x2
+            b1 = b1 + lr * d1
+            w2_1 = w2_1 + lr * d2 * x1
+            w2_2 = w2_2 + lr * d2 * x2
+            b2 = b2 + lr * d2
+            
+            epoca = epoca + 1
+        fin
+        
+        h1 = sigmoide(0*w1_1 + 0*w1_2 + b1)
+        h2 = sigmoide(0*w2_1 + 0*w2_2 + b2)
+        imprimir "0 XOR 0 =", sigmoide(h1*w3_1 + h2*w3_2 + b3), " (esperado: ~0)"
+        
+        h1 = sigmoide(0*w1_1 + 1*w1_2 + b1)
+        h2 = sigmoide(0*w2_1 + 1*w2_2 + b2)
+        imprimir "0 XOR 1 =", sigmoide(h1*w3_1 + h2*w3_2 + b3), " (esperado: ~1)"
+        
+        h1 = sigmoide(1*w1_1 + 0*w1_2 + b1)
+        h2 = sigmoide(1*w2_1 + 0*w2_2 + b2)
+        imprimir "1 XOR 0 =", sigmoide(h1*w3_1 + h2*w3_2 + b3), " (esperado: ~1)"
+        
+        h1 = sigmoide(1*w1_1 + 1*w1_2 + b1)
+        h2 = sigmoide(1*w2_1 + 1*w2_2 + b2)
+        imprimir "1 XOR 1 =", sigmoide(h1*w3_1 + h2*w3_2 + b3), " (esperado: ~0)"
+        
+        imprimir ""
+        imprimir "🎯 IA Multicapa completada exitosamente"
+    sino
+        # Solo mostrar progreso cada 50 semillas
+        si s % 50 == 0
+            imprimir "Probando semilla", s, "..."
+        fin
+    fin
+    s = s + 1
+fin
+
+si encontrado == 0
+    imprimir "❌ No se encontró solución en 1000 semillas"
+fin

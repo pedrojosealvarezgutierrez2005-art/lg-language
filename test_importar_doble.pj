@@ -1,0 +1,9 @@
+# Test de ambas sintaxis
+imprimir "Test 1: Sin paréntesis"
+importar "modulo_utils.pj"
+saludar("Pedro")
+
+imprimir ""
+imprimir "Test 2: Con paréntesis"
+importar("modulo_utils.pj")
+despedir("Pedro")

@@ -1,0 +1,54 @@
+# Demo de las funciones nuevas de LG / PJScript
+# Recomendaciones, multiplataforma, seguridad, cuantica y musica
+
+imprimir("Sistema operativo:", sistema_operativo())
+imprimir("Consejo:", recomendacion())
+imprimir("Compilar Linux:", orden_compilacion("linux"))
+imprimir("Compilar Windows (.exe):", orden_compilacion("windows"))
+imprimir("Compilar APK:", orden_compilacion("android"))
+imprimir("Servidor:", orden_compilacion("servidor"))
+
+# --- Seguridad / hacking etico ---
+imprimir("SHA256:", sha256("lg-language"))
+b = base64("PJScript")
+imprimir("Base64:", b, "->", base64_decodificar(b))
+imprimir("Hex:", hex_codificar("LG"), "->", hex_decodificar(hex_codificar("LG")))
+cifrado = cifrar_xor("secreto", "clave")
+imprimir("XOR:", cifrado, "->", descifrar_xor(cifrado, "clave"))
+clave = generar_clave(20)
+imprimir("Clave generada:", clave, "fuerza:", fuerza_clave(clave))
+
+# --- Computacion cuantica: estado de Bell ---
+q = qubit_crear(2)
+qubit_h(q, 0)
+qubit_cnot(q, 0, 1)
+imprimir("Estado de Bell:", qubit_estado(q))
+imprimir("P(00):", qubit_prob(q, 0), "P(11):", qubit_prob(q, 3), "P(01):", qubit_prob(q, 1))
+m = qubit_medir(q, 0)
+imprimir("Medicion qubit 0:", m)
+imprimir("Estado tras medir:", qubit_estado(q))
+qubit_liberar(q)
+
+# --- Revision de codigo ---
+sugerencias = revisar("demo_extras.pj")
+para s en sugerencias
+    imprimir("Revision:", s)
+fin
+
+# --- Musica: escala de Do mayor y acorde ---
+pista = musica_crear()
+musica_tono(pista, "DO4", 300)
+musica_tono(pista, "RE4", 300)
+musica_tono(pista, "MI4", 300)
+musica_tono(pista, "FA4", 300)
+musica_tono(pista, "SOL4", 300)
+musica_tono(pista, "LA4", 300)
+musica_tono(pista, "SI4", 300)
+musica_tono(pista, "DO5", 400)
+musica_silencio(pista, 200)
+musica_acorde(pista, "DO4,MI4,SOL4", 900)
+imprimir("Duracion de la pista (ms):", musica_duracion(pista))
+ok = musica_guardar(pista, "escala.wav")
+imprimir("WAV guardado:", ok)
+musica_liberar(pista)
+imprimir("Listo. Reproduce escala.wav con tu reproductor.")

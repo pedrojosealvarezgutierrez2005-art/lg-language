@@ -1,0 +1,112 @@
+# === DIAGNÓSTICO COMPLETO DE PJScript v3 (FINAL) ===
+
+pasos = 0
+fallas = 0
+
+funcion probar(nombre, condicion)
+    pasos = pasos + 1
+    si condicion == 1
+        imprimir "✅", nombre
+    sino
+        imprimir "❌", nombre
+        fallas = fallas + 1
+    fin
+fin
+
+imprimir "=== DIAGNÓSTICO DE DEBILIDADES ==="
+imprimir ""
+
+# TEST 1: Bucle 'para' dentro de funciones
+funcion test_para_en_funcion()
+    suma = 0
+    para i en [1, 2, 3, 4, 5]
+        suma = suma + i
+    fin
+    retornar suma
+fin
+resultado_para = test_para_en_funcion()
+probar("Bucle 'para' dentro de función", resultado_para == 15)
+
+# TEST 2: Comparación de diccionarios
+d1 = {"a": 1, "b": 2}
+d2 = {"a": 1, "b": 2}
+d3 = {"a": 1, "b": 3}
+probar("Diccionarios iguales comparados", d1 == d2)
+probar("Diccionarios diferentes comparados", d1 != d3)
+
+# TEST 3: Funciones accediendo a variables globales
+global_var = 100
+funcion test_global()
+    retornar global_var
+fin
+resultado_global = test_global()
+probar("Función accede a variable global", resultado_global == 100)
+
+# TEST 4: 'sino si' encadenados
+funcion clasificar(n)
+    si n < 0
+        retornar "negativo"
+    sino si n == 0
+        retornar "cero"
+    sino si n > 0 && n < 10
+        retornar "pequeno"
+    sino
+        retornar "grande"
+    fin
+fin
+probar("sino si: negativo", clasificar(-5) == "negativo")
+probar("sino si: cero", clasificar(0) == "cero")
+probar("sino si: pequeño", clasificar(5) == "pequeno")
+probar("sino si: grande", clasificar(50) == "grande")
+
+# TEST 5: Recursividad
+funcion factorial(n)
+    si n <= 1
+        retornar 1
+    sino
+        retornar n * factorial(n - 1)
+    fin
+fin
+probar("Recursividad (factorial 5)", factorial(5) == 120)
+
+# TEST 6: Listas y función agregar (estilo funcional: reasignación)
+funcion modificar_lista(lista)
+    retornar agregar(lista, 99)
+fin
+mi_lista = [1, 2, 3]
+mi_lista = modificar_lista(mi_lista)
+probar("Listas con agregar (reasignación)", longitud_lista(mi_lista) == 4)
+
+# TEST 7: Operaciones con strings
+texto_largo = "Hola" + " " + "Mundo" + " " + "desde" + " " + "PJScript"
+probar("Concatenación de strings (longitud 25)", longitud(texto_largo) == 25)
+
+# TEST 8: Diccionarios anidados
+config = {"servidor": {"puerto": 8080, "host": "localhost"}}
+probar("Diccionarios anidados", config["servidor"]["puerto"] == 8080)
+
+# TEST 9: Manejo de errores
+error_capturado = 0
+intentar
+    resultado = 10 / 0
+capturar
+    error_capturado = 1
+fin
+probar("Captura de errores (división por cero)", error_capturado == 1)
+
+# TEST 10: Comparaciones inline con funciones (El bug que acabamos de arreglar)
+funcion devolver_cinco()
+    retornar 5
+fin
+probar("Comparación inline con función", devolver_cinco() == 5)
+
+imprimir ""
+imprimir "=== RESULTADO FINAL ==="
+imprimir "Pasos probados:", pasos
+imprimir "Fallas:", fallas
+imprimir "Aciertos:", pasos - fallas
+si fallas == 0
+    imprimir "🎉 ¡TODAS LAS PRUEBAS PASARON! El núcleo es sólido."
+sino
+    imprimir "⚠️ Hay", fallas, "fallas que debemos arreglar"
+fin

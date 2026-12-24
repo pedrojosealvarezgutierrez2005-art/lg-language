@@ -1,0 +1,3 @@
+resp = http_get("https://example.com")
+imprimir("OK http_get")
+imprimir(a_cadena(http_estado()))

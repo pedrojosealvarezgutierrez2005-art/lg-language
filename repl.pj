@@ -1,0 +1,26 @@
+# === REPL INTERACTIVO DE PJScript ===
+# Escribe código línea por línea y ve resultados inmediatos
+
+imprimir "╔══════════════════════════════════════╗"
+imprimir "║   PJScript REPL v1.0                 ║"
+imprimir "║   Escribe código o 'salir' para salir ║"
+imprimir "╚══════════════════════════════════════╝"
+imprimir ""
+
+mientras 1
+    imprimir "pj> "
+    linea = leer()
+    
+    si linea == "salir"
+        imprimir "👋 ¡Hasta luego!"
+        retornar
+    fin
+    
+    si longitud(linea) > 0
+        intentar
+            ejecutar(linea)
+        capturar
+            imprimir "❌ Error:", error
+        fin
+    fin
+fin

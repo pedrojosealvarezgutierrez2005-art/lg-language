@@ -1,0 +1,9 @@
+funcion devolver()
+    retornar "negativo"
+fin
+
+# Sin paréntesis (falla)
+imprimir "Sin paréntesis:", devolver() == "negativo"
+
+# Con paréntesis (debería funcionar)
+imprimir "Con paréntesis:", (devolver() == "negativo")

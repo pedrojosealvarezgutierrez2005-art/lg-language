@@ -1,0 +1,20 @@
+# Pruebas basicas de lg_extras.h
+# Seguridad
+imprimir("sha256:", sha256("lg-language"))
+imprimir("b64:", base64_decodificar(base64("PJScript")))
+imprimir("hex:", hex_decodificar(hex_codificar("LG")))
+imprimir("xor:", descifrar_xor(cifrar_xor("secreto", "clave"), "clave"))
+imprimir("fuerza:", fuerza_clave("Abcdef12!xyz"))
+imprimir("puerto cerrado:", puerto_abierto("127.0.0.1", 1))
+
+# Cuantica: X de |0> da |1>, Z deja |1> en |1>
+q = qubit_crear(1)
+qubit_x(q, 0)
+imprimir("X|0> prob 1:", qubit_prob(q, 1))
+qubit_z(q, 0)
+imprimir("Z|1> prob 1:", qubit_prob(q, 1))
+qubit_liberar(q)
+
+# Plataforma
+imprimir("so:", sistema_operativo())
+imprimir("llave antes:", hay_llave())

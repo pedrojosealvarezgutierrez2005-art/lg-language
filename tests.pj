@@ -1,0 +1,66 @@
+# ============================================
+# SUITE DE TESTS - lg-language
+# Ejecutar: ./lg tests.pj
+# ============================================
+
+# 1. Scope de parámetros
+x = 5
+funcion f(x)
+  retornar x + 1
+fin
+afirmar(f(100) == 101, "f(100) debe ser 101")
+afirmar(x == 5, "x global no debe cambiar")
+
+# 2. Recursión
+funcion fib(n)
+  si n <= 1
+    retornar n
+  fin
+  retornar fib(n-1) + fib(n-2)
+fin
+afirmar(fib(10) == 55, "fib(10) = 55")
+afirmar(fib(20) == 6765, "fib(20) = 6765")
+
+# 3. Precedencia de operadores
+afirmar(0 && 0 || 1, "&& tiene mayor precedencia que ||")
+afirmar(1 || 0 && 0, "|| evalúa después de &&")
+
+# 4. Operador unario menos
+afirmar(-3 + 10 == 7, "-3 + 10 = 7")
+afirmar(-(-5) == 5, "doble negación")
+
+# 5. Comparación de strings
+afirmar("a" < "b", "a < b")
+afirmar("z" > "a", "z > a")
+
+# 6. Variable inexistente da error (esto se prueba aparte)
+
+# 7. Aritmética básica
+afirmar(2 + 3 == 5, "suma")
+afirmar(10 - 4 == 6, "resta")
+afirmar(3 * 7 == 21, "multiplicacion")
+afirmar(20 / 4 == 5, "division")
+
+imprimir("========================================")
+imprimir("TODOS LOS TESTS PASARON")
+imprimir("========================================")
+
+# Test de lista grande (más de 100 elementos)
+funcion crear_lista_grande(n)
+  resultado = []
+  i = 0
+  mientras i < n
+    resultado = resultado + [i]
+    i = i + 1
+  fin
+  retornar resultado
+fin
+
+lista = crear_lista_grande(200)
+afirmar(longitud(lista) == 200, "lista de 200 elementos")
+imprimir("lista grande OK")
+
+# 8. longitud() polimorfica
+afirmar(longitud("hola") == 4, "longitud string")
+afirmar(longitud([1,2,3]) == 3, "longitud lista")
+afirmar(longitud({"a":1}) == 1, "longitud dict")

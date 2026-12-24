@@ -1,0 +1,13 @@
+lg
+*.db
+*.o
+*.txt
+*.json
+pj
+lg
+*.o
+*.out
+*.exe
+.DS_Store
+_ruido_local/
+*.wav

@@ -1,0 +1,19 @@
+# Test de funciones matemáticas para IA
+imprimir "=== Test de exp() y log() ==="
+
+# Función sigmoide (base de redes neuronales)
+# Usamos (0 - x) porque el parser requiere un operando izquierdo
+funcion sigmoide(x)
+    retornar 1 / (1 + exp(0 - x))
+fin
+
+# Probar sigmoide
+imprimir "Sigmoide(0) =", sigmoide(0)
+imprimir "Sigmoide(1) =", sigmoide(1)
+imprimir "Sigmoide(-1) =", sigmoide(0 - 1)
+
+# Logaritmo (para función de pérdida)
+imprimir "Log(1) =", log(1)
+imprimir "Log(e) =", log(2.718281828)
+
+imprimir "✅ IA lista para entrenar"

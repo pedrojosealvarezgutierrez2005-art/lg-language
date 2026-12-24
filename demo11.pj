@@ -1,0 +1,15 @@
+imprimir "Iniciando servidor web en puerto 8080..."
+servidor = servidor_iniciar(8080)
+imprimir "Servidor listo. Abre tu navegador en http://localhost:8080"
+imprimir "Presiona Ctrl+C para detener."
+
+mientras 1 == 1
+  peticion = servidor_aceptar(servidor)
+  imprimir "Recibida peticion:", peticion["metodo"], peticion["ruta"]
+  
+  si peticion["ruta"] == "/"
+    servidor_responder(servidor, 200, "text/html", "<h1>Hola desde mi lenguaje LG!</h1><p>Funciona perfecto</p>")
+  sino
+    servidor_responder(servidor, 404, "text/html", "<h1>404 - No encontrado</h1>")
+  fin
+fin

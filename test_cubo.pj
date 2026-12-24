@@ -1,0 +1,5 @@
+iniciar_tui()
+e = crear_escena(80, 24)
+demo_cubo3d(e)
+esperar_tecla()
+terminar_tui()

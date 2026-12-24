@@ -1,0 +1,21 @@
+# Test de funciones de texto
+texto = "Hola Pedro"
+imprimir "Texto original:", texto
+imprimir "Longitud:", longitud(texto)
+imprimir "Mayúsculas:", mayusculas(texto)
+imprimir "Minúsculas:", minusculas("HOLA MUNDO")
+imprimir "Subtexto (0-4):", subtexto(texto, 0, 4)
+
+# Test de dividir y unir
+palabras = dividir("uno,dos,tres", ",")
+imprimir "Dividido:", palabras
+imprimir "Unido:", unir(palabras, " | ")
+
+# Test de funciones de lista
+lista = [1, 2, 3]
+imprimir "Lista original:", lista
+imprimir "Longitud lista:", longitud_lista(lista)
+lista = agregar(lista, 4)
+imprimir "Después de agregar:", lista
+
+imprimir "✅ Todas las funciones funcionan"

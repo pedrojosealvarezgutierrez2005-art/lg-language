@@ -1,0 +1,61 @@
+# === RED NEURONAL: PERCEPTRÓN PARA COMPUERTA AND ===
+# Pesos iniciales (la IA empieza "tonta")
+w1 = 0.5
+w2 = 0.5
+b = 0.0
+aprendizaje = 0.1
+epoca = 0
+
+funcion sigmoide(x)
+    retornar 1 / (1 + exp(0 - x))
+fin
+
+imprimir "Iniciando entrenamiento..."
+
+# Entrenamiento (100 épocas)
+mientras epoca < 100
+    # Caso 1: 0, 0 -> debe dar 0
+    z = 0*w1 + 0*w2 + b
+    y = sigmoide(z)
+    error = 0 - y
+    w1 = w1 + aprendizaje * error * 0
+    w2 = w2 + aprendizaje * error * 0
+    b = b + aprendizaje * error
+
+    # Caso 2: 0, 1 -> debe dar 0
+    z = 0*w1 + 1*w2 + b
+    y = sigmoide(z)
+    error = 0 - y
+    w1 = w1 + aprendizaje * error * 0
+    w2 = w2 + aprendizaje * error * 1
+    b = b + aprendizaje * error
+
+    # Caso 3: 1, 0 -> debe dar 0
+    z = 1*w1 + 0*w2 + b
+    y = sigmoide(z)
+    error = 0 - y
+    w1 = w1 + aprendizaje * error * 1
+    w2 = w2 + aprendizaje * error * 0
+    b = b + aprendizaje * error
+
+    # Caso 4: 1, 1 -> debe dar 1
+    z = 1*w1 + 1*w2 + b
+    y = sigmoide(z)
+    error = 1 - y
+    w1 = w1 + aprendizaje * error * 1
+    w2 = w2 + aprendizaje * error * 1
+    b = b + aprendizaje * error
+
+    epoca = epoca + 1
+fin
+
+imprimir "=== Pesos Entrenados ==="
+imprimir "w1:", w1
+imprimir "w2:", w2
+imprimir "b:", b
+imprimir ""
+imprimir "=== Pruebas Finales (La IA ya aprendió) ==="
+imprimir "0 AND 0 =", sigmoide(0*w1 + 0*w2 + b)
+imprimir "0 AND 1 =", sigmoide(0*w1 + 1*w2 + b)
+imprimir "1 AND 0 =", sigmoide(1*w1 + 0*w2 + b)
+imprimir "1 AND 1 =", sigmoide(1*w1 + 1*w2 + b)

@@ -1,0 +1,38 @@
+# === MOTOR WEB REVOLUCIONARIO (MOTOR NATIVO DE PJSCRIPT) ===
+
+imprimir "Construyendo web con el motor nativo de PJScript..."
+
+# 1. Generar la animación (diccionario en una sola línea para evitar error de salto de línea)
+pasos = {"0%": "opacity: 0; transform: translateY(40px) scale(0.95);", "100%": "opacity: 1; transform: translateY(0) scale(1);"}
+anim_fade_up = crear_animacion("fadeUp", pasos, 0.8, "cubic-bezier(0.34, 1.56, 0.64, 1)")
+
+# 2. Definir estilos nativos (en una sola línea para compatibilidad con el parser de strings)
+css_base = "body { background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; font-family: system-ui, sans-serif; } .tarjeta { background: linear-gradient(135deg, #1e293b, #0f172a); border: 1px solid #334155; border-radius: 24px; padding: 48px; text-align: center; max-width: 450px; width: 90%; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); } .titulo { font-size: 2.5rem; font-weight: 800; background: linear-gradient(to right, #38bdf8, #818cf8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 16px; } .texto { color: #94a3b8; line-height: 1.6; margin-bottom: 32px; font-size: 1.1rem; } .boton { background: #38bdf8; color: #0f172a; border: none; padding: 16px 32px; border-radius: 12px; font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: all 0.2s; } .boton:hover { background: #7dd3fc; transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(56, 189, 248, 0.3); }"
+
+mis_estilos = estilo(anim_fade_up + css_base)
+
+# 3. Construir componentes usando el motor nativo de PJScript
+titulo_principal = h1("PJScript Web")
+texto_descriptivo = parrafo("Interfaces modernas y animaciones profesionales generadas directamente desde el backend, sin frameworks pesados.")
+boton_accion = boton("Explorar el Futuro")
+
+# 4. Ensamblar la estructura (el motor nativo acepta listas para anidar)
+contenido_tarjeta = div([titulo_principal, texto_descriptivo, boton_accion])
+
+# 5. Ensamblar la página completa con funciones nativas
+pagina_web = pagina([
+    cabeza([mis_estilos]),
+    cuerpo([div_id("app", div([contenido_tarjeta]))])
+])
+
+# 6. Renderizar con el motor nativo
+html_final = render_html(pagina_web)
+
+# 7. Guardar en archivo
+imprimir "Guardando resultado en nativo.html..."
+archivo = abrir_archivo("nativo.html", "w")
+escribir_archivo(archivo, html_final)
+cerrar_archivo(archivo)
+
+imprimir "✅ ¡Web generada con el motor nativo de PJScript!"
+imprimir "Abre nativo.html en tu navegador para ver la animación en acción."

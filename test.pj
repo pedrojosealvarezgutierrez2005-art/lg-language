@@ -1,0 +1,8 @@
+imprimir "Servidor de prueba iniciado..."
+servidor = servidor_iniciar(8080)
+
+mientras 1 == 1
+    peticion = servidor_aceptar(servidor)
+    imprimir "¡Petición recibida desde el navegador!"
+    servidor_responder(servidor, 200, "text/plain", "Hola Mundo desde LG")
+fin

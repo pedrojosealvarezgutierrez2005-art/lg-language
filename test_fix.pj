@@ -1,0 +1,14 @@
+funcion doble(x)
+  retornar x + x
+fin
+y = doble(1) + doble(2)
+imprimir "doble(1)+doble(2) =", y
+
+funcion fib(n)
+  si n <= 1
+    retornar n
+  sino
+    retornar fib(n - 1) + fib(n - 2)
+  fin
+fin
+imprimir "fib(10) =", fib(10)

@@ -1,0 +1,17 @@
+funcion saludar(nombre)
+  imprimir "Hola, " + nombre + "!"
+fin
+
+funcion sumar(a, b)
+  retornar a + b
+fin
+
+saludar("Pedro")
+saludar("Maria")
+
+resultado = sumar(5, 3)
+imprimir "5 + 3 = " + resultado
+
+texto = "Mi lenguaje"
+texto = texto + " crece"
+imprimir texto

@@ -1,0 +1,12 @@
+
+lista = [1, 2, 3, 4, 5]
+afirmar(3 in lista, "3 in lista")
+dict = {"nombre": "Pedro"}
+afirmar("nombre" in dict, "clave in dict")
+texto = "hola mundo"
+afirmar("mundo" in texto, "substring in string")
+m1 = memoria()
+afirmar(m1 > 0, "memoria inicial > 0")
+s = "ñandú"
+afirmar(longitud(s) == 5, "ñandú = 5 letras")
+imprimir("TODOS LOS TESTS PASARON")
