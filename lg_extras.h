@@ -510,7 +510,7 @@ static int lg_destruccion_activada = 0;
 /* Borra y libera un valor recursivamente (texto, listas, diccionarios, matrices). */
 static void lg_wipe_valor(Valor *v) {
     if (!v) return;
-    if (v->tipo == T_STR && v->str) {
+    if ((v->tipo == T_STR || v->tipo == T_ADN) && v->str) {
         lg_wipe(v->str, strlen(v->str));
         free(v->str);
         v->str = NULL;

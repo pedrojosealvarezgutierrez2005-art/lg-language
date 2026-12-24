@@ -351,3 +351,109 @@ lenguajes de otros. Se usaron solo las bibliotecas C estandar del sistema y
 3. Usar `vm_liberar` en programas largos que compilan muchos modulos.
 4. Proximas ampliaciones naturales: compilar `importar`/`leer`, VM propia del
    interprete por lineas, JIT o WebAssembly y LSP.
+
+# Auditoria del Nivel 9 (PJScript / LG 9.0)
+
+Fechas: 2026-12-24 (Nivel 9: pipelines `|>` y ADN nativo).
+
+## Alcance
+
+Revision de `lg_nivel9.h` (nuevo), cambios en `lg.c`, `lg_mejoras.h`,
+`lg_nivel6.h`, `lg_extras.h` y `lg_nivel8.h`, pruebas, CI y documentacion. Se
+comprobo que no se incrustan motores de otros lenguajes: todo el codigo nuevo es
+propio, en C, y solo usa las bibliotecas C del sistema ya presentes.
+
+## Diseno implementado
+
+- **Pipelines en el interprete base:** la funcion `expr()` original se renombro a
+  `expr_sin_pipe()` y se agrego una envoltura `expr()` que procesa `|>` en
+  bucle. La etapa se analiza en `lg9_pipeline_etapa`: nombre de funcion,
+  parentesis opcionales y argumentos extra. El valor izquierdo se guarda en la
+  variable temporal `__lg_pipe`, se arma la llamada sintetica
+  `( __lg_pipe, args )`, se ejecuta con `llamar_funcion` y se restaura el
+  puntero real `p`. El valor izquierdo original se libera con `val_free` tras la
+  etapa. Funciona con funciones propias y nativas, con pipelines anidados en
+  argumentos y dentro del cuerpo de una funcion.
+- **Pipelines en la VM:** en `lg_nivel8.h` se renombro el parser de `||` a
+  `lg8_p_logica` y se agrego un envoltorio `lg8_p_or` que reconoce `|>` tras la
+  expresion logica, lee el nombre y los argumentos de la etapa con
+  `lg8_p_argumentos` y emite `LG8_OP_LLAMA` con `argc = nargs + 1` (el valor de
+  la izquierda ya esta en la pila como primer argumento). Se rechazan etapas de
+  mas de 254 argumentos extra.
+- **ADN nativo:** se agrego `T_ADN` al enum `Tipo`. `val_copy` duplica las
+  bases, `val_free` las libera, `comparar_valores`/`cmp_val` comparan como
+  texto, `es_cierto` usa la longitud, `imprimir_valor` muestra la secuencia,
+  `lg_mj_texto`/`a_cadena` la convierten y `lg_n6_tipo_nombre` devuelve
+  `"adn"`. `lg_wipe_valor` borra tambien el texto ADN.
+- **Nativas ADN:** `secuencia_adn`, `es_adn`, `longitud_bases`, `transcribir`,
+  `codones`, `traducir`, `proteina` y `mutar`. El analizador
+  `lg9_parse_args` acepta etiquetas `nombre: valor` sin romper argumentos
+  posicionales; `mutar` acepta posicion/base en cualquier orden y valida entero
+  0-based, rango, base A/C/G/T (normaliza minusculas). La traduccion usa una
+  tabla de 64 codones (A=0, C=1, G=2, T=3) y se detiene en el primer codon de
+  parada. Los errores se emiten con `error_suave` y son capturables.
+- **Version:** `version()` y `./lg --version` devuelven `PJScript 9.0`; se
+  actualizaron las pruebas de version de los Niveles 6, 7 y 8 y `demo_nivel8.pj`.
+
+## Hallazgos y correcciones en esta fase
+
+1. La prueba de desigualdad de ADN llamaba a `verificar(expr, 0, ...)`; la
+   nativa `verificar` recibe una condicion booleana, no una comparacion contra
+   0. Se corrigio a `verificar(adn != secuencia_adn("ATG"), ...)`.
+2. El envoltorio `expr()` no liberaba el valor izquierdo original al reemplazarlo
+   por el resultado de la etapa; se agrego `val_free(tmp)` para evitar
+   acumulacion de copias en cadenas largas.
+3. Un pipeline anidado en argumentos (`5 |> sumar(3 |> doble())`) reutiliza la
+   variable temporal `__lg_pipe`; se verifico que es seguro porque el argumento
+   0 se consume antes de evaluar el resto y se probo en base y en la VM.
+4. El reescaneo de argumentos de la etapa cuenta parentesis anidados y comillas
+   para copiar el texto exacto de los argumentos; se probo con argumentos
+   compuestos y con funciones de usuario.
+5. Las nativas ADN no se implementaron en la VM para no mezclar dos motores de
+   ejecucion en esta fase; se documento como limite honesto y las pruebas de
+   pipeline en la VM usan funciones propias definidas en el modulo.
+
+## Pruebas ejecutadas
+
+- `tests/test_nivel9.pj`: 61 comprobaciones, 0 fallos, imprime `NIVEL9 OK`.
+  Cubre pipelines base (simple, encadenado, con argumentos, precedencia,
+  anidado en argumento, con nativa `ordenar`, con nativas ADN, dentro de funcion
+  y errores capturables), pipelines en la VM (cadena, argumentos, anidado y
+  error capturable), tipo ADN (tipo, mayusculas, igualdad, ADN vacio),
+  transcripcion, codones, traduccion (ADN, ARN, parada, sin parada, tabla),
+  mutacion (con nombre, posicional, orden libre, minusculas, inmutabilidad) y
+  14 errores ADN capturables (base invalida, posicion fuera de rango, negativa,
+  no entera, argumentos faltantes/desconocidos y tipos incorrectos).
+- `./lg demo_nivel9.pj`: ejecuta sin errores; imprime `Pipeline numerico: 13`,
+  `ARN: UACCGGUAACAUUACCCGGCGACU`, `Proteina: MAIVMGR`, `Original intacto: 1`
+  y `Error capturado: 1`.
+- `bash tests/run_tests.sh`: suite completa en verde (Niveles 5, 6, 7, 8, 8
+  ampliado, 9 y 46 pruebas de cripto). Codigo de salida 0.
+- Compilacion `make -B hosted` con gcc `-O2 -Wall -Wextra`: codigo de salida 0 y
+  sin avisos en `lg_nivel9.h`.
+- ASAN + UBSAN (`-fsanitize=address,undefined`, `detect_leaks=0` por fugas
+  historicas del interprete): 0 errores en `tests/test_nivel9.pj`,
+  `demo_nivel9.pj` y un programa de pipelines en la VM.
+
+## Riesgos conocidos del Nivel 9
+
+- `|>` tiene precedencia mas baja que `||`; `a |> f() || b` no se interpreta
+  como `(a |> f()) || b`. Usar parentesis al mezclarlo con logica.
+- Los argumentos con nombre (`posicion:`, `base:`) solo los entiende el
+  despachador ADN del Nivel 9; otras funciones nativas siguen aceptando solo
+  argumentos posicionales.
+- El ADN se limita a 1 000 000 de bases por secuencia; `secuencia_adn` rechaza
+  cualquier caracter que no sea A, C, G o T (no admite espacios ni `U`).
+- `traducir` usa la tabla estandar y no modela marcos de lectura alternativos,
+  intrones ni modificaciones post-traduccionales.
+- Las nativas ADN no estan en la VM; `--vm`/`--bc` solo admite pipelines sobre
+  funciones del modulo y nativas de la VM.
+- La variable temporal `__lg_pipe` queda en el ambito actual tras un pipeline;
+  no se documenta como parte de la API y no debe usarse en programas.
+
+## Recomendaciones
+
+1. Ejecutar la CI multiplataforma antes de publicar la version 9.0.
+2. Usar parentesis al combinar pipelines con `&&`, `||` o comparaciones.
+3. Si se necesita ADN en la VM, portar las nativas ADN como funciones nativas
+   de la VM en una fase posterior.

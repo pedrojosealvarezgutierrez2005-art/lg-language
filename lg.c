@@ -44,7 +44,7 @@ static int try_depth = 0;
 typedef struct { char nombre[32]; char metodos[20][32]; char params[20][5][32]; int nparams[20]; int lineas_inicio[20]; int lineas_fin[20]; int nmetodos; } Clase;
 Clase clases[MAXCLASES];
 int nclases = 0;
-typedef enum { T_NUM, T_STR, T_LISTA, T_DICT, T_ARCH, T_SQL, T_MATRIZ, T_OBJ, T_ESCENA, T_NODO } Tipo;
+typedef enum { T_NUM, T_STR, T_ADN, T_LISTA, T_DICT, T_ARCH, T_SQL, T_MATRIZ, T_OBJ, T_ESCENA, T_NODO } Tipo;
 typedef struct Matriz { double *data; int filas; int cols; } Matriz;
 typedef struct Valor { Tipo tipo; double num; char *str; struct Valor *lista; int tam_lista; char **dict_claves; struct Valor *dict_vals; int tam_dict; int arch_idx; int sql_idx; Matriz *mat; char *clase_nombre; int escena_idx; int nodo_idx; } Valor;
 typedef struct { char nombre[32]; Valor val; } Variable;
@@ -365,13 +365,14 @@ Valor llamar_metodo(Valor *obj_ptr, const char *nombre_metodo, int linea_llamada
 }
 
 Valor llamar_funcion(char *nombre_func, int linea_llamada);
+static Valor lg9_pipeline_etapa(Valor izquierda, int linea);
 void leer_nombre(char *s);
 
 int buscar_clave_dict(Valor *dict, const char *clave);
 int comparar_valores(Valor a, Valor b) {
     if (a.tipo != b.tipo) return 0;
     if (a.tipo == T_NUM) return a.num == b.num;
-    if (a.tipo == T_STR) return (a.str && b.str) ? strcmp(a.str, b.str) == 0 : (a.str == b.str);
+    if (a.tipo == T_STR || a.tipo == T_ADN) return (a.str && b.str) ? strcmp(a.str, b.str) == 0 : (a.str == b.str);
     if (a.tipo == T_LISTA) {
         if (a.tam_lista != b.tam_lista) return 0;
         for (int i = 0; i < a.tam_lista; i++) if (!comparar_valores(a.lista[i], b.lista[i])) return 0;
@@ -423,9 +424,9 @@ Valor val_str(const char *s) { Valor v; v.tipo=T_STR; v.num=0; v.str=strdup(s?s:
 Valor val_lista(Valor *elems, int tam) { Valor v=val_num(0); v.tipo=T_LISTA; v.tam_lista=tam; v.lista=malloc(tam*sizeof(Valor)); for(int i=0;i<tam;i++) v.lista[i]=val_copy(elems[i]); return v; }
 Valor val_dict(char **claves, Valor *vals, int tam) { Valor v=val_num(0); v.tipo=T_DICT; v.tam_dict=tam; v.dict_claves=malloc(tam*sizeof(char*)); v.dict_vals=malloc(tam*sizeof(Valor)); for(int i=0;i<tam;i++){v.dict_claves[i]=strdup(claves[i]); v.dict_vals[i]=val_copy(vals[i]);} return v; }
 void leer_string(char *buf, int max, char quote) { int i = 0; while (*p && *p != quote && i < max-1) { if (*p == '\\' && p[1]) { p++; switch(*p) { case 'n': buf[i++] = '\n'; break; case 't': buf[i++] = '\t'; break; case 'r': buf[i++] = '\r'; break; case '\\': buf[i++] = '\\'; break; case '\'': buf[i++] = '\''; break; case '"': buf[i++] = '"'; break; default: buf[i++] = '\\'; buf[i++] = *p; break; } p++; } else { buf[i++] = *p++; } } buf[i] = 0; if (*p == quote) p++; }
-Valor val_copy(Valor orig) { Valor v; v.tipo=orig.tipo; v.num=orig.num; v.lista=NULL; v.tam_lista=0; v.dict_claves=NULL; v.dict_vals=NULL; v.tam_dict=0; v.arch_idx=orig.arch_idx; v.sql_idx=orig.sql_idx; v.escena_idx=orig.escena_idx; v.nodo_idx=orig.nodo_idx; v.mat=NULL; v.str=NULL; v.clase_nombre = (orig.tipo==T_OBJ && orig.clase_nombre) ? strdup(orig.clase_nombre) : NULL; if (orig.tipo==T_STR) v.str = orig.str ? strdup(orig.str) : NULL; else if (orig.tipo==T_LISTA) { v.tam_lista=orig.tam_lista; v.lista=malloc(v.tam_lista*sizeof(Valor)); for(int i=0;i<v.tam_lista;i++) v.lista[i]=val_copy(orig.lista[i]); } else if (orig.tipo==T_DICT || orig.tipo==T_OBJ) {
+Valor val_copy(Valor orig) { Valor v; v.tipo=orig.tipo; v.num=orig.num; v.lista=NULL; v.tam_lista=0; v.dict_claves=NULL; v.dict_vals=NULL; v.tam_dict=0; v.arch_idx=orig.arch_idx; v.sql_idx=orig.sql_idx; v.escena_idx=orig.escena_idx; v.nodo_idx=orig.nodo_idx; v.mat=NULL; v.str=NULL; v.clase_nombre = (orig.tipo==T_OBJ && orig.clase_nombre) ? strdup(orig.clase_nombre) : NULL; if (orig.tipo==T_STR || orig.tipo==T_ADN) v.str = orig.str ? strdup(orig.str) : NULL; else if (orig.tipo==T_LISTA) { v.tam_lista=orig.tam_lista; v.lista=malloc(v.tam_lista*sizeof(Valor)); for(int i=0;i<v.tam_lista;i++) v.lista[i]=val_copy(orig.lista[i]); } else if (orig.tipo==T_DICT || orig.tipo==T_OBJ) {
         v.tam_dict=orig.tam_dict; v.dict_claves=malloc(v.tam_dict*sizeof(char*)); v.dict_vals=malloc(v.tam_dict*sizeof(Valor)); for(int i=0;i<v.tam_dict;i++){v.dict_claves[i]=strdup(orig.dict_claves[i]); v.dict_vals[i]=val_copy(orig.dict_vals[i]);} } else if (orig.tipo==T_MATRIZ && orig.mat) { v.mat = malloc(sizeof(Matriz)); v.mat->filas=orig.mat->filas; v.mat->cols=orig.mat->cols; v.mat->data = malloc(v.mat->filas * v.mat->cols * sizeof(double)); memcpy(v.mat->data, orig.mat->data, v.mat->filas * v.mat->cols * sizeof(double)); } return v; }
-void val_free(Valor v) { if(v.tipo==T_ESCENA||v.tipo==T_NODO) return; if (v.tipo==T_OBJ && v.clase_nombre) free(v.clase_nombre); if (v.tipo==T_STR && v.str) free(v.str); if (v.tipo==T_LISTA && v.lista) { for(int i=0;i<v.tam_lista;i++) val_free(v.lista[i]); free(v.lista); } if (v.tipo==T_DICT && v.dict_claves) { for(int i=0;i<v.tam_dict;i++){free(v.dict_claves[i]); val_free(v.dict_vals[i]);} free(v.dict_claves); free(v.dict_vals); } if (v.tipo==T_MATRIZ && v.mat) { free(v.mat->data); free(v.mat); } }
+void val_free(Valor v) { if(v.tipo==T_ESCENA||v.tipo==T_NODO) return; if (v.tipo==T_OBJ && v.clase_nombre) free(v.clase_nombre); if ((v.tipo==T_STR || v.tipo==T_ADN) && v.str) free(v.str); if (v.tipo==T_LISTA && v.lista) { for(int i=0;i<v.tam_lista;i++) val_free(v.lista[i]); free(v.lista); } if (v.tipo==T_DICT && v.dict_claves) { for(int i=0;i<v.tam_dict;i++){free(v.dict_claves[i]); val_free(v.dict_vals[i]);} free(v.dict_claves); free(v.dict_vals); } if (v.tipo==T_MATRIZ && v.mat) { free(v.mat->data); free(v.mat); } }
 
 /* ✅ NUEVO: Funciones de scope */
 void push_scope(void) {
@@ -655,11 +656,11 @@ Valor atomo(void) { sp(); if (*p=='(') { p++; Valor v=expr(); sp(); if(*p==')') 
 Valor term(void) { Valor v=atomo(); for(;;){sp(); if(*p=='*'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num*=b.num; else error_suave("no se puede multiplicar texto",linea_actual);} else if(*p=='/'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){if(b.num==0) error_suave("division por cero",linea_actual); v.num/=b.num;} else error_suave("no se puede dividir texto",linea_actual);} else if(*p=='%'){p++; Valor b=atomo(); if(v.tipo==T_NUM&&b.tipo==T_NUM){long d=(long)b.num; if(d==0) error_suave("modulo por cero",linea_actual); v.num=d?(long)v.num%d:0;} else error_suave("no se puede aplicar modulo a texto",linea_actual);} else break;} return v; }
 Valor suma(void) { Valor v=term(); for(;;){sp(); if(*p=='+'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num+=b.num; else {char buf[2048]; char s1[1024],s2[1024]; if(v.tipo==T_NUM) snprintf(s1,1024,"%.15g",v.num); else strncpy(s1,v.str?v.str:"",1023); if(b.tipo==T_NUM) snprintf(s2,1024,"%.15g",b.num); else snprintf(s2,1024,"%s",b.str?b.str:""); snprintf(buf,2048,"%s%s",s1,s2); val_free(v); v=val_str(buf);}} else if(*p=='-'){p++; Valor b=term(); if(v.tipo==T_NUM&&b.tipo==T_NUM) v.num-=b.num; else error_suave("no se puede restar texto",linea_actual);} else break;} return v; }
 int cmp_val(Valor a, Valor b) {
-    if (a.tipo==T_STR && b.tipo==T_STR) return strcmp(a.str?a.str:"", b.str?b.str:"");
+    if ((a.tipo==T_STR || a.tipo==T_ADN) && (b.tipo==T_STR || b.tipo==T_ADN)) return strcmp(a.str?a.str:"", b.str?b.str:"");
     return (a.num<b.num) ? -1 : (a.num>b.num) ? 1 : 0;
 }
 int es_cierto(Valor v) {
-    if (v.tipo==T_STR) return v.str && *v.str;
+    if (v.tipo==T_STR || v.tipo==T_ADN) return v.str && *v.str;
     return v.num != 0;
 }
 Valor expr_cmp(void) {
@@ -702,7 +703,7 @@ Valor expr_and(void) {
     }
     return a;
 }
-Valor expr(void) {
+Valor expr_sin_pipe(void) {
     Valor a=expr_and(); sp();
     while(!strncmp(p,"||",2)){
         p+=2; Valor b=expr_and();
@@ -711,10 +712,22 @@ Valor expr(void) {
     }
     return a;
 }
+Valor expr(void) {
+    Valor a = expr_sin_pipe();
+    sp();
+    while (!strncmp(p, "|>", 2)) {
+        Valor tmp = a;
+        p += 2;
+        a = lg9_pipeline_etapa(tmp, linea_actual);
+        val_free(tmp);
+        sp();
+    }
+    return a;
+}
 
 int buscar_fin(int i, int sino) { int d=0; for(int j=i+1;j<n;j++){char *s=L[j]; if(kw(s,"si")||kw(s,"mientras")||kw(s,"funcion")||kw(s,"para")||kw(s,"intentar")) d++; else if(kw(s,"fin")){if(d==0) return j; d--;} else if(sino&&d==0&&kw(s,"sino")) return j; else if(sino&&d==0&&kw(s,"capturar")) return j;} error_suave("falta 'fin'",i+1); return 0; }
 
-void imprimir_valor(Valor v) { if(v.tipo==T_NUM) printf("%.10g",v.num); else if(v.tipo==T_STR) printf("%s",v.str?v.str:""); else if(v.tipo==T_LISTA){printf("["); for(int i=0;i<v.tam_lista;i++){if(i>0) printf(", "); imprimir_valor(v.lista[i]);} printf("]");} else if(v.tipo==T_DICT){printf("{"); for(int i=0;i<v.tam_dict;i++){if(i>0) printf(", "); printf("%s: ",v.dict_claves[i]); imprimir_valor(v.dict_vals[i]);} printf("}");} else if(v.tipo==T_ARCH) printf("<archivo %d>",v.arch_idx); else if(v.tipo==T_SQL) printf("<db %d>",v.sql_idx); else if(v.tipo==T_ESCENA) printf("<escena %d>",v.escena_idx); else if(v.tipo==T_NODO) printf("<nodo %d>",v.nodo_idx); else if(v.tipo==T_MATRIZ && v.mat) { printf("Matriz(%dx%d):\n", v.mat->filas, v.mat->cols); for(int i=0; i<v.mat->filas; i++) { for(int j=0; j<v.mat->cols; j++) printf("%8.4g ", v.mat->data[i*v.mat->cols + j]); printf("\n"); } } }
+void imprimir_valor(Valor v) { if(v.tipo==T_NUM) printf("%.10g",v.num); else if(v.tipo==T_STR || v.tipo==T_ADN) printf("%s",v.str?v.str:""); else if(v.tipo==T_LISTA){printf("["); for(int i=0;i<v.tam_lista;i++){if(i>0) printf(", "); imprimir_valor(v.lista[i]);} printf("]");} else if(v.tipo==T_DICT){printf("{"); for(int i=0;i<v.tam_dict;i++){if(i>0) printf(", "); printf("%s: ",v.dict_claves[i]); imprimir_valor(v.dict_vals[i]);} printf("}");} else if(v.tipo==T_ARCH) printf("<archivo %d>",v.arch_idx); else if(v.tipo==T_SQL) printf("<db %d>",v.sql_idx); else if(v.tipo==T_ESCENA) printf("<escena %d>",v.escena_idx); else if(v.tipo==T_NODO) printf("<nodo %d>",v.nodo_idx); else if(v.tipo==T_MATRIZ && v.mat) { printf("Matriz(%dx%d):\n", v.mat->filas, v.mat->cols); for(int i=0; i<v.mat->filas; i++) { for(int j=0; j<v.mat->cols; j++) printf("%8.4g ", v.mat->data[i*v.mat->cols + j]); printf("\n"); } } }
 void imprimir(void) { int primero=1; for(;;){sp(); if(*p=='\0') break; Valor v=expr(); if(!primero) printf(" "); primero=0; imprimir_valor(v); val_free(v); sp(); if(*p==',') p++; else break;} putchar('\n'); }
 
 
@@ -737,6 +750,7 @@ int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { er
 #include "lg_nivel6.h"
 #include "lg_nivel7.h"
 #include "lg_nivel8.h"
+#include "lg_nivel9.h"
 
 Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     { int _lg_ext_m = 0; Valor _lg_ext_r = lg_extras_dispatch(nombre_func, &_lg_ext_m, linea_llamada); if (_lg_ext_m) return _lg_ext_r; }
@@ -744,6 +758,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     { int _lg_n6_m = 0; Valor _lg_n6_r = lg_nivel6_dispatch(nombre_func, &_lg_n6_m, linea_llamada); if (_lg_n6_m) return _lg_n6_r; }
     { int _lg_n7_m = 0; Valor _lg_n7_r = lg_nivel7_dispatch(nombre_func, &_lg_n7_m, linea_llamada); if (_lg_n7_m) return _lg_n7_r; }
     { int _lg_n8_m = 0; Valor _lg_n8_r = lg_nivel8_dispatch(nombre_func, &_lg_n8_m, linea_llamada); if (_lg_n8_m) return _lg_n8_r; }
+    { int _lg_n9_m = 0; Valor _lg_n9_r = lg_nivel9_dispatch(nombre_func, &_lg_n9_m, linea_llamada); if (_lg_n9_m) return _lg_n9_r; }
     if(!strcmp(nombre_func,"exp")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_NUM){val_free(a); error_suave("exp requiere numero",linea_llamada);} double r=exp(a.num); val_free(a); return val_num(r); }
     if(!strcmp(nombre_func,"log")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_NUM){val_free(a); error_suave("log requiere numero",linea_llamada);} double r=log(a.num); val_free(a); return val_num(r); }
     if(!strcmp(nombre_func,"sqrt")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_NUM){val_free(a); error_suave("sqrt requiere numero",linea_llamada);} double r=sqrt(a.num); val_free(a); return val_num(r); }
@@ -1258,4 +1273,4 @@ static int pj_eval_linea_es(const char *linea) {
     return system(cmd) == 0 ? 1 : 1;
 #endif
 }
-int main(int argc, char **argv) { lg_argc_global = argc; lg_argv_global = argv; if (argc > 0 && argv[0]) snprintf(lg_ejecutable_ruta, sizeof(lg_ejecutable_ruta), "%s", argv[0]); signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(argc<2){puts("uso: pj archivo.pj [args] | pj --vm-demo | pj --vm archivo.pj | pj --bc archivo.pj | pj --terminal | pj --version"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--version")){puts("PJScript 8.0"); curl_global_cleanup(); return 0;} if(getenv("LG_TRAZA")) lg_traza_activa = 1; lg_archivo_actual = argv[1]; if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} if(!strcmp(argv[1],"--vm")||!strcmp(argv[1],"--bc")){if(argc<3){fprintf(stderr,"falta el archivo .pj\n"); curl_global_cleanup(); return 1;} int ok8=lg8_cli(argv[2], !strcmp(argv[1],"--bc")); curl_global_cleanup(); return ok8;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
+int main(int argc, char **argv) { lg_argc_global = argc; lg_argv_global = argv; if (argc > 0 && argv[0]) snprintf(lg_ejecutable_ruta, sizeof(lg_ejecutable_ruta), "%s", argv[0]); signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; if(argc<2){puts("uso: pj archivo.pj [args] | pj --vm-demo | pj --vm archivo.pj | pj --bc archivo.pj | pj --terminal | pj --version"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--version")){puts("PJScript 9.0"); curl_global_cleanup(); return 0;} if(getenv("LG_TRAZA")) lg_traza_activa = 1; lg_archivo_actual = argv[1]; if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} if(!strcmp(argv[1],"--vm")||!strcmp(argv[1],"--bc")){if(argc<3){fprintf(stderr,"falta el archivo .pj\n"); curl_global_cleanup(); return 1;} int ok8=lg8_cli(argv[2], !strcmp(argv[1],"--bc")); curl_global_cleanup(); return ok8;} FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }

@@ -185,6 +185,43 @@ Funciones del Nivel 6 por grupo:
   Hasta 16 modulos abiertos a la vez.
 - Terminal: `./lg --vm archivo.pj` y `./lg --bc archivo.pj`.
 
+## 7.7 Nivel 9: pipelines y ADN nativo
+
+- **Pipelines (`|>`)** en el interprete base (`lg.c` + `lg_nivel9.h`):
+  `a |> f(b)` evalua `f(a, b)`. El analizador de expresiones lee primero la
+  parte sin pipelines (incluidos `||`, `&&`, comparaciones y aritmetica) y luego
+  procesa `|>` en bucle, de izquierda a derecha, con la precedencia mas baja.
+  La etapa es un nombre de funcion con argumentos opcionales entre parentesis.
+  El argumento izquierdo se copia a la variable temporal `__lg_pipe` y se
+  construye una llamada sintetica `( __lg_pipe, args )` que se evalua con
+  `llamar_funcion`; despues se restaura el puntero real de lectura. Los
+  pipelines pueden anidarse dentro de argumentos y dentro de funciones.
+- **Pipelines en la VM (`lg_nivel8.h`)**: `a |> f(b)` compila el valor `a`,
+  compila los argumentos de la etapa y emite `LLAMA nombre, nargs + 1`; el
+  valor de la izquierda queda como primer argumento en la pila. Se aplica la
+  misma precedencia baja. Solo funciona con funciones definidas en el modulo o
+  nativas de la VM; las nativas ADN no existen en la VM.
+- **Tipo ADN (`T_ADN`)**: valor inmutable; las bases se guardan en mayusculas
+  (A, C, G, T). `val_copy` y `val_free` lo tratan como texto; `tipo_de`
+  devuelve `"adn"`; `a_cadena` y `imprimir` muestran la secuencia; `==` compara
+  secuencias; los argumentos ADN se pasan por copia.
+- **Nativas ADN** (interprete base):
+  - `secuencia_adn(texto)` valida A/C/G/T (minusculas permitidas), normaliza y
+    limita a 1 000 000 de bases.
+  - `es_adn(v)` devuelve 1 o 0; `longitud_bases(adn)` devuelve el numero de
+    bases.
+  - `transcribir(adn)` devuelve texto ARN (A→U, T→A, G→C, C→G).
+  - `codones(adn)` devuelve la lista de tripletes completos (descarta 1 o 2
+    bases sobrantes).
+  - `traducir(adn)` y su alias `proteina(adn)` devuelven la proteina usando la
+    tabla de codones estandar (64 codones, parada `*` en TAA/TAG/TGA), y se
+    detienen en el primer codon de parada. `traducir(texto)` acepta ARN con `U`
+    o ADN con `T` y valida las bases.
+  - `mutar(adn, ...)` acepta argumentos posicionales `(adn, posicion, base)` o
+    con nombre (`posicion:`, `base:`) en cualquier orden; `posicion` es entero
+    0-based y `base` una letra A/C/G/T. Devuelve un ADN nuevo.
+  - Errores con `error_suave` (capturables con `intentar`/`capturar`).
+
 ## 8. Limites actuales
 
 - `MAXL = 4000` lineas; `MAX_SCOPES = 5000`; `MAX_VARS_PER_SCOPE = 200`.
@@ -194,5 +231,10 @@ Funciones del Nivel 6 por grupo:
   `importar` ni `leer`, no admite clases anidadas ni funciones anidadas, y la
   asignacion con punto no encadena (`a.b.c = v` no esta soportado). Un
   compilador a WebAssembly esta pendiente.
+- Las nativas ADN del Nivel 9 solo existen en el interprete base; la VM no las
+  implementa (un pipeline en la VM con `secuencia_adn`, `transcribir`, etc.
+  falla con "funcion no definida en la VM"). `|>` tampoco se admite como
+  operador de precedencia alta: para combinarlo con `&&`/`||` hacen falta
+  parentesis.
 - Los tipos se comprueban en ejecucion. No hay comprobador estatico.
 - Los procesos hijos solo funcionan en POSIX. El FFI se probo en Linux.

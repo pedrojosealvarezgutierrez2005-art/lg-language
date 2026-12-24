@@ -57,6 +57,7 @@ static char *lg_mj_texto(Valor v) {
     char tmp[64];
     switch (v.tipo) {
     case T_STR:
+    case T_ADN:
         return strdup(v.str ? v.str : "");
     case T_NUM:
         snprintf(tmp, sizeof(tmp), "%.15g", v.num);

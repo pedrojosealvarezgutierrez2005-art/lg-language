@@ -1,0 +1,35 @@
+# Demostracion del Nivel 9: pipelines (|>) y ADN nativo.
+imprimir("Version:", version())
+
+funcion doble(x)
+    retornar x * 2
+fin
+
+funcion sumar(a, b)
+    retornar a + b
+fin
+
+funcion limpia(x)
+    retornar recortar(x)
+fin
+
+imprimir("Pipeline numerico:", 5 |> doble() |> sumar(3))
+imprimir("Pipeline texto:", "  pipeline  " |> limpia() |> invertir())
+
+sec = "atggccattgtaatgggccgctga"
+adn = secuencia_adn(sec)
+imprimir("ADN:", adn, "tipo:", tipo_de(adn), "longitud:", longitud_bases(adn))
+imprimir("ARN:", transcribir(adn))
+imprimir("Proteina:", traducir(adn))
+imprimir("Codones:", codones(adn))
+mutado = mutar(adn, posicion: 3, base: "C")
+imprimir("Mutado:", mutado)
+imprimir("Original intacto:", adn == secuencia_adn(sec))
+
+ok = 1
+intentar
+    mutar(adn, posicion: 99, base: "A")
+capturar
+    ok = 0
+fin
+imprimir("Error capturado:", ok == 0)

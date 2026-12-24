@@ -65,6 +65,7 @@ static const char *lg_n6_tipo_nombre(Valor v) {
     switch (v.tipo) {
     case T_NUM: return "numero";
     case T_STR: return "texto";
+    case T_ADN: return "adn";
     case T_LISTA: return "lista";
     case T_DICT: return "diccionario";
     case T_ARCH: return "archivo";
@@ -1171,7 +1172,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             r = val_str(lg_argv_global[idx]);
         else r = val_str("");
     } else if (!strcmp(fn, "version")) {
-        r = val_str("PJScript 8.0");
+        r = val_str("PJScript 9.0");
     }
 
     lg_ext_liberar(a, n);

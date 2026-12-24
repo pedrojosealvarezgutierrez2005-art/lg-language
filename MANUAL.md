@@ -806,3 +806,35 @@ La especificacion completa esta en `docs/ESPECIFICACION.md` y la auditoria en
   superior y la asignacion con punto admite `a.b = v`, `a.b[i] = v` y `a[i] = v`.
   Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/test_nivel8_extra.pj`,
   `tests/vm_programa.pj`, `tests/vm_objetos.pj`.
+
+## Nivel 9: pipelines (`|>`) y ADN nativo
+
+- **Pipelines:** `valor |> funcion(args)` llama a `funcion` pasando `valor` como
+  primer argumento, seguido de `args`. Se pueden encadenar:
+  `5 |> doble() |> sumar(3)` da `13`. La etapa puede ser una funcion propia o
+  una nativa (`"atggcc" |> secuencia_adn() |> transcribir()`). `|>` tiene menor
+  precedencia que `*` y `||`; si se combina con `&&` o `||`, usar parentesis:
+  `(5 |> doble()) == 10`.
+- **Pipelines en la VM:** la VM compila `|>` a una llamada `LLAMA` con un
+  argumento adicional. Solo sirven con funciones que la VM conoce (propias o
+  nativas de la VM); las nativas ADN no estan en la VM.
+- **Tipo ADN:** `secuencia_adn(texto)` crea un valor de tipo `adn` (las bases
+  se guardan en mayusculas y solo se admite A, C, G y T). `tipo_de(adn)`
+  devuelve `"adn"`; `a_cadena(adn)` devuelve la secuencia; `es_adn(v)` indica
+  si es ADN; `longitud_bases(adn)` cuenta bases; `adn1 == adn2` compara
+  secuencias.
+- **Transcripcion:** `transcribir(adn)` devuelve texto de ARN con
+  A→U, T→A, G→C, C→G.
+- **Codones y traduccion:** `codones(adn)` devuelve una lista de tripletes
+  completos (ignora bases sobrantes al final). `traducir(adn)` (alias
+  `proteina`) devuelve la cadena de aminoacidos con la tabla estandar y se
+  detiene en el primer codon de parada; tambien acepta texto de ARN con `U`
+  (o texto de ADN con `T`).
+- **Mutacion:** `mutar(adn, posicion, base)` o con nombres
+  `mutar(adn, posicion: 3, base: "C")` (el orden de los nombres es libre).
+  `posicion` es un entero 0-based dentro de la secuencia; `base` es A, C, G o T
+  (minusculas permitidas). Devuelve un ADN nuevo y no modifica el original.
+- **Errores capturables:** base invalida, secuencia invalida, posicion fuera de
+  rango o no entera, argumentos faltantes o desconocidos, y funciones ADN
+  aplicadas a valores que no son ADN.
+- **Ejemplos:** `demo_nivel9.pj` y `tests/test_nivel9.pj`.

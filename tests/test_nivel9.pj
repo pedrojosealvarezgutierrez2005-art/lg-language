@@ -1,0 +1,223 @@
+# Pruebas del Nivel 9: pipelines (|>) y tipo ADN nativo (transcripcion y mutacion).
+prueba_iniciar("Nivel 9 - pipelines y ADN nativo")
+
+verificar(version() == "PJScript 9.0", "version 9.0")
+
+funcion doble(x)
+    retornar x * 2
+fin
+
+funcion sumar(a, b)
+    retornar a + b
+fin
+
+funcion aplicar_pipeline(x)
+    retornar x |> doble() |> sumar(1)
+fin
+
+# --- Pipelines en el interprete base ---
+verificar_igual(5 |> doble(), 10, "pipeline simple")
+verificar_igual(5 |> doble() |> sumar(3), 13, "pipeline encadenado")
+verificar_igual(10 |> sumar(5) |> doble(), 30, "pipeline con argumentos")
+verificar_igual(2 * 3 |> doble(), 12, "pipeline de menor precedencia que *")
+verificar_igual(5 |> sumar(3 |> doble()), 11, "pipeline dentro de argumento")
+verificar_igual([3, 1, 2] |> ordenar(), [1, 2, 3], "pipeline con nativa ordenar")
+verificar_igual("atggcc" |> secuencia_adn() |> transcribir(), "UACCGG", "pipeline con nativas ADN")
+verificar_igual(aplicar_pipeline(4), 9, "pipeline dentro de funcion")
+
+ok = 1
+intentar
+    x = 5 |> no_existe()
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "error de pipeline capturable")
+
+ok = 1
+intentar
+    x = 5 |>
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "pipeline sin funcion capturable")
+
+ok = 1
+intentar
+    x = 5 |> doble(
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "pipeline sin parentesis de cierre capturable")
+
+# --- Pipelines en la VM ---
+prog_pipe = "funcion doble(x)\nretornar x * 2\nfin\nfuncion sumar(a, b)\nretornar a + b\nfin\nimprimir 5 |> doble()\nimprimir 5 |> doble() |> sumar(3)\nimprimir 10 |> sumar(2 * 3)\n"
+verificar_igual(vm_evaluar(prog_pipe), "10\n13\n16\n", "pipelines en la VM")
+prog_pipe_nido = "funcion doble(x)\nretornar x * 2\nfin\nfuncion sumar(a, b)\nretornar a + b\nfin\nimprimir 5 |> sumar(3 |> doble())\n"
+verificar_igual(vm_evaluar(prog_pipe_nido), "11\n", "pipeline anidado en la VM")
+
+ok = 1
+intentar
+    vm_evaluar("imprimir 5 |> no_existe()")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "error de pipeline en la VM capturable")
+
+# --- Tipo ADN: creacion y validacion ---
+sec = "atggccattgtaatgggccgctga"
+adn = secuencia_adn(sec)
+verificar_igual(tipo_de(adn), "adn", "tipo_de ADN")
+verificar(es_adn(adn) == 1, "es_adn verdadero")
+verificar(es_adn(sec) == 0, "es_adn falso para texto")
+verificar(es_adn(123) == 0, "es_adn falso para numero")
+verificar_igual(a_cadena(adn), "ATGGCCATTGTAATGGGCCGCTGA", "secuencia normalizada a mayusculas")
+verificar_igual(longitud_bases(adn), 24, "longitud de bases")
+verificar(adn == secuencia_adn(sec), "igualdad de ADN")
+verificar(adn != secuencia_adn("ATG"), "desigualdad de ADN")
+verificar_igual(tipo_de(secuencia_adn("")), "adn", "ADN vacio valido")
+verificar_igual(longitud_bases(secuencia_adn("")), 0, "longitud de ADN vacio")
+verificar_igual(transcribir(secuencia_adn("")), "", "transcribir vacio")
+verificar_igual(traducir(secuencia_adn("")), "", "traducir vacio")
+verificar_igual(codones(secuencia_adn("")), [], "codones vacio")
+
+# --- Transcripcion, codones y traduccion ---
+verificar_igual(transcribir(adn), "UACCGGUAACAUUACCCGGCGACU", "transcribir ADN a ARN")
+verificar_igual(codones(adn), ["ATG", "GCC", "ATT", "GTA", "ATG", "GGC", "CGC", "TGA"], "codones completos")
+verificar_igual(codones(secuencia_adn("ATGGCCATT")), ["ATG", "GCC", "ATT"], "codones exactos")
+verificar_igual(codones(secuencia_adn("ATGG")), ["ATG"], "codones ignora sobrantes")
+verificar_igual(traducir(adn), "MAIVMGR", "traducir ADN a proteina (parada TGA)")
+verificar_igual(proteina(adn), "MAIVMGR", "alias proteina")
+verificar_igual(traducir("ATGGCTTAA"), "MA", "traducir ADN en texto")
+verificar_igual(traducir("AUGGCUUAA"), "MA", "traducir ARN en texto con U")
+verificar_igual(traducir(secuencia_adn("TTTTTC")), "FF", "traduccion TTT/TTC")
+verificar_igual(traducir(secuencia_adn("ATGGCC")), "MA", "traduccion sin parada")
+verificar_igual(traducir(secuencia_adn("TAA")), "", "parada inmediata")
+
+# --- Mutacion ---
+mut_nom = mutar(adn, posicion: 3, base: "C")
+verificar_igual(a_cadena(mut_nom), "ATGCCCATTGTAATGGGCCGCTGA", "mutar con argumentos con nombre")
+verificar_igual(a_cadena(mutar(adn, 3, "C")), "ATGCCCATTGTAATGGGCCGCTGA", "mutar posicional")
+verificar_igual(a_cadena(mutar(adn, base: "C", posicion: 3)), "ATGCCCATTGTAATGGGCCGCTGA", "mutar nombre en otro orden")
+verificar_igual(a_cadena(mutar(adn, posicion: 3, base: "c")), "ATGCCCATTGTAATGGGCCGCTGA", "mutar base minuscula")
+verificar_igual(a_cadena(adn), "ATGGCCATTGTAATGGGCCGCTGA", "mutar no altera el original")
+verificar_igual(a_cadena(mutar(secuencia_adn("ATGGCC"), posicion: 0, base: "C")), "CTGGCC", "mutar primera base")
+verificar_igual(traducir(mutar(secuencia_adn("ATGGCC"), posicion: 0, base: "C")), "LA", "la mutacion cambia la proteina")
+verificar_igual(a_cadena(mutar(secuencia_adn("ATG"), 2, "A")), "ATA", "mutar ultima base")
+
+# --- Errores ADN capturables ---
+ok = 1
+intentar
+    secuencia_adn("ATGCX")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "secuencia con base invalida capturable")
+
+ok = 1
+intentar
+    secuencia_adn(123)
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "secuencia_adn con numero capturable")
+
+ok = 1
+intentar
+    mutar(adn, posicion: 3, base: "N")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "mutar con base invalida capturable")
+
+ok = 1
+intentar
+    mutar(adn, posicion: 24, base: "A")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "mutar posicion fuera de rango capturable")
+
+ok = 1
+intentar
+    mutar(adn, posicion: -1, base: "A")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "mutar posicion negativa capturable")
+
+ok = 1
+intentar
+    mutar(adn, posicion: 1.5, base: "A")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "mutar posicion no entera capturable")
+
+ok = 1
+intentar
+    mutar(adn, posicion: 1)
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "mutar sin base capturable")
+
+ok = 1
+intentar
+    mutar(adn, posicion: 1, base: "A", extra: 2)
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "mutar con nombre desconocido capturable")
+
+ok = 1
+intentar
+    mutar("ATGC", 0, "A")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "mutar sobre texto capturable")
+
+ok = 1
+intentar
+    transcribir("ATGC")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "transcribir sobre texto capturable")
+
+ok = 1
+intentar
+    codones("ATGC")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "codones sobre texto capturable")
+
+ok = 1
+intentar
+    longitud_bases("ATGC")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "longitud_bases sobre texto capturable")
+
+ok = 1
+intentar
+    traducir("AUX")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "traducir ARN invalido capturable")
+
+ok = 1
+intentar
+    traducir("ATX")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "traducir ADN en texto invalido capturable")
+
+fallos = prueba_resumen()
+si fallos == 0
+    imprimir("NIVEL9 OK")
+fin

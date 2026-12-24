@@ -79,4 +79,15 @@ grep -q "error capturado:" /tmp/lg_vm_objetos.out
 grep -q "120 holgada" /tmp/lg_demo_nivel8.out
 grep -q "capturado 1" /tmp/lg_demo_nivel8.out
 
-echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7 y Nivel 8 ampliado en verde"
+# Nivel 9: pipelines (|>) y ADN nativo
+./lg tests/test_nivel9.pj > /tmp/lg_test_nivel9.out
+grep -q "NIVEL9 OK" /tmp/lg_test_nivel9.out
+grep -q "FALLOS: 0" /tmp/lg_test_nivel9.out
+./lg demo_nivel9.pj > /tmp/lg_demo_nivel9.out
+grep -q "Pipeline numerico: 13" /tmp/lg_demo_nivel9.out
+grep -q "ARN: UACCGGUAACAUUACCCGGCGACU" /tmp/lg_demo_nivel9.out
+grep -q "Proteina: MAIVMGR" /tmp/lg_demo_nivel9.out
+grep -q "Original intacto: 1" /tmp/lg_demo_nivel9.out
+grep -q "Error capturado: 1" /tmp/lg_demo_nivel9.out
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado y Nivel 9 en verde"

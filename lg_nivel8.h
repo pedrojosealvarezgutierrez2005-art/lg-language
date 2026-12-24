@@ -1326,7 +1326,7 @@ static void lg8_p_and(Lg8Comp *c, const char **q) {
     }
 }
 
-static void lg8_p_or(Lg8Comp *c, const char **q) {
+static void lg8_p_logica(Lg8Comp *c, const char **q) {
     lg8_p_and(c, q);
     while (!c->fallo) {
         int jt;
@@ -1338,6 +1338,37 @@ static void lg8_p_or(Lg8Comp *c, const char **q) {
         lg8_p_and(c, q);
         lg8_parche(c, jt, c->m->ncodigo);
         lg8_emit(c, LG8_OP_BOOL);
+    }
+}
+
+/* Pipeline en la VM: "a |> f(b)" compila como "f(a, b)". */
+static void lg8_p_or(Lg8Comp *c, const char **q) {
+    lg8_p_logica(c, q);
+    while (!c->fallo) {
+        char nombre[32];
+        int nargs = 0, argc, ci;
+        lg8_ws(q);
+        if (!((*q)[0] == '|' && (*q)[1] == '>')) break;
+        *q += 2;
+        lg8_ws(q);
+        if (!lg8_leer_nombre(q, nombre)) {
+            lg8_c_error(c, "pipeline: se esperaba una funcion despues de |>");
+            return;
+        }
+        lg8_ws(q);
+        if (**q == '(') {
+            if (!lg8_p_argumentos(c, q, &nargs)) return;
+        }
+        if (nargs >= 255) {
+            lg8_c_error(c, "demasiados argumentos en pipeline (max 254)");
+            return;
+        }
+        argc = nargs + 1;
+        ci = lg8_const_texto(c, nombre);
+        if (c->fallo) return;
+        lg8_emit(c, LG8_OP_LLAMA);
+        lg8_emit_u16(c, (unsigned int)ci);
+        lg8_emit(c, argc);
     }
 }
 

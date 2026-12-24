@@ -149,6 +149,29 @@ Ejemplos: `demo_nivel7.pj`, `tests/test_nivel7.pj`.
 Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/test_nivel8_extra.pj`,
 `tests/vm_programa.pj`, `tests/vm_objetos.pj`.
 
+## 🧬 Nivel 9 (`lg_nivel9.h`): pipelines y ADN nativo
+
+- ✅ **Pipelines con `|>`**: `5 |> doble() |> sumar(3)` equivale a
+  `sumar(doble(5), 3)`. La etapa puede ser cualquier funcion (propia o nativa)
+  con o sin argumentos extra; el valor de la izquierda pasa como primer
+  argumento. Funciona en el interprete base y en la VM (con funciones
+  disponibles en la VM). `|>` tiene menor precedencia que `*` y `||`: para
+  mezclarlo con `&&`/`||` se usan parentesis.
+- ✅ **Tipo nativo ADN (`tipo_de` = `"adn"`)**, inmutable:
+  - `secuencia_adn(texto)` valida y normaliza a mayusculas (solo A, C, G, T).
+  - `es_adn(valor)` y `longitud_bases(adn)`.
+  - `transcribir(adn)` devuelve el ARN (A→U, T→A, G→C, C→G).
+  - `codones(adn)` devuelve la lista de tripletes completos.
+  - `traducir(adn_o_arn)` (alias `proteina`) devuelve la proteina con la tabla
+    de codones estandar y se detiene en el primer codon de parada.
+  - `mutar(adn, posicion, base)` o `mutar(adn, posicion: 3, base: "C")`
+    devuelve un ADN nuevo sin alterar el original (posicion 0-based).
+  - Los errores de base, posicion o tipo son capturables con
+    `intentar`/`capturar`.
+- ✅ **Version**: `PJScript 9.0`.
+
+Ejemplos: `demo_nivel9.pj`, `tests/test_nivel9.pj`.
+
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  
 📩 **Telegram**: [@Peterjosep](https://t.me/Peterjosep)

@@ -1,5 +1,5 @@
 # Demo del Nivel 8: compilador a bytecode, VM propia y recolector GC.
-imprimir("== PJScript 8.0: VM propia y GC ==")
+imprimir("== PJScript 9.0: VM propia y GC ==")
 imprimir("Version:", version())
 
 # 1) Ejecutar codigo directo en la VM (se compila a bytecode en memoria).

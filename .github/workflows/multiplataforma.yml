@@ -12,6 +12,7 @@ on:
       - 'lg_nivel6.h'
       - 'lg_nivel7.h'
       - 'lg_nivel8.h'
+      - 'lg_nivel9.h'
       - 'vm.h'
       - 'tests/**'
       - 'Makefile'

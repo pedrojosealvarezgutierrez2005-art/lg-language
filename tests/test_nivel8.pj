@@ -1,7 +1,7 @@
 # Pruebas del Nivel 8: compilador a bytecode, VM propia y recolector GC.
 prueba_iniciar("Nivel 8 - bytecode, VM propia y recolector mark-sweep")
 
-verificar(version() == "PJScript 8.0", "version 8.0")
+verificar(version() == "PJScript 9.0", "version 8.0")
 
 # --- Expresiones, precedencia y texto ---
 verificar_igual(vm_evaluar("imprimir 1 + 2 * 3"), "7\n", "precedencia")
