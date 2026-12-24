@@ -1,0 +1,25 @@
+# Analizador estatico propio de PJScript.
+# Uso: ./lg herramientas/analizador.pj archivo.pj
+args = argumentos()
+si contar(args) < 3
+    imprimir "uso: ./lg herramientas/analizador.pj archivo.pj"
+sino
+    r = analizar_archivo(args[2])
+    errores = r["errores"]
+    avisos = r["avisos"]
+    imprimir "archivo:", args[2]
+    imprimir "lineas:", r["lineas"], "funciones:", r["funciones"]
+    imprimir "errores:", contar(errores)
+    para e en errores
+        imprimir "  error:", e
+    fin
+    imprimir "avisos:", contar(avisos)
+    para a en avisos
+        imprimir "  aviso:", a
+    fin
+    si r["ok"] == 1
+        imprimir "RESULTADO: OK"
+    sino
+        imprimir "RESULTADO: CON ERRORES"
+    fin
+fin

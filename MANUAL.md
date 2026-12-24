@@ -751,3 +751,24 @@ Ejemplos: `demo_mejoras.pj` y `test_mejoras.pj`.
 
 La especificacion completa esta en `docs/ESPECIFICACION.md` y la auditoria en
 `docs/AUDITORIA.md`. Ejemplos: `tests/test_nivel6.pj` y `tests/test_ffi.pj`.
+
+## Nivel 7: motores propios nuevos
+
+- **Expresiones regulares propias** (NFA Thompson, sin retroceso):
+  `regex_coincide(texto, patron)` devuelve 1 si todo el texto coincide.
+  `regex_buscar(texto, patron)` devuelve `[inicio, fin]` o `[]`.
+  `regex_todos(texto, patron)` devuelve la lista de coincidencias.
+  `regex_reemplazar(texto, patron, reemplazo)` reemplaza todas.
+  Patron: `.`, `*`, `+`, `?`, `|`, `(...)`, `[abc]`, `[^abc]`, `[a-z]`,
+  `\d`, `\w`, `\s` (y `\D`, `\W`, `\S`), `\n`, `\t`, `\r`, escapes y anclas `^`, `$`.
+- **Compresion LZ propia** (formato `LZL1`): `comprimir_texto(texto)` devuelve hex,
+  `descomprimir_texto(hex)` devuelve el texto, `comprimir_archivo(origen, destino)`
+  y `descomprimir_archivo(origen, destino)` trabajan con bytes.
+- **Base clave-valor propia en archivo** (formato `LGKV1`, guardado atomico):
+  `kv_abrir(ruta)` devuelve el id; `kv_cerrar(id)`; `kv_poner(id, clave, valor)`;
+  `kv_obtener(id, clave)`; `kv_existe(id, clave)`; `kv_borrar(id, clave)`;
+  `kv_listar(id)`; `kv_contar(id)`; `kv_limpiar(id)`; `kv_volcar(id)` devuelve diccionario.
+- **Analizador estatico propio**: `analizar_texto(texto)` y `analizar_archivo(ruta)`
+  devuelven un diccionario con `ok`, `lineas`, `funciones`, `errores`, `avisos`.
+  La herramienta `herramientas/analizador.pj` imprime el informe.
+  Ejemplos: `demo_nivel7.pj` y `tests/test_nivel7.pj`.

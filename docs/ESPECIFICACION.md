@@ -129,6 +129,27 @@ Funciones del Nivel 6 por grupo:
   otra copia de este interprete con `fork`/`exec` (POSIX).
 - Diagnostico: `traza`, `argumentos`, `argumento`, `version`.
 
+## 7.5 Nivel 7: motores propios nuevos
+
+- Expresiones regulares (NFA Thompson, sin retroceso): `regex_coincide`,
+  `regex_buscar`, `regex_todos`, `regex_reemplazar`. Sintaxis: literal, `.`,
+  `* + ?`, `|`, grupos `(...)`, clases `[abc] [^abc] [a-z]`, `\d \D \w \W \s \S`,
+  `\n \t \r`, escapes y anclas `^ $`. `.` no cruza saltos de linea.
+  `regex_buscar` devuelve la coincidencia mas larga desde la posicion mas a la izquierda.
+- Compresion LZ propia, formato `LZL1`: control 0 = fin; 1..127 = literales;
+  128..255 = coincidencia (longitud = control - 128 + 3, offset de 2 bytes
+  big-endian). `comprimir_texto` y `descomprimir_texto` usan hex;
+  `comprimir_archivo` y `descomprimir_archivo` usan bytes.
+- Base clave-valor propia, formato `LGKV1`: cabecera `LGKV1` y registros
+  `[u32 largo_clave][u32 largo_valor][clave][valor]` little-endian. Se guarda
+  con archivo temporal y `rename`. Funciones: `kv_abrir`, `kv_cerrar`, `kv_poner`,
+  `kv_obtener`, `kv_existe`, `kv_borrar`, `kv_listar`, `kv_contar`, `kv_limpiar`,
+  `kv_volcar`. Hasta 16 bases abiertas a la vez.
+- Analizador estatico propio: `analizar_texto`, `analizar_archivo`. Devuelve
+  diccionario con `ok`, `lineas`, `funciones`, `errores`, `avisos`.
+  Revisa bloques (`si`, `mientras`, `para`, `funcion`, `clase`, `intentar`, `fin`),
+  parentesis y corchetes, funciones duplicadas, condiciones vacias y estilo.
+
 ## 8. Limites actuales
 
 - `MAXL = 4000` lineas; `MAX_SCOPES = 5000`; `MAX_VARS_PER_SCOPE = 200`.

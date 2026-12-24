@@ -1,0 +1,40 @@
+# Ejemplo del Nivel 7: regex, compresion LZ, base clave-valor y analizador.
+imprimir "== Nivel 7: motores propios =="
+
+# 1) Expresiones regulares propias
+texto = "Pedido 10: 25 unidades; Pedido 11: 40 unidades"
+ids = regex_todos(texto, "Pedido ([0-9]+)")
+imprimir "Pedidos encontrados:", ids
+limpio = regex_reemplazar(texto, "[0-9]+", "#")
+imprimir "Sin numeros:", limpio
+pos = regex_buscar(texto, "[0-9]+")
+imprimir "Primer numero en posicion:", pos
+
+# 2) Compresion LZ propia (salida en hexadecimal)
+repetido = "PJScript es un lenguaje propio y nativo. PJScript es un lenguaje propio y nativo. Fin."
+comp = comprimir_texto(repetido)
+vuelta = descomprimir_texto(comp)
+imprimir "Original bytes:", contar(repetido), "Comprimido hex:", contar(comp), "Igual:", vuelta == repetido
+
+# 3) Base clave-valor propia en archivo
+borrar_archivo("demo_nivel7.kv")
+db = kv_abrir("demo_nivel7.kv")
+kv_poner(db, "saludo", "hola mundo")
+kv_poner(db, "lenguaje", "PJScript")
+imprimir "saludo =", kv_obtener(db, "saludo")
+imprimir "claves =", kv_listar(db)
+kv_borrar(db, "saludo")
+imprimir "tras borrar, contar =", kv_contar(db)
+kv_cerrar(db)
+borrar_archivo("demo_nivel7.kv")
+
+# 4) Analizador estatico propio
+codigo = "funcion doble(x)\n    retornar x * 2\nfin\nimprimir doble(21)\n"
+r = analizar_texto(codigo)
+imprimir "analisis ok:", r["ok"], "lineas:", r["lineas"], "funciones:", r["funciones"]
+malo = "si x > 1\n    imprimir x\n"
+rm = analizar_texto(malo)
+imprimir "analisis malo ok:", rm["ok"], "errores:", contar(rm["errores"])
+para e en rm["errores"]
+    imprimir "  error:", e
+fin

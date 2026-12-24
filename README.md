@@ -105,6 +105,23 @@ Ejemplos: `demo_mejoras.pj`, `test_mejoras.pj`.
 
 Ejemplos: `tests/test_nivel6.pj`, `tests/test_ffi.pj`, `herramientas/gestor.pj`.
 
+## ⚙️ Nivel 7 (`lg_nivel7.h`): motores propios nuevos
+
+- ✅ **Expresiones regulares propias** (NFA Thompson, sin retroceso): `regex_coincide`,
+  `regex_buscar`, `regex_todos`, `regex_reemplazar`. Soporta `.`, `*`, `+`, `?`, `|`,
+  grupos `(...)`, clases `[abc]` / `[^abc]` / `[a-z]`, `\d \w \s` y anclas `^ $`.
+- ✅ **Compresion LZ propia** (formato `LZL1`): `comprimir_texto`, `descomprimir_texto`,
+  `comprimir_archivo`, `descomprimir_archivo`.
+- ✅ **Base clave-valor propia en archivo** (formato `LGKV1`, guardado atomico):
+  `kv_abrir`, `kv_poner`, `kv_obtener`, `kv_existe`, `kv_borrar`, `kv_listar`,
+  `kv_contar`, `kv_limpiar`, `kv_volcar`, `kv_cerrar`.
+- ✅ **Analizador estatico propio**: `analizar_texto(texto)` y `analizar_archivo(ruta)`.
+  Revisa bloques sin `fin`, `fin` sobrante, parentesis y corchetes sin cerrar,
+  funciones duplicadas, `si`/`mientras`/`para` sin condicion y estilo (tabuladores,
+  espacios al final, lineas largas). Herramienta: `herramientas/analizador.pj`.
+
+Ejemplos: `demo_nivel7.pj`, `tests/test_nivel7.pj`.
+
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  
 📩 **Telegram**: [@Peterjosep](https://t.me/Peterjosep)

@@ -44,4 +44,10 @@ HOME="$TMPHOME" ./lg herramientas/gestor.pj instalar paquetes/ejemplo_saludo.lgp
 HOME="$TMPHOME" ./lg herramientas/gestor.pj listar | grep -q "ejemplo_saludo 1.0.0"
 rm -rf "$TMPHOME" tmp_nivel6.txt tmp_formato.pj tmp_formato.pj.bak
 
-echo "OK: suite base del Nivel 5 y Nivel 6 en verde"
+# Nivel 7: motores propios (regex, compresion LZ, clave-valor, analizador)
+./lg tests/test_nivel7.pj > /tmp/lg_test_nivel7.out
+grep -q "NIVEL7 OK" /tmp/lg_test_nivel7.out
+grep -q "FALLOS: 0" /tmp/lg_test_nivel7.out
+rm -f tmp7_datos.kv tmp7_datos.kv.tmp tmp7_lz.txt tmp7_lz.bin tmp7_lz.out
+
+echo "OK: suite base del Nivel 5, Nivel 6 y Nivel 7 en verde"
