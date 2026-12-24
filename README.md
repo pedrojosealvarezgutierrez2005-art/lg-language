@@ -125,23 +125,29 @@ Ejemplos: `demo_nivel7.pj`, `tests/test_nivel7.pj`.
 ## 🧠 Nivel 8 (`lg_nivel8.h`): compilador a bytecode, VM propia y recolector
 
 - ✅ **Compilador propio de `.pj` a bytecode**: expresiones, texto, listas,
-  indices, asignaciones, `si`/`sino`, `mientras`, `para`, `imprimir`, `retornar`
-  y `funcion` con parametros y locales. Bytecode en memoria y formato portable
-  `LGBYT1` (hex con `vm_bytecode_hex` / `vm_cargar_bytecode`).
-- ✅ **VM propia**: pila, marcos de llamada, recursion, funciones nativas
-  (`abs`, `raiz`, `piso`, `techo`, `redondeo`, `seno`, `coseno`, `potencia`,
-  `min`, `max`, `longitud`, `tipo_de`, `cadena`, `numero`, `agregar`, `rango`)
-  y limite de pasos. Desde la terminal: `./lg --vm archivo.pj` ejecuta compilado
-  y `./lg --bc archivo.pj` desensambla el bytecode.
+  diccionarios (`{"clave": valor}`, indices y acceso con punto), asignaciones,
+  `si`/`sino`/`sino si`, `mientras`, `para ... en` (listas y claves de
+  diccionario), `intentar`/`capturar`, `imprimir`, `retornar`, `funcion` con
+  parametros y locales, y `clase` con metodos (`nuevo`, `esto`, `crear`).
+  Bytecode en memoria y formato portable `LGBYT1` (hex con `vm_bytecode_hex` /
+  `vm_cargar_bytecode`).
+- ✅ **VM propia**: pila, marcos de llamada, recursion, objetos y diccionarios,
+  excepciones con `intentar`/`capturar`, funciones nativas (`abs`, `raiz`,
+  `piso`, `techo`, `redondeo`, `seno`, `coseno`, `potencia`, `min`, `max`,
+  `longitud`, `tipo_de`, `cadena`, `numero`, `agregar`, `rango`, `tiene_clave`,
+  `claves`) y limite de pasos. Desde la terminal: `./lg --vm archivo.pj` ejecuta
+  compilado y `./lg --bc archivo.pj` desensambla el bytecode.
 - ✅ **Funciones `vm_*`**: `vm_evaluar`, `vm_compilar`, `vm_compilar_archivo`,
   `vm_ejecutar`, `vm_desensamblar`, `vm_liberar`, `vm_bytecode_hex`,
   `vm_cargar_bytecode`, `vm_info`, `vm_gc_recolectar`, `vm_gc_estado`.
 - ✅ **Recolector de memoria mark-sweep propio**: raices en pila, globales,
-  modulos y constantes; se activa por umbral de bytes y se puede forzar con
-  `vm_gc_recolectar()`. `vm_gc_estado()` devuelve objetos, bytes, umbral,
-  recolecciones y liberados.
+  modulos y constantes; administra textos, listas, funciones, modulos,
+  diccionarios, clases e instancias. Se activa por umbral de bytes y se puede
+  forzar con `vm_gc_recolectar()`. `vm_gc_estado()` devuelve objetos, bytes,
+  umbral, recolecciones y liberados.
 
-Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/vm_programa.pj`.
+Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/test_nivel8_extra.pj`,
+`tests/vm_programa.pj`, `tests/vm_objetos.pj`.
 
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  

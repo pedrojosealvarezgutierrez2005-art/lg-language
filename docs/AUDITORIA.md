@@ -217,8 +217,9 @@ estandar del sistema y `libm`.
 
 ## Riesgos conocidos del Nivel 8
 
-- La VM compila un subconjunto de PJScript: aun no soporta clases, `intentar`,
-  `importar`, `leer`, diccionarios, `sino si` ni acceso a objetos.
+- En la primera version del Nivel 8 la VM no soportaba clases, `intentar`,
+  `importar`, `leer`, diccionarios, `sino si` ni acceso a objetos. La seccion
+  "Ampliacion del Nivel 8" al final describe el estado vigente.
 - El recolector es de detencion del mundo, de un solo hilo y solo para los
   objetos de la VM. El interprete por lineas sigue usando `val_free` manual.
 - El bytecode `LGBYT1` no tiene firma ni suma de control; se valida la
@@ -234,5 +235,119 @@ estandar del sistema y `libm`.
 1. Ejecutar la CI en Linux, macOS y Windows antes de publicar una version.
 2. No ejecutar bytecode `LGBYT1` ni `.pj` de origen desconocido.
 3. Usar `vm_liberar` en programas largos que compilan muchos modulos.
-4. Las siguientes ampliaciones naturales son clases/diccionarios en la VM,
-   `intentar` compilado y la VM propia del interprete por lineas.
+4. Las ampliaciones de clases, diccionarios, `intentar` y `sino si` ya estan
+   hechas (ver la seccion siguiente). Queda pendiente la VM propia del
+   interprete por lineas y compilar `importar`/`leer`.
+
+# Ampliacion del Nivel 8 (clases, diccionarios, intentar/capturar y sino si)
+
+Fecha: 2026-12-24.
+
+## Alcance
+
+Revision de `lg_nivel8.h` (ampliado), pruebas nuevas, demo, CI y documentacion.
+Todo el codigo nuevo es propio, en C; no se incrustaron motores, bibliotecas ni
+lenguajes de otros. Se usaron solo las bibliotecas C estandar del sistema y
+`libm`.
+
+## Motores ampliados revisados
+
+1. **Clases con metodos**: primera pasada que registra clases (hasta 32) y sus
+   metodos (hasta 32 por clase) como funciones con nombre calificado
+   `Clase.metodo` (maximo 31 caracteres). En un metodo, `esto` es el local 0 y
+   los parametros siguen despues. Opcodes nuevos: `NUEVO` (crea la instancia y
+   llama a `crear` si existe), `METODO` (busca el metodo en la clase y abre
+   marco), `PROPIEDAD_GET` y `PROPIEDAD_SET` (campos de instancia o claves de
+   diccionario). El marco del constructor lleva una marca para que `RETURN`
+   devuelva la instancia y no el valor de `crear`.
+2. **Diccionarios**: literales `{"clave": valor}`, lectura y escritura con
+   indice o con punto, claves convertidas a texto, `para ... en` recorre claves
+   con el opcode `ITERAR`, igualdad por claves y valores, `longitud`, `tipo_de`,
+   `tiene_clave` y `claves`. Los diccionarios y las instancias son objetos del
+   recolector (se marcan sus claves, valores, clase y campos).
+3. **`intentar`/`capturar`**: opcodes `TRY` (guarda pila, marcos, ip y destino
+   de captura en una pila de manejadores de hasta 16 niveles) y `FIN_TRY`.
+   `lg8_vm_error` usa `setjmp`/`longjmp` para saltar al manejador mas cercano,
+   restaurar pila y marcos y dejar el texto del error en la pila; el codigo
+   compilado lo guarda en la variable `error` y ejecuta el bloque `capturar`.
+   `RETURN` restaura la profundidad de manejadores del marco llamador.
+4. **`sino si`**: el compilador de `si` recorre todas las ramas de una cadena
+   (`si`, `sino si`, ..., `sino`) con un solo `fin`, emite un salto condicional
+   por rama y salta al final al terminar cada cuerpo.
+5. **Bytecode `LGBYT1`**: se agrego al final una tabla opcional de clases
+   (nombre, metodos e indice de funcion). El cargador la lee solo si quedan
+   bytes; los bytecode anteriores sin esa tabla siguen cargando. Se validan
+   tamanos, nombres e indices.
+
+## Hallazgos y correcciones en esta fase
+
+1. Los `intentar` anidados fallaban: el destino de captura se guardaba en una
+   variable local compartida por las llamadas a `setjmp` del bucle de la VM y
+   el `longjmp` externo restauraba el valor equivocado. Se guardo el destino
+   dentro de la entrada del manejador (`try_info`) y se restaura por indice.
+2. La asignacion `esto.campo[indice] = valor` no se compilaba y dejaba el `=`
+   como texto sobrante. Se agrego al compilador de sentencias, al igual que
+   `esto.campo = valor`.
+3. El opcode `LONGITUD` solo aceptaba listas y texto, por lo que `para` sobre
+   un diccionario fallaba. Se amplio a diccionarios e instancias, igual que la
+   nativa `longitud`.
+4. El nombre calificado de metodo se copiaba a un campo de 32 bytes y el
+   compilador avisaba de truncamiento. Se valida la longitud (max 31) y se
+   informa un error de compilacion claro.
+5. Las pruebas de desensamblado asumian que `regex_buscar` devuelve un elemento
+   por coincidencia; en realidad devuelve el par `[inicio, fin]`. Se ajustaron
+   las comprobaciones a la semantica real de la nativa.
+
+## Pruebas ejecutadas
+
+- `bash tests/run_tests.sh`: suite completa en verde (Niveles 5, 6, 7, 8 y 8
+   ampliado, y 46 pruebas de cripto). Codigo de salida 0.
+- `tests/test_nivel8.pj`: 56 comprobaciones, 0 fallos, imprime `NIVEL8 OK`
+   (sin regresiones).
+- `tests/test_nivel8_extra.pj`: 59 comprobaciones, 0 fallos, imprime
+   `NIVEL8 AMPLIADO OK`. Cubre cadenas `sino si`, `si` anidado, `intentar` y
+   `capturar` (division por cero, error en funcion, bloque normal, anidados,
+   error en `capturar` que sube al externo, `retornar` dentro de `intentar`,
+   errores de compilacion), diccionarios (literal, indices, punto, anidados,
+   `para`, igualdad, `tiene_clave`, `claves`, claves numericas y errores),
+   clases (constructor `crear`, metodos con y sin argumentos, recursion,
+   instancias independientes, campos, metodos en sentencia, objetos en listas,
+   clase sin `crear`, errores de clase/metodo/propiedad/aridad), bytecode con
+   clases (compilar, `vm_info`, desensamblar, guardar/cargar hex y ejecutar) y
+   recolector con diccionarios e instancias.
+- `tests/vm_objetos.pj`: ejecutado con `./lg --vm` (imprime `saldo = 120`,
+   `movimientos = {ingresos: 1, gastos: 1}`, `error capturado: ...` y las ramas
+   `sino si`); `./lg --bc` muestra `NUEVO`, `METODO`, `PROPIEDAD_SET`, `DICT` y
+   `FIN_TRY`.
+- `demo_nivel8.pj`: ejecuta sin errores; la seccion nueva imprime
+   `120 holgada {ingresos: 1, gastos: 0}` y `capturado 1`; el bucle GC mantiene
+   10 recolecciones, 12 025 objetos liberados y 0 objetos al final.
+- Compilacion `make -B hosted` con gcc `-O2 -Wall -Wextra`: codigo de salida 0
+  y sin avisos en `lg_nivel8.h`.
+- ASAN + UBSAN (`-fsanitize=address,undefined`, `detect_leaks=0` por fugas
+  historicas del interprete): 0 errores en `tests/test_nivel8.pj`,
+   `tests/test_nivel8_extra.pj`, `demo_nivel8.pj`, `tests/vm_programa.pj`,
+   `./lg --vm tests/vm_objetos.pj` y `./lg --bc tests/vm_objetos.pj`.
+
+## Riesgos conocidos tras la ampliacion
+
+- La VM sigue sin compilar `importar` ni `leer`, ni clases o funciones
+  anidadas; la asignacion con punto no encadena (`a.b.c = v` no esta soportado)
+  y las claves de diccionario se comparan como texto.
+- `intentar`/`capturar` usa `setjmp`/`longjmp` y no tiene `finally`; los errores
+  capturados dejan el mensaje completo con numero de linea en `error`.
+- El bytecode `LGBYT1` (con la tabla opcional de clases) no tiene firma ni suma
+  de control; se valida la estructura, pero no se autentica el origen. No
+  ejecutar bytecode de fuentes no confiables.
+- El recolector es de detencion del mundo, de un solo hilo y solo para los
+  objetos de la VM. El interprete por lineas sigue usando `val_free` manual.
+- Sin JIT, sin WebAssembly y sin LSP; no se probo en Windows, macOS ni Android
+  reales en este entorno (solo CI configurada).
+
+## Recomendaciones
+
+1. Ejecutar la CI en Linux, macOS y Windows antes de publicar una version.
+2. No ejecutar bytecode `LGBYT1` ni `.pj` de origen desconocido.
+3. Usar `vm_liberar` en programas largos que compilan muchos modulos.
+4. Proximas ampliaciones naturales: compilar `importar`/`leer`, VM propia del
+   interprete por lineas, JIT o WebAssembly y LSP.

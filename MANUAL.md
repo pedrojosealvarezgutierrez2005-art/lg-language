@@ -783,18 +783,26 @@ La especificacion completa esta en `docs/ESPECIFICACION.md` y la auditoria en
   - `vm_ejecutar(id)` ejecuta el modulo y devuelve su salida.
   - `vm_desensamblar(id)` devuelve el listado de bytecode legible.
   - `vm_info(id)` devuelve un diccionario con `codigo`, `constantes`,
-    `funciones`, `globales` e `inicio`.
+    `funciones`, `globales`, `inicio` y `clases`.
   - `vm_liberar(id)` quita el modulo de la tabla (hasta 16 abiertos a la vez).
-- **Bytecode portable:** formato `LGBYT1`. `vm_bytecode_hex(id)` devuelve el
-  modulo en hex; `vm_cargar_bytecode(hex)` lo carga y devuelve un id nuevo.
+- **Bytecode portable:** formato `LGBYT1` (con una seccion opcional al final
+  para las clases). `vm_bytecode_hex(id)` devuelve el modulo en hex;
+  `vm_cargar_bytecode(hex)` lo carga y devuelve un id nuevo.
 - **Recolector mark-sweep propio:** `vm_gc_recolectar()` fuerza una recoleccion
   y devuelve cuantos objetos libero; `vm_gc_estado()` devuelve un diccionario
   con `objetos`, `bytes`, `umbral`, `recolecciones` y `liberados`.
-- **Subconjunto que compila la VM:** numeros, texto, listas, indices, variables
-  globales, variables locales y parametros en funciones, `retornar`, `imprimir`,
-  `si`/`sino`, `mientras`, `para ... en`, funciones recursivas, operadores
-  aritmeticos, comparaciones, `&&`, `||`, `!`/`no`, y las nativas de la VM:
-  `abs`, `raiz`, `piso`, `techo`, `redondeo`, `seno`, `coseno`, `potencia`,
-  `min`, `max`, `longitud`, `tipo_de`, `cadena`, `numero`, `agregar`, `rango`.
-  No compila todavia clases, `intentar`, `importar`, `leer` ni `sino si`.
-  Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/vm_programa.pj`.
+- **Subconjunto que compila la VM:** numeros, texto, listas, diccionarios
+  (`{"clave": valor}`, indices `d["k"]`, punto `d.k`, `para ... en` recorre
+  claves), variables globales, variables locales y parametros en funciones,
+  `retornar`, `imprimir`, `si`/`sino`/`sino si`, `mientras`, `para ... en`,
+  `intentar`/`capturar` (deja el texto del error en la variable `error`),
+  clases con metodos (`clase`, `funcion` dentro de la clase, `nuevo Clase(args)`,
+  `esto.campo`, `objeto.metodo(args)`; el constructor es el metodo `crear`),
+  funciones recursivas, operadores aritmeticos, comparaciones, `&&`, `||`,
+  `!`/`no`, y las nativas de la VM: `abs`, `raiz`, `piso`, `techo`, `redondeo`,
+  `seno`, `coseno`, `potencia`, `min`, `max`, `longitud`, `tipo_de`, `cadena`,
+  `numero`, `agregar`, `rango`, `tiene_clave`, `claves`.
+  No compila todavia `importar` ni `leer`; las clases solo van en el nivel
+  superior y la asignacion con punto admite `a.b = v`, `a.b[i] = v` y `a[i] = v`.
+  Ejemplos: `demo_nivel8.pj`, `tests/test_nivel8.pj`, `tests/test_nivel8_extra.pj`,
+  `tests/vm_programa.pj`, `tests/vm_objetos.pj`.

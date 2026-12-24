@@ -47,8 +47,11 @@ jobs:
           HOME="$TMPHOME" ./lg tests/test_nivel6.pj | grep -q "NIVEL6 OK"
           ./lg tests/test_nivel7.pj | grep -q "NIVEL7 OK"
           ./lg tests/test_nivel8.pj | grep -q "NIVEL8 OK"
+          ./lg tests/test_nivel8_extra.pj | grep -q "NIVEL8 AMPLIADO OK"
           ./lg --vm tests/vm_programa.pj | grep -q "fib(10) = 55"
           ./lg --bc tests/vm_programa.pj | grep -q "LLAMA"
+          ./lg --vm tests/vm_objetos.pj | grep -q "saldo = 120"
+          ./lg --bc tests/vm_objetos.pj | grep -q "METODO"
           ./lg tests/test_ffi.pj | grep -q "FFI OK"
           ./lg tests/error_pila.pj 2> /tmp/err.txt || true
           grep -q "en interna" /tmp/err.txt
@@ -67,7 +70,9 @@ jobs:
           HOME="$TMPHOME" ./lg tests/test_nivel6.pj | grep -q "NIVEL6 OK"
           ./lg tests/test_nivel7.pj | grep -q "NIVEL7 OK"
           ./lg tests/test_nivel8.pj | grep -q "NIVEL8 OK"
+          ./lg tests/test_nivel8_extra.pj | grep -q "NIVEL8 AMPLIADO OK"
           ./lg --vm tests/vm_programa.pj | grep -q "fib(10) = 55"
+          ./lg --vm tests/vm_objetos.pj | grep -q "saldo = 120"
           rm -rf "$TMPHOME"
 
       - name: Compilar en Windows (MSYS2 / MinGW)
@@ -94,7 +99,9 @@ jobs:
           HOME="$TMPHOME" ./lg.exe tests/test_nivel6.pj | grep -q "NIVEL6 OK"
           ./lg.exe tests/test_nivel7.pj | grep -q "NIVEL7 OK"
           ./lg.exe tests/test_nivel8.pj | grep -q "NIVEL8 OK"
+          ./lg.exe tests/test_nivel8_extra.pj | grep -q "NIVEL8 AMPLIADO OK"
           ./lg.exe --vm tests/vm_programa.pj | grep -q "fib(10) = 55"
+          ./lg.exe --vm tests/vm_objetos.pj | grep -q "saldo = 120"
           rm -rf "$TMPHOME"
 
       - uses: actions/upload-artifact@v4

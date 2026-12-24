@@ -41,4 +41,9 @@ imprimir("GC despues: objetos", despues["objetos"], "bytes", despues["bytes"])
 imprimir("Recolecciones:", despues["recolecciones"], "liberados:", despues["liberados"])
 liberados = vm_gc_recolectar()
 imprimir("Liberados al forzar:", liberados)
+
+# 5) Clases con metodos, diccionarios, intentar/capturar y sino si en la VM.
+imprimir("--- clases, diccionarios y errores en la VM ---")
+clase_vm = "clase Cuenta\n    funcion crear(saldo)\n        esto.saldo = saldo\n        esto.ops = {\"ingresos\": 0, \"gastos\": 0}\n    fin\n    funcion ingresar(m)\n        esto.saldo = esto.saldo + m\n        esto.ops[\"ingresos\"] = esto.ops[\"ingresos\"] + 1\n    fin\n    funcion estado()\n        si esto.saldo > 100\n            retornar \"holgada\"\n        sino si esto.saldo > 0\n            retornar \"normal\"\n        sino\n            retornar \"vacia\"\n        fin\n    fin\nfin\nc = nuevo Cuenta(30)\nc.ingresar(90)\nimprimir c.saldo, c.estado(), c.ops\nintentar\n    x = 1 / 0\ncapturar\n    imprimir \"capturado\", longitud(error) > 0\nfin\n"
+imprimir(vm_evaluar(clase_vm))
 imprimir("== Fin de la demo ==")

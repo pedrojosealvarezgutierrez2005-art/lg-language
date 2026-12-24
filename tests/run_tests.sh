@@ -62,4 +62,21 @@ grep -q "cuadrados = 55" /tmp/lg_vm_programa.out
 ./lg --vm-demo | grep -q "20"
 rm -f tmp8_prog.pj
 
-echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7 y Nivel 8 en verde"
+# Nivel 8 ampliado: clases, diccionarios, intentar/capturar y sino si
+./lg tests/test_nivel8_extra.pj > /tmp/lg_test_nivel8_extra.out
+grep -q "NIVEL8 AMPLIADO OK" /tmp/lg_test_nivel8_extra.out
+grep -q "FALLOS: 0" /tmp/lg_test_nivel8_extra.out
+./lg --vm tests/vm_objetos.pj > /tmp/lg_vm_objetos.out
+grep -q "saldo = 120" /tmp/lg_vm_objetos.out
+grep -q "movimientos = {ingresos: 1, gastos: 1}" /tmp/lg_vm_objetos.out
+grep -q "error capturado:" /tmp/lg_vm_objetos.out
+./lg --bc tests/vm_objetos.pj | grep -q "NUEVO"
+./lg --bc tests/vm_objetos.pj | grep -q "METODO"
+./lg --bc tests/vm_objetos.pj | grep -q "PROPIEDAD_SET"
+./lg --bc tests/vm_objetos.pj | grep -q "DICT"
+./lg --bc tests/vm_objetos.pj | grep -q "FIN_TRY"
+./lg demo_nivel8.pj > /tmp/lg_demo_nivel8.out
+grep -q "120 holgada" /tmp/lg_demo_nivel8.out
+grep -q "capturado 1" /tmp/lg_demo_nivel8.out
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7 y Nivel 8 ampliado en verde"

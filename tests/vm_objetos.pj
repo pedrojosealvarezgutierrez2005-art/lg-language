@@ -1,0 +1,64 @@
+# Ejemplo de objetos, diccionarios y manejo de errores en la VM (Nivel 8)
+clase Cuenta
+    funcion crear(titular, saldo)
+        esto.titular = titular
+        esto.saldo = saldo
+        esto.movimientos = {"ingresos": 0, "gastos": 0}
+    fin
+    funcion ingresar(monto)
+        esto.saldo = esto.saldo + monto
+        esto.movimientos["ingresos"] = esto.movimientos["ingresos"] + 1
+    fin
+    funcion gastar(monto)
+        si monto > esto.saldo
+            retornar "saldo insuficiente"
+        sino
+            esto.saldo = esto.saldo - monto
+            esto.movimientos["gastos"] = esto.movimientos["gastos"] + 1
+            retornar "ok"
+        fin
+    fin
+    funcion resumen()
+        si esto.saldo >= 100
+            retornar "cuenta holgada"
+        sino si esto.saldo > 0
+            retornar "cuenta normal"
+        sino
+            retornar "cuenta vacia"
+        fin
+    fin
+fin
+
+definir_saldo = 50
+c = nuevo Cuenta("Ana", definir_saldo)
+c.ingresar(100)
+r1 = c.gastar(30)
+r2 = c.gastar(500)
+imprimir "saldo =", c.saldo
+imprimir "operaciones =", r1, r2
+imprimir "movimientos =", c.movimientos
+
+cuenta_rara = {"x": 1, "y": [2, 3]}
+cuenta_rara["z"] = "texto"
+imprimir "dict =", cuenta_rara, longitud(cuenta_rara)
+
+intentar
+    x = 10 / 0
+capturar
+    imprimir "error capturado:", error
+fin
+
+funcion revisar(n)
+    intentar
+        si n < 0
+            retornar "negativo"
+        sino si n == 0
+            retornar "cero"
+        sino
+            retornar "positivo"
+        fin
+    capturar
+        retornar "fallo"
+    fin
+fin
+imprimir revisar(-1), revisar(0), revisar(5)

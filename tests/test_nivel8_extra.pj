@@ -1,0 +1,227 @@
+# Pruebas de la ampliacion del Nivel 8:
+# clases con metodos, diccionarios, intentar/capturar y sino si en la VM.
+prueba_iniciar("Nivel 8 ampliado - clases, diccionarios, intentar/capturar y sino si")
+
+# --- sino si ---
+prog_clasificar = "funcion clasificar(n)\n    si n < 0\n        retornar \"negativo\"\n    sino si n == 0\n        retornar \"cero\"\n    sino si n < 10\n        retornar \"pequeno\"\n    sino\n        retornar \"grande\"\n    fin\nfin\nimprimir clasificar(-4), clasificar(0), clasificar(5), clasificar(42)\n"
+verificar_igual(vm_evaluar(prog_clasificar), "negativo cero pequeno grande\n", "sino si encadenado con sino final")
+
+prog_sin_sino = "x = 5\nsi x < 0\n    imprimir \"neg\"\nsino si x == 0\n    imprimir \"cero\"\nfin\nimprimir \"listo\"\n"
+verificar_igual(vm_evaluar(prog_sin_sino), "listo\n", "sino si sin rama final")
+
+prog_anidado = "x = 7\nsi x > 5\n    si x == 7\n        imprimir \"siete\"\n    sino si x == 6\n        imprimir \"seis\"\n    fin\nsino si x == 5\n    imprimir \"cinco\"\nfin\n"
+verificar_igual(vm_evaluar(prog_anidado), "siete\n", "si anidado dentro de sino si")
+
+prog_cadena = "a = 3\nsi a == 1\n    imprimir \"uno\"\nsino si a == 2\n    imprimir \"dos\"\nsino si a == 3\n    imprimir \"tres\"\nsino si a == 4\n    imprimir \"cuatro\"\nsino\n    imprimir \"otro\"\nfin\n"
+verificar_igual(vm_evaluar(prog_cadena), "tres\n", "tercera rama sino si")
+
+# --- intentar / capturar ---
+prog_caza = "intentar\n    x = 1 / 0\ncapturar\n    imprimir \"cazado\", longitud(error) > 0\nfin\nimprimir \"sigue\"\n"
+verificar_igual(vm_evaluar(prog_caza), "cazado 1\nsigue\n", "capturar division por cero")
+
+prog_caza_funcion = "funcion falla()\n    retornar 10 / 0\nfin\nintentar\n    falla()\ncapturar\n    imprimir \"funcion cazada\"\nfin\n"
+verificar_igual(vm_evaluar(prog_caza_funcion), "funcion cazada\n", "capturar error dentro de funcion")
+
+prog_normal = "intentar\n    a = 1 + 1\ncapturar\n    imprimir \"no se ejecuta\"\nfin\nimprimir \"normal\", a\n"
+verificar_igual(vm_evaluar(prog_normal), "normal 2\n", "intentar sin error no ejecuta capturar")
+
+prog_anidado_try = "intentar\n    intentar\n        x = 1 / 0\n    capturar\n        imprimir \"interno\"\n    fin\ncapturar\n    imprimir \"externo\"\nfin\nimprimir \"fin\"\n"
+verificar_igual(vm_evaluar(prog_anidado_try), "interno\nfin\n", "intentar anidado")
+
+prog_doble_error = "intentar\n    intentar\n        x = 1 / 0\n    capturar\n        y = 2 / 0\n    fin\ncapturar\n    imprimir \"externo\"\nfin\n"
+verificar_igual(vm_evaluar(prog_doble_error), "externo\n", "error en capturar sube al intentar externo")
+
+prog_retorno_try = "funcion f()\n    intentar\n        retornar 7\n    capturar\n        retornar 8\n    fin\n    retornar 9\nfin\nimprimir f()\n"
+verificar_igual(vm_evaluar(prog_retorno_try), "7\n", "retornar dentro de intentar")
+
+prog_error_global = "intentar\n    x = raiz(-1)\ncapturar\n    imprimir \"raiz\"\nfin\nintentar\n    agregar(5, 1)\ncapturar\n    imprimir \"agregar\"\nfin\nintentar\n    x = 1 % 0\ncapturar\n    imprimir \"modulo\"\nfin\n"
+verificar_igual(vm_evaluar(prog_error_global), "raiz\nagregar\nmodulo\n", "capturar errores nativos y de modulo")
+
+ok = 1
+intentar
+    vm_evaluar("intentar\nx = 1\nfin\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "intentar sin capturar es error de compilacion")
+
+ok = 1
+intentar
+    vm_evaluar("capturar\nx = 1\nfin\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "capturar suelto es error de compilacion")
+
+ok = 1
+intentar
+    vm_evaluar("sino\nimprimir 1\nfin\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "sino suelto es error de compilacion")
+
+# --- diccionarios ---
+prog_dict = "d = {\"a\": 1, \"b\": 2}\nd[\"a\"] = 10\nd[\"c\"] = 3\nimprimir d[\"a\"], d[\"b\"], d[\"c\"], longitud(d), tipo_de(d)\nimprimir d\n"
+verificar_igual(vm_evaluar(prog_dict), "10 2 3 3 diccionario\n{a: 10, b: 2, c: 3}\n", "diccionario literal, indices y longitud")
+
+verificar_igual(vm_evaluar("imprimir {\"a\": 1, \"b\": [1, 2]} == {\"b\": [1, 2], \"a\": 1}, {\"a\": 1} == {\"a\": 2}, tipo_de({})"), "1 0 diccionario\n", "igualdad de diccionarios y tipo")
+
+prog_dict_punto = "d = {\"x\": 5}\nimprimir d.x\nd.x = 7\nd.y = 9\nimprimir d.x, d[\"y\"], tiene_clave(d, \"y\"), tiene_clave(d, \"z\"), claves(d)\n"
+verificar_igual(vm_evaluar(prog_dict_punto), "5\n7 9 1 0 [x, y]\n", "acceso con punto y nativas tiene_clave y claves")
+
+prog_dict_anidado = "c = {\"s\": {\"p\": 8080}}\nimprimir c[\"s\"][\"p\"], c.s.p\n"
+verificar_igual(vm_evaluar(prog_dict_anidado), "8080 8080\n", "diccionarios anidados")
+
+prog_dict_iter = "d = {\"a\": 1, \"b\": 2, \"c\": 3}\ns = 0\nclaves_vistas = \"\"\npara k en d\n    s = s + d[k]\n    claves_vistas = claves_vistas + k\nfin\nimprimir s, claves_vistas\n"
+verificar_igual(vm_evaluar(prog_dict_iter), "6 abc\n", "para en diccionario recorre claves")
+
+verificar_igual(vm_evaluar("imprimir cadena({\"k\": [1, 2]})"), "{k: [1, 2]}\n", "cadena de diccionario")
+
+verificar_igual(vm_evaluar("d = {}\nd[1] = \"uno\"\nimprimir d[1]\n"), "uno\n", "clave numerica convertida a texto")
+
+ok = 1
+intentar
+    vm_evaluar("d = {\"a\": 1}\nimprimir d[\"z\"]\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "clave inexistente es error capturable")
+
+ok = 1
+intentar
+    vm_evaluar("d = {\"a\": 1}\nimprimir d.z\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "propiedad inexistente es error capturable")
+
+ok = 1
+intentar
+    vm_evaluar("imprimir {a: 1}\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "clave sin comillas es error de compilacion")
+
+ok = 1
+intentar
+    vm_evaluar("d = {}\nimprimir d[\"a\"] = 5\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "asignacion dentro de expresion es error")
+
+# --- clases con metodos ---
+prog_clase = "clase Persona\n    funcion crear(nombre, edad)\n        esto.nombre = nombre\n        esto.edad = edad\n    fin\n    funcion saludar()\n        retornar \"Hola \" + esto.nombre\n    fin\n    funcion cumplir()\n        esto.edad = esto.edad + 1\n    fin\n    funcion edad_actual()\n        retornar esto.edad\n    fin\n    funcion doble_saludo()\n        retornar esto.saludar() + \"!\"\n    fin\nfin\np1 = nuevo Persona(\"Ana\", 25)\np2 = nuevo Persona(\"Luis\", 30)\nimprimir p1.saludar(), p1.edad_actual(), p2.edad_actual()\nimprimir p1.doble_saludo()\np1.cumplir()\nimprimir p1.edad_actual(), p2.edad_actual()\np1.edad = 40\nimprimir p1.edad, p1.nombre, tipo_de(p1), longitud(p1)\n"
+verificar_igual(vm_evaluar(prog_clase), "Hola Ana 25 30\nHola Ana!\n26 30\n40 Ana objeto 2\n", "clase con crear, metodos y propiedades")
+
+prog_metodo_args = "clase Calc\n    funcion crear(v)\n        esto.v = v\n    fin\n    funcion sumar(a, b)\n        retornar esto.v + a + b\n    fin\nfin\nc = nuevo Calc(10)\nimprimir c.sumar(2, 3)\n"
+verificar_igual(vm_evaluar(prog_metodo_args), "15\n", "metodo con argumentos")
+
+prog_metodo_rec = "clase Mate\n    funcion crear()\n        esto.unidad = 1\n    fin\n    funcion fact(n)\n        si n <= 1\n            retornar esto.unidad\n        fin\n        retornar n * esto.fact(n - 1)\n    fin\nfin\nm = nuevo Mate()\nimprimir m.fact(5)\n"
+verificar_igual(vm_evaluar(prog_metodo_rec), "120\n", "metodo recursivo con esto")
+
+prog_sin_crear = "clase Caja\n    funcion valor()\n        retornar 42\n    fin\nfin\nc = nuevo Caja()\nimprimir c.valor()\n"
+verificar_igual(vm_evaluar(prog_sin_crear), "42\n", "clase sin crear y sin argumentos")
+
+prog_clase_dict = "clase Agenda\n    funcion crear()\n        esto.datos = {\"a\": 1, \"b\": 2}\n    fin\n    funcion total()\n        s = 0\n        para k en esto.datos\n            s = s + esto.datos[k]\n        fin\n        retornar s\n    fin\nfin\nag = nuevo Agenda()\nimprimir ag.total(), longitud(ag.datos)\n"
+verificar_igual(vm_evaluar(prog_clase_dict), "3 2\n", "clase que guarda y recorre un diccionario")
+
+prog_metodo_sentencia = "clase Eco\n    funcion crear()\n        esto.n = 0\n    fin\n    funcion subir()\n        esto.n = esto.n + 1\n    fin\nfin\ne = nuevo Eco()\ne.subir()\ne.subir()\nimprimir e.n\n"
+verificar_igual(vm_evaluar(prog_metodo_sentencia), "2\n", "llamar metodo como sentencia")
+
+prog_instancias_lista = "clase Punto\n    funcion crear(x)\n        esto.x = x\n    fin\n    funcion doble()\n        retornar esto.x * 2\n    fin\nfin\npuntos = [nuevo Punto(1), nuevo Punto(2)]\nimprimir puntos[0].doble(), puntos[1].doble()\n"
+verificar_igual(vm_evaluar(prog_instancias_lista), "2 4\n", "objetos dentro de listas")
+
+ok = 1
+intentar
+    vm_evaluar("imprimir nuevo Fantasma()\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "clase inexistente es error capturable")
+
+ok = 1
+intentar
+    vm_evaluar("clase C\n    funcion crear(a)\n        esto.a = a\n    fin\nfin\nc = nuevo C(1, 2)\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "crear con aridad incorrecta es error capturable")
+
+ok = 1
+intentar
+    vm_evaluar("clase C\n    funcion crear()\n        esto.a = 1\n    fin\n    funcion m(x)\n        retornar x\n    fin\nfin\nc = nuevo C()\nc.m()\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "metodo con aridad incorrecta es error capturable")
+
+ok = 1
+intentar
+    vm_evaluar("clase C\n    funcion crear()\n        esto.a = 1\n    fin\nfin\nc = nuevo C()\nimprimir c.no_existe\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "propiedad inexistente en objeto es error capturable")
+
+ok = 1
+intentar
+    vm_evaluar("clase C\n    funcion crear()\n        esto.a = 1\n    fin\nfin\nc = nuevo C()\nc.no_existe()\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "metodo inexistente es error capturable")
+
+ok = 1
+intentar
+    vm_evaluar("clase C\n    funcion crear()\n        esto.a = 1\n    fin\nfin\nc = nuevo C(5)\n")
+capturar
+    ok = 0
+fin
+verificar(ok == 0, "clase sin crear con argumentos es error capturable")
+
+# --- bytecode, desensamblador e info con clases y diccionarios ---
+prog_completo = "clase Punto\n    funcion crear(x, y)\n        esto.x = x\n        esto.y = y\n    fin\n    funcion suma()\n        retornar esto.x + esto.y\n    fin\nfin\nfuncion clasificar(n)\n    si n < 0\n        retornar \"neg\"\n    sino si n == 0\n        retornar \"cero\"\n    sino\n        retornar \"pos\"\n    fin\nfin\np = nuevo Punto(3, 4)\nd = {\"suma\": p.suma(), \"clase\": clasificar(0)}\nintentar\n    x = 1 / 0\ncapturar\n    d[\"error\"] = longitud(error) > 0\nfin\nimprimir d[\"suma\"], d[\"clase\"], d[\"error\"]\n"
+id = vm_compilar(prog_completo)
+verificar(id >= 1, "compilar programa con clase, diccionario y try")
+info = vm_info(id)
+verificar_igual(info["clases"], 1, "vm_info cuenta clases")
+verificar_igual(info["funciones"], 3, "vm_info cuenta funciones y metodos")
+des = vm_desensamblar(id)
+verificar(contar(regex_buscar(des, "NUEVO")) == 2, "desensamblar contiene NUEVO")
+verificar(contar(regex_buscar(des, "METODO")) == 2, "desensamblar contiene METODO")
+verificar(contar(regex_buscar(des, "PROPIEDAD_GET")) == 2, "desensamblar contiene PROPIEDAD_GET")
+verificar(contar(regex_buscar(des, "PROPIEDAD_SET")) == 2, "desensamblar contiene PROPIEDAD_SET")
+verificar(contar(regex_buscar(des, "DICT")) == 2, "desensamblar contiene DICT")
+verificar(contar(regex_buscar(des, "TRY")) == 2, "desensamblar contiene TRY y FIN_TRY")
+verificar(contar(regex_buscar(des, "FIN_TRY")) == 2, "desensamblar contiene FIN_TRY")
+verificar(contar(regex_buscar(des, "ITERAR")) == 0, "desensamblar no inventa ITERAR")
+verificar_igual(vm_ejecutar(id), "7 cero 1\n", "ejecutar programa completo")
+hex = vm_bytecode_hex(id)
+id2 = vm_cargar_bytecode(hex)
+verificar(id2 >= 1, "cargar bytecode con clases")
+verificar_igual(vm_ejecutar(id2), "7 cero 1\n", "ejecutar bytecode con clases cargado")
+vm_liberar(id)
+vm_liberar(id2)
+
+# --- recolector con diccionarios y objetos ---
+gc_antes = vm_gc_estado()
+prog_gc = "clase T\n    funcion crear(v)\n        esto.v = v\n    fin\nfin\ni = 0\nmientras i < 2500\n    d = {\"k\": i, \"o\": nuevo T(i)}\n    i = i + 1\nfin\nimprimir i\n"
+verificar_igual(vm_evaluar(prog_gc), "2500\n", "bucle con diccionarios y objetos")
+gc_despues = vm_gc_estado()
+verificar(gc_despues["recolecciones"] > gc_antes["recolecciones"], "el GC recolecto diccionarios y objetos")
+verificar(gc_despues["liberados"] > gc_antes["liberados"], "el GC libero diccionarios y objetos")
+verificar(gc_despues["objetos"] < 1000, "monton acotado tras recolectar")
+
+idg = vm_compilar("clase X\n    funcion crear()\n        esto.d = {\"a\": [1, 2]}\n    fin\nfin\nimprimir nuevo X().d")
+verificar_igual(vm_ejecutar(idg), "{a: [1, 2]}\n", "modulo con clase y diccionario")
+verificar_igual(vm_liberar(idg), 1, "liberar modulo con clase")
+liberados = vm_gc_recolectar()
+verificar(liberados >= 1, "recoleccion forzada libera restos")
+
+fallos = prueba_resumen()
+si fallos == 0
+    imprimir("NIVEL8 AMPLIADO OK")
+fin

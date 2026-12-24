@@ -153,23 +153,32 @@ Funciones del Nivel 6 por grupo:
 ## 7.6 Nivel 8: compilador a bytecode, VM y recolector
 
 - Compilador propio de `.pj` a bytecode (`lg_nivel8.h`): lineas, expresiones,
-  asignaciones, listas, indices, bloques `si`/`sino`, `mientras`, `para ... en`,
-  `imprimir`, `retornar` y `funcion` con parametros, locales y recursion.
-  No compila clases, `intentar`, `importar`, `leer` ni `sino si`.
+  asignaciones, listas, diccionarios (`{"clave": valor}`, indices, acceso con
+  punto), bloques `si`/`sino`/`sino si`, `mientras`, `para ... en` (listas y
+  claves de diccionario), `intentar`/`capturar`, `imprimir`, `retornar`,
+  `funcion` con parametros, locales y recursion, y `clase` con metodos
+  (`nuevo Clase(args)`, `esto.campo`, `objeto.metodo(args)`, constructor
+  `crear`). `intentar` deja el mensaje en la variable `error` y admite hasta 16
+  niveles anidados. Asignacion con punto: `a.b = v`, `a.b[i] = v` y `a[i] = v`.
+  No compila `importar` ni `leer`; las clases solo van en el nivel superior.
 - Bytecode portable con formato `LGBYT1`: magic `LGBYT1`, codigo en bytes,
   numeros de linea, constantes (numero o texto), funciones (nombre, aridad,
-  locales, inicio, fin), nombres globales e inicio de `main`; enteros en
-  little-endian.
+  locales, inicio, fin), nombres globales, inicio de `main` y tabla opcional de
+  clases (nombre, metodos e indice de funcion); enteros en little-endian.
 - VM propia: pila de 4096 valores, hasta 256 marcos, hasta 64 funciones,
-  32 locales por funcion, 8 parametros, 256 globales, 1024 constantes y
-  20 000 000 de pasos maximos. Opcodes propios (desde `CONST` hasta
-  `LONGITUD`) con desensamblador incluido (`--bc`).
+  32 locales por funcion, 8 parametros, 256 globales, 1024 constantes,
+  32 clases, 32 metodos por clase y 20 000 000 de pasos maximos. Opcodes
+  propios (desde `CONST` hasta `FIN_TRY`, incluidos `DICT`, `PROPIEDAD_GET`,
+  `PROPIEDAD_SET`, `METODO`, `NUEVO`, `ITERAR`, `TRY` y `FIN_TRY`) con
+  desensamblador incluido (`--bc`).
 - Nativas de la VM: `abs`, `raiz`, `piso`, `techo`, `redondeo`, `seno`,
   `coseno`, `potencia`, `min`, `max`, `longitud`, `tipo_de`, `cadena`, `numero`,
-  `agregar`, `rango`.
-- Recolector mark-sweep propio: objetos texto, lista, funcion y modulo; raices
-  en pila, globales, tabla de modulos y modulo activo; umbral inicial 64 KiB y
-  disparo al inicio del bucle de la VM. `vm_gc_recolectar()` y `vm_gc_estado()`.
+  `agregar`, `rango`, `tiene_clave`, `claves`. `longitud`, `tiene_clave` y
+  `claves` aceptan diccionarios y objetos.
+- Recolector mark-sweep propio: objetos texto, lista, funcion, modulo,
+  diccionario, clase e instancia; raices en pila, globales, tabla de modulos y
+  modulo activo; umbral inicial 64 KiB y disparo al inicio del bucle de la VM.
+  `vm_gc_recolectar()` y `vm_gc_estado()`.
 - Funciones `vm_*`: `vm_evaluar`, `vm_compilar`, `vm_compilar_archivo`,
   `vm_ejecutar`, `vm_desensamblar`, `vm_liberar`, `vm_bytecode_hex`,
   `vm_cargar_bytecode`, `vm_info`, `vm_gc_recolectar`, `vm_gc_estado`.
@@ -181,8 +190,9 @@ Funciones del Nivel 6 por grupo:
 - `MAXL = 4000` lineas; `MAX_SCOPES = 5000`; `MAX_VARS_PER_SCOPE = 200`.
 - El interprete por lineas libera valores de forma manual (`val_free`). La VM
   del Nivel 8 tiene su propio recolector mark-sweep para sus objetos.
-- La VM del Nivel 8 compila un subconjunto de `.pj`; aun no compila clases,
-  `intentar`, `importar`, `leer`, diccionarios ni `sino si`. Un compilador a
-  WebAssembly esta pendiente.
+- La VM del Nivel 8 compila un subconjunto de `.pj`; aun no compila
+  `importar` ni `leer`, no admite clases anidadas ni funciones anidadas, y la
+  asignacion con punto no encadena (`a.b.c = v` no esta soportado). Un
+  compilador a WebAssembly esta pendiente.
 - Los tipos se comprueban en ejecucion. No hay comprobador estatico.
 - Los procesos hijos solo funcionan en POSIX. El FFI se probo en Linux.
