@@ -710,11 +710,15 @@ Forman parte del interprete: no hace falta instalar nada extra.
 
 ### Cifrado moderno autenticado
 - `cifrar_seguro(texto, clave)` devuelve un paquete en hexadecimal.
-  Usa ChaCha20 para cifrar, HMAC-SHA256 para detectar cambios, una sal aleatoria de 16 bytes
-  y una clave derivada con HMAC-SHA256 repetido 20000 veces.
+  Formato: version (1 byte, valor 1) + sal aleatoria (16 bytes) + nonce aleatorio (12 bytes)
+  + texto cifrado + etiqueta Poly1305 (16 bytes).
+  La clave de 32 bytes se deriva con PBKDF2-HMAC-SHA256 (600000 iteraciones).
+  El cifrado y la etiqueta usan ChaCha20-Poly1305 (RFC 8439).
 - `descifrar_seguro(paquete, clave)` devuelve el texto original.
   Si la clave es incorrecta o el paquete fue modificado, devuelve `""` y muestra un aviso;
   el programa continua.
 - Guarda el paquete completo: si cambias un solo caracter, la comprobacion falla.
+- Los vectores de prueba de las primitivas (OpenSSL y RFC 8439) estan en
+  `tests/vectores_crypto.txt`; `tests/test_crypto.c` los comprueba.
 
 Ejemplos: `demo_mejoras.pj` y `test_mejoras.pj`.

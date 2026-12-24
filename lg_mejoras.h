@@ -8,7 +8,7 @@
  *     techo, aleatorio
  *   - Entrada y tiempo: leer_linea, hora, fecha
  *   - Cifrado autenticado moderno: cifrar_seguro, descifrar_seguro
- *     (ChaCha20 + HMAC-SHA256 + derivacion de clave con sal e iteraciones)
+ *     (PBKDF2-HMAC-SHA256 + ChaCha20-Poly1305, RFC 8018 y RFC 8439)
  * ===================================================================== */
 #ifndef LG_MEJORAS_H
 #define LG_MEJORAS_H
@@ -79,11 +79,14 @@ static char *lg_mj_texto(Valor v) {
  * Texto
  * ------------------------------------------------------------------- */
 static char *lg_mj_reemplazar(const char *t, const char *viejo, const char *nuevo) {
+    if (!t || !viejo || !nuevo) return NULL;
     size_t lt = strlen(t), lv = strlen(viejo), ln = strlen(nuevo);
     if (lv == 0) return strdup(t);
     size_t count = 0;
     for (const char *q = t; (q = strstr(q, viejo)) != NULL; q += lv) count++;
     if (count > 200000) return NULL;
+    if (lt > 50000000UL) return NULL;
+    if (count > 0 && (ln > 50000000UL / count || lv > lt)) return NULL;
     size_t total = lt - count * lv + count * ln;
     if (total > 50000000UL) return NULL;
     char *out = malloc(total + 1);
@@ -103,10 +106,12 @@ static char *lg_mj_reemplazar(const char *t, const char *viejo, const char *nuev
 }
 
 static char *lg_mj_recortar(const char *t) {
+    if (!t) t = "";
     while (*t && isspace((unsigned char)*t)) t++;
     size_t l = strlen(t);
     while (l > 0 && isspace((unsigned char)t[l - 1])) l--;
     char *out = malloc(l + 1);
+    if (!out) return NULL;
     memcpy(out, t, l);
     out[l] = 0;
     return out;
@@ -114,14 +119,17 @@ static char *lg_mj_recortar(const char *t) {
 
 /* Invierte texto respetando caracteres UTF-8 (acentos, enie, simbolos). */
 static char *lg_mj_invertir_texto(const char *s) {
+    if (!s) s = "";
     size_t len = strlen(s);
     size_t *ini = malloc((len + 1) * sizeof(size_t));
+    if (!ini) return NULL;
     size_t nc = 0;
     for (size_t i = 0; i < len; i++) {
         if (((unsigned char)s[i] & 0xC0) != 0x80) ini[nc++] = i;
     }
     ini[nc] = len;
     char *out = malloc(len + 1);
+    if (!out) { free(ini); return NULL; }
     size_t o = 0;
     for (size_t k = nc; k > 0; k--) {
         size_t a = ini[k - 1], b = ini[k];
@@ -134,6 +142,7 @@ static char *lg_mj_invertir_texto(const char *s) {
 }
 
 static char *lg_mj_repetir(const char *t, int veces) {
+    if (!t) t = "";
     if (veces < 0) veces = 0;
     size_t lt = strlen(t);
     if ((double)lt * veces > 10000000.0) return NULL;
@@ -146,6 +155,7 @@ static char *lg_mj_repetir(const char *t, int veces) {
 }
 
 static char *lg_mj_formato(const char *plantilla, Valor *lista) {
+    if (!plantilla) plantilla = "";
     LGMJStr s = {0};
     int idx = 0;
     for (size_t i = 0; plantilla[i]; ) {
@@ -178,23 +188,40 @@ static int lg_mj_comparar(Valor a, Valor b) {
 
 /* ---------------------------------------------------------------------
  * Cifrado autenticado
- *   Paquete = sal(16) || nonce(12) || texto cifrado(N) || etiqueta HMAC(32)
- *   Codificado en hexadecimal.
- *   Claves derivadas con HMAC-SHA256 iterado 20000 veces sobre la sal.
+ *   Paquete = version(1)=1 || sal(16) || nonce(12) || texto cifrado(N)
+ *             || etiqueta Poly1305(16). Codificado en hexadecimal.
+ *   Clave de 32 bytes = PBKDF2-HMAC-SHA256(clave, sal, 600000 iteraciones).
+ *   Cifrado y etiqueta = ChaCha20-Poly1305 (RFC 8439), nonce de 12 bytes.
  * ------------------------------------------------------------------- */
-#define LG_MJ_ITER 20000
+#define LG_MJ_ITER 600000
+#define LG_MJ_VERSION 1
+#define LG_MJ_SALT 16
+#define LG_MJ_NONCE 12
+#define LG_MJ_TAG 16
+#define LG_MJ_CAB (1 + LG_MJ_SALT + LG_MJ_NONCE)
+#define LG_MJ_MIN (LG_MJ_CAB + LG_MJ_TAG)
 
-static void lg_mj_derivar(const char *clave, const uint8_t salt[16], uint8_t k_enc[32], uint8_t k_mac[32]) {
-    uint8_t prk[32], u[32], tmp[32];
-    lgc_hmac_sha256(salt, 16, clave, strlen(clave), prk);
-    lgc_hmac_sha256(salt, 16, prk, 32, u);
-    for (int i = 1; i < LG_MJ_ITER; i++) {
-        lgc_hmac_sha256(salt, 16, u, 32, tmp);
-        memcpy(u, tmp, 32);
+static int lg_mj_derivar(const char *clave, const uint8_t *salt, uint8_t k[32]) {
+    int ok = lgc_pbkdf2_hmac_sha256(clave, strlen(clave), salt, LG_MJ_SALT, LG_MJ_ITER, k, 32);
+    return ok;
+}
+
+static int lg_mj_hex_val(char c) {
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* Decodifica hex ya validado con lg_mj_hex_ok; devuelve NULL si falta memoria. */
+static uint8_t *lg_mj_hex_dec(const char *s, size_t bytes) {
+    uint8_t *out = malloc(bytes ? bytes : 1);
+    if (!out) return NULL;
+    for (size_t i = 0; i < bytes; i++) {
+        int hi = lg_mj_hex_val(s[i*2]), lo = lg_mj_hex_val(s[i*2+1]);
+        out[i] = (uint8_t)((hi << 4) | lo);
     }
-    lgc_hmac_sha256(u, 32, "lg-chacha20", 11, k_enc);
-    lgc_hmac_sha256(u, 32, "lg-hmac-sha256", 14, k_mac);
-    lg_wipe(prk, sizeof(prk)); lg_wipe(u, sizeof(u)); lg_wipe(tmp, sizeof(tmp));
+    return out;
 }
 
 static int lg_mj_hex_ok(const char *s, size_t *len_bytes) {
@@ -212,24 +239,35 @@ static Valor lg_mj_cifrar_seguro(const char *texto, const char *clave, int linea
     size_t tl = strlen(texto);
     if (clave[0] == 0) { error_suave("cifrar_seguro: la clave no puede estar vacia", linea); return val_str(""); }
     if (tl > 10000000UL) { error_suave("cifrar_seguro: texto demasiado largo", linea); return val_str(""); }
-    size_t total = 16 + 12 + tl + 32;
+    size_t total = (size_t)LG_MJ_CAB + tl + LG_MJ_TAG;
     uint8_t *pkt = malloc(total);
     if (!pkt) { error_suave("cifrar_seguro: sin memoria", linea); return val_str(""); }
-    if (!lgc_aleatorio(pkt, 16 + 12)) {
-        free(pkt);
+    pkt[0] = LG_MJ_VERSION;
+    if (!lgc_aleatorio(pkt + 1, LG_MJ_SALT + LG_MJ_NONCE)) {
+        lg_wipe(pkt, total); free(pkt);
         error_suave("cifrar_seguro: no hay fuente de azar segura", linea);
         return val_str("");
     }
-    uint8_t *salt = pkt, *nonce = pkt + 16, *ct = pkt + 28, *tag = pkt + 28 + tl;
-    uint8_t k_enc[32], k_mac[32];
-    lg_mj_derivar(clave, salt, k_enc, k_mac);
-    lgc_chacha20_xor(k_enc, nonce, 1, (const uint8_t *)texto, ct, tl);
-    lgc_hmac_sha256(k_mac, 32, pkt, 28 + tl, tag);
+    uint8_t *salt = pkt + 1, *nonce = pkt + 1 + LG_MJ_SALT;
+    uint8_t *ct = pkt + LG_MJ_CAB, *tag = ct + tl;
+    uint8_t k[32];
+    if (!lg_mj_derivar(clave, salt, k)) {
+        lg_wipe(pkt, total); free(pkt);
+        error_suave("cifrar_seguro: no se pudo derivar la clave", linea);
+        return val_str("");
+    }
+    lgc_aead_seal(k, nonce, NULL, 0, (const uint8_t *)texto, tl, ct, tag);
     char *hex = lg_hex_enc(pkt, total);
+    if (!hex) {
+        lg_wipe(pkt, total); free(pkt);
+        lg_wipe(k, sizeof(k));
+        error_suave("cifrar_seguro: sin memoria", linea);
+        return val_str("");
+    }
     Valor r = val_str(hex);
     free(hex);
     lg_wipe(pkt, total); free(pkt);
-    lg_wipe(k_enc, sizeof(k_enc)); lg_wipe(k_mac, sizeof(k_mac));
+    lg_wipe(k, sizeof(k));
     return r;
 }
 
@@ -238,41 +276,49 @@ static Valor lg_mj_descifrar_seguro(const char *hex, const char *clave, int line
     /* Nota: una clave incorrecta o un paquete danado devuelven "" y avisan
        por stderr. No terminan el programa, asi se pueden pedir claves de nuevo. */
     size_t bytes = 0;
-    if (!lg_mj_hex_ok(hex, &bytes) || bytes < 60) {
+    if (!lg_mj_hex_ok(hex, &bytes) || bytes < LG_MJ_MIN) {
         fprintf(stderr, "aviso (linea %d): descifrar_seguro: paquete invalido\n", linea);
         return val_str("");
     }
-    uint8_t *pkt = lg_hex_dec(hex, &bytes);
+    if (bytes > 10000000UL + LG_MJ_MIN) {
+        fprintf(stderr, "aviso (linea %d): descifrar_seguro: paquete demasiado grande\n", linea);
+        return val_str("");
+    }
+    uint8_t *pkt = lg_mj_hex_dec(hex, bytes);
     if (!pkt) { error_suave("descifrar_seguro: sin memoria", linea); return val_str(""); }
-    size_t tl = bytes - 60;
-    uint8_t *salt = pkt, *nonce = pkt + 16, *ct = pkt + 28, *tag = pkt + 28 + tl;
-    uint8_t k_enc[32], k_mac[32], esperada[32];
-    lg_mj_derivar(clave, salt, k_enc, k_mac);
-    lgc_hmac_sha256(k_mac, 32, pkt, 28 + tl, esperada);
-    volatile uint8_t diff = 0;
-    for (int i = 0; i < 32; i++) diff |= (uint8_t)(tag[i] ^ esperada[i]);
-    if (diff) {
+    if (pkt[0] != LG_MJ_VERSION) {
         lg_wipe(pkt, bytes); free(pkt);
-        lg_wipe(k_enc, sizeof(k_enc)); lg_wipe(k_mac, sizeof(k_mac));
-        lg_wipe(esperada, sizeof(esperada));
-        fprintf(stderr, "aviso (linea %d): descifrar_seguro: clave incorrecta o paquete danado\n", linea);
+        fprintf(stderr, "aviso (linea %d): descifrar_seguro: version desconocida\n", linea);
+        return val_str("");
+    }
+    size_t tl = bytes - LG_MJ_MIN;
+    uint8_t *salt = pkt + 1, *nonce = pkt + 1 + LG_MJ_SALT;
+    uint8_t *ct = pkt + LG_MJ_CAB, *tag = ct + tl;
+    uint8_t k[32];
+    if (!lg_mj_derivar(clave, salt, k)) {
+        lg_wipe(pkt, bytes); free(pkt);
+        error_suave("descifrar_seguro: no se pudo derivar la clave", linea);
         return val_str("");
     }
     char *pt = malloc(tl + 1);
     if (!pt) {
         lg_wipe(pkt, bytes); free(pkt);
-        lg_wipe(k_enc, sizeof(k_enc)); lg_wipe(k_mac, sizeof(k_mac));
-        lg_wipe(esperada, sizeof(esperada));
+        lg_wipe(k, sizeof(k));
         error_suave("descifrar_seguro: sin memoria", linea);
         return val_str("");
     }
-    lgc_chacha20_xor(k_enc, nonce, 1, ct, (uint8_t *)pt, tl);
+    if (!lgc_aead_open(k, nonce, NULL, 0, ct, tl, (uint8_t *)pt, tag)) {
+        lg_wipe(pt, tl + 1); free(pt);
+        lg_wipe(pkt, bytes); free(pkt);
+        lg_wipe(k, sizeof(k));
+        fprintf(stderr, "aviso (linea %d): descifrar_seguro: clave incorrecta o paquete danado\n", linea);
+        return val_str("");
+    }
     pt[tl] = 0;
     Valor r = val_str(pt);
-    lg_wipe(pt, tl); free(pt);
+    lg_wipe(pt, tl + 1); free(pt);
     lg_wipe(pkt, bytes); free(pkt);
-    lg_wipe(k_enc, sizeof(k_enc)); lg_wipe(k_mac, sizeof(k_mac));
-    lg_wipe(esperada, sizeof(esperada));
+    lg_wipe(k, sizeof(k));
     return r;
 }
 
@@ -322,17 +368,23 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
     }
     else if (!strcmp(fn, "recortar")) {
         if (n < 1 || a[0].tipo != T_STR) { error_suave("recortar requiere texto", linea); r = val_str(""); }
-        else { char *t = lg_mj_recortar(a[0].str); r = val_str(t); free(t); }
+        else {
+            char *t = lg_mj_recortar(a[0].str);
+            if (!t) { error_suave("recortar: sin memoria", linea); r = val_str(""); }
+            else { r = val_str(t); free(t); }
+        }
     }
     else if (!strcmp(fn, "invertir")) {
         if (n >= 1 && a[0].tipo == T_LISTA) {
             int m = a[0].tam_lista;
             r = val_num(0); r.tipo = T_LISTA; r.tam_lista = m;
             r.lista = m > 0 ? malloc((size_t)m * sizeof(Valor)) : NULL;
-            for (int i = 0; i < m; i++) r.lista[i] = val_copy(a[0].lista[m - 1 - i]);
+            if (m > 0 && !r.lista) { error_suave("invertir: sin memoria", linea); r.tam_lista = 0; }
+            else for (int i = 0; i < m; i++) r.lista[i] = val_copy(a[0].lista[m - 1 - i]);
         } else if (n >= 1 && a[0].tipo == T_STR) {
-            char *t = lg_mj_invertir_texto(a[0].str);
-            r = val_str(t); free(t);
+            char *t = lg_mj_invertir_texto(a[0].str ? a[0].str : "");
+            if (!t) { error_suave("invertir: sin memoria", linea); r = val_str(""); }
+            else { r = val_str(t); free(t); }
         } else {
             error_suave("invertir requiere texto o lista", linea);
             r = val_str("");
@@ -342,7 +394,7 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
         if (n < 2 || a[0].tipo != T_STR) { error_suave("repetir requiere texto y veces", linea); r = val_str(""); }
         else {
             int veces = (int)a[1].num;
-            char *t = lg_mj_repetir(a[0].str, veces);
+            char *t = lg_mj_repetir(a[0].str ? a[0].str : "", veces);
             if (!t) { error_suave("repetir: resultado demasiado grande", linea); r = val_str(""); }
             else { r = val_str(t); free(t); }
         }
@@ -352,7 +404,7 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
             error_suave("se requieren dos textos", linea);
             r = val_num(0);
         } else {
-            const char *t = a[0].str, *s = a[1].str;
+            const char *t = a[0].str ? a[0].str : "", *s = a[1].str ? a[1].str : "";
             int res = 0;
             if (!strcmp(fn, "empieza_con")) res = strncmp(t, s, strlen(s)) == 0;
             else if (!strcmp(fn, "termina_con")) {
@@ -366,7 +418,8 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
         if (n < 2 || a[0].tipo != T_STR) { error_suave("formato requiere plantilla y lista", linea); r = val_str(""); }
         else {
             char *t = lg_mj_formato(a[0].str, &a[1]);
-            r = val_str(t); free(t);
+            if (!t) { error_suave("formato: sin memoria", linea); r = val_str(""); }
+            else { r = val_str(t); free(t); }
         }
     }
     /* --- Listas y numeros --- */
@@ -389,6 +442,7 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
                     cnt = 0;
                 }
                 Valor *elems = cnt > 0 ? malloc((size_t)cnt * sizeof(Valor)) : NULL;
+                if (cnt > 0 && !elems) { error_suave("rango: sin memoria", linea); cnt = 0; }
                 for (long long i = 0; i < cnt; i++) elems[i] = val_num(ini + paso * (double)i);
                 r = val_num(0); r.tipo = T_LISTA; r.tam_lista = (int)cnt; r.lista = elems;
             }
@@ -400,6 +454,8 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
             int m = a[0].tam_lista;
             r = val_num(0); r.tipo = T_LISTA; r.tam_lista = m;
             r.lista = m > 0 ? malloc((size_t)m * sizeof(Valor)) : NULL;
+            if (m > 0 && !r.lista) { error_suave("ordenar: sin memoria", linea); r.tam_lista = 0; }
+            else {
             for (int i = 0; i < m; i++) r.lista[i] = val_copy(a[0].lista[i]);
             for (int i = 1; i < m; i++) {
                 Valor clave = r.lista[i];
@@ -409,6 +465,7 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
                     j--;
                 }
                 r.lista[j + 1] = clave;
+            }
             }
         }
     }

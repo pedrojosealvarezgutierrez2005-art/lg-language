@@ -15,10 +15,16 @@ cd "$(dirname "$0")/.."
 rm -f escala.wav
 
 # Modulo lg_mejoras.h
-./lg test_mejoras.pj | grep -q "a_cadena lista: \[1,2,3\]"
-./lg test_mejoras.pj | grep -q "formato: Hola Ana, tienes 3"
-./lg test_mejoras.pj | grep -q "descifrado: mensaje secreto ñ"
-./lg test_mejoras.pj | grep -q "clave mala: 1"
+./lg test_mejoras.pj > /tmp/lg_test_mejoras.out
+grep -q "a_cadena lista: \[1,2,3\]" /tmp/lg_test_mejoras.out
+grep -q "formato: Hola Ana, tienes 3" /tmp/lg_test_mejoras.out
+grep -q "descifrado: mensaje secreto ñ" /tmp/lg_test_mejoras.out
+grep -q "clave mala: 1" /tmp/lg_test_mejoras.out
+grep -q "paquete roto: 1" /tmp/lg_test_mejoras.out
 printf 'Pedro\n' | ./lg demo_mejoras.pj | grep -q "Descifrado: Mi mensaje privado"
+
+# Vectores de lg_crypto.h contra OpenSSL y RFC 8439
+${CC:-gcc} -O2 -Wall -Wextra -I. tests/test_crypto.c -o /tmp/lg_test_crypto
+/tmp/lg_test_crypto
 
 echo "OK: suite base del Nivel 5 en verde"

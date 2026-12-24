@@ -76,7 +76,7 @@ Ejemplos: `demo_extras.pj`, `demo_autodestruccion.pj`, `test_extras.pj`.
   `redondear(x, decimales)`, `piso`, `techo`, `aleatorio(ini, fin)`.
 - ✅ **Entrada y tiempo**: `leer_linea("pregunta")`, `hora()`, `fecha()`.
 - ✅ **Cifrado moderno**: `cifrar_seguro(texto, clave)` y `descifrar_seguro(paquete, clave)`.
-  Usa ChaCha20 + HMAC-SHA256 con sal aleatoria y clave derivada (20000 iteraciones).
+  Usa PBKDF2-HMAC-SHA256 (600000 iteraciones) + ChaCha20-Poly1305 con sal aleatoria.
   Si la clave es incorrecta o el paquete cambia, devuelve `""` y avisa; no termina el programa.
 
 Ejemplos: `demo_mejoras.pj`, `test_mejoras.pj`.

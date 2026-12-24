@@ -2,6 +2,7 @@ lg
 *.db
 *.o
 *.txt
+!tests/vectores_crypto.txt
 *.json
 pj
 lg
