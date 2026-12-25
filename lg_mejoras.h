@@ -379,7 +379,7 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
         if (n >= 1 && a[0].tipo == T_LISTA) {
             int m = a[0].tam_lista;
             r = val_num(0); r.tipo = T_LISTA; r.tam_lista = m;
-            r.lista = m > 0 ? malloc((size_t)m * sizeof(Valor)) : NULL;
+            r.lista = m > 0 ? lg_gc_malloc((size_t)m * sizeof(Valor)) : NULL;
             if (m > 0 && !r.lista) { error_suave("invertir: sin memoria", linea); r.tam_lista = 0; }
             else for (int i = 0; i < m; i++) r.lista[i] = val_copy(a[0].lista[m - 1 - i]);
         } else if (n >= 1 && a[0].tipo == T_STR) {
@@ -442,7 +442,7 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
                     error_suave("rango: demasiados elementos (max 1000000)", linea);
                     cnt = 0;
                 }
-                Valor *elems = cnt > 0 ? malloc((size_t)cnt * sizeof(Valor)) : NULL;
+                Valor *elems = cnt > 0 ? lg_gc_malloc((size_t)cnt * sizeof(Valor)) : NULL;
                 if (cnt > 0 && !elems) { error_suave("rango: sin memoria", linea); cnt = 0; }
                 for (long long i = 0; i < cnt; i++) elems[i] = val_num(ini + paso * (double)i);
                 r = val_num(0); r.tipo = T_LISTA; r.tam_lista = (int)cnt; r.lista = elems;
@@ -454,7 +454,7 @@ static Valor lg_mejoras_dispatch(const char *fn, int *manejado, int linea) {
         else {
             int m = a[0].tam_lista;
             r = val_num(0); r.tipo = T_LISTA; r.tam_lista = m;
-            r.lista = m > 0 ? malloc((size_t)m * sizeof(Valor)) : NULL;
+            r.lista = m > 0 ? lg_gc_malloc((size_t)m * sizeof(Valor)) : NULL;
             if (m > 0 && !r.lista) { error_suave("ordenar: sin memoria", linea); r.tam_lista = 0; }
             else {
             for (int i = 0; i < m; i++) r.lista[i] = val_copy(a[0].lista[i]);

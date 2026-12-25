@@ -90,7 +90,7 @@ static Valor lg9_pipeline_etapa(Valor izquierda, int linea) {
 
     {
         size_t n = strlen(nombre) + strlen("__lg_pipe") + largo_args + 8;
-        llamada = (char *)malloc(n);
+        llamada = (char *)lg_gc_malloc(n);
         if (!llamada) {
             free(args);
             error_suave("pipeline: sin memoria", linea);
@@ -108,7 +108,6 @@ static Valor lg9_pipeline_etapa(Valor izquierda, int linea) {
     }
 
     free(args);
-    free(llamada);
     return r;
 }
 

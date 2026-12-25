@@ -128,4 +128,10 @@ PY
 printf 'c\n' | ./lg --dbg tests/vm_programa.pj > /tmp/lg_dbg.out 2>&1
 grep -q "fib(10) = 55" /tmp/lg_dbg.out
 
-echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9, Nivel 10, unificacion VM, depurador y LSP en verde"
+# Smoke test AST
+printf 'x = 5\ny = x * 2 + 1\nimprimir y\nsi y > 10\n    imprimir "grande"\nsino\n    imprimir "pequeno"\nfin\nmientras x < 8\n    x = x + 1\n    imprimir x\nfin\n' > /tmp/lg_ast_smoke.pj
+./lg --ast /tmp/lg_ast_smoke.pj > /tmp/lg_ast.out 2>&1
+grep -q "11" /tmp/lg_ast.out
+grep -q "grande" /tmp/lg_ast.out
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9, Nivel 10, unificacion VM, depurador, LSP y AST en verde"

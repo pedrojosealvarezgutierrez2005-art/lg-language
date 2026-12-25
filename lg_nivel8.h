@@ -2185,7 +2185,7 @@ static void lg8_marcar_obj(Lg8Obj *o) {
 
 static void lg8_obj_libera(Lg8Obj *o) {
     size_t tam = 0;
-    if (o->tipo == LG8_OBJ_TEXTO) {
+    if (o->tipo == LG8_OBJ_TEXTO || o->tipo == LG8_OBJ_ADN) {
         Lg8Texto *t = (Lg8Texto *)o;
         free(t->datos);
         tam = sizeof(Lg8Texto) + (size_t)t->largo + 1;
