@@ -655,7 +655,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             r = lg_n6_lista_vacia();
             r.tam_lista = fin - ini;
             if (r.tam_lista > 0) {
-                r.lista = malloc((size_t)r.tam_lista * sizeof(Valor));
+                r.lista = lg_gc_malloc((size_t)r.tam_lista * sizeof(Valor));
                 for (int i = 0; i < r.tam_lista; i++) r.lista[i] = val_copy(a[0].lista[ini + i]);
             }
         } else if (n >= 2 && a[0].tipo == T_STR) {
@@ -692,7 +692,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             if (pos > a[0].tam_lista) pos = a[0].tam_lista;
             r = lg_n6_lista_vacia();
             r.tam_lista = a[0].tam_lista + 1;
-            r.lista = malloc((size_t)r.tam_lista * sizeof(Valor));
+            r.lista = lg_gc_malloc((size_t)r.tam_lista * sizeof(Valor));
             for (int i = 0, j = 0; i < r.tam_lista; i++) {
                 if (i == pos) r.lista[i] = val_copy(a[2]);
                 else r.lista[i] = val_copy(a[0].lista[j++]);
@@ -708,7 +708,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             else {
                 r = lg_n6_lista_vacia();
                 r.tam_lista = a[0].tam_lista - 1;
-                if (r.tam_lista > 0) r.lista = malloc((size_t)r.tam_lista * sizeof(Valor));
+                if (r.tam_lista > 0) r.lista = lg_gc_malloc((size_t)r.tam_lista * sizeof(Valor));
                 for (int i = 0, j = 0; i < a[0].tam_lista; i++) {
                     if (i == pos) continue;
                     r.lista[j++] = val_copy(a[0].lista[i]);
@@ -722,7 +722,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
         if (n >= 2 && a[0].tipo == T_LISTA && a[1].tipo == T_LISTA) {
             r = lg_n6_lista_vacia();
             r.tam_lista = a[0].tam_lista + a[1].tam_lista;
-            if (r.tam_lista > 0) r.lista = malloc((size_t)r.tam_lista * sizeof(Valor));
+            if (r.tam_lista > 0) r.lista = lg_gc_malloc((size_t)r.tam_lista * sizeof(Valor));
             for (int i = 0; i < a[0].tam_lista; i++) r.lista[i] = val_copy(a[0].lista[i]);
             for (int i = 0; i < a[1].tam_lista; i++) r.lista[a[0].tam_lista + i] = val_copy(a[1].lista[i]);
         } else if (n >= 2 && a[0].tipo == T_STR && a[1].tipo == T_STR) {
@@ -742,7 +742,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
         if (n >= 1 && (a[0].tipo == T_DICT || a[0].tipo == T_OBJ)) {
             r = lg_n6_lista_vacia();
             r.tam_lista = a[0].tam_dict;
-            if (r.tam_lista > 0) r.lista = malloc((size_t)r.tam_lista * sizeof(Valor));
+            if (r.tam_lista > 0) r.lista = lg_gc_malloc((size_t)r.tam_lista * sizeof(Valor));
             for (int i = 0; i < a[0].tam_dict; i++) r.lista[i] = val_copy(a[0].dict_vals[i]);
         } else {
             error_suave("valores requiere diccionario", linea);
@@ -792,7 +792,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             const char *s = a[0].str ? a[0].str : "", *sep = a[1].str ? a[1].str : "";
             Valor *elems = NULL; int tam = 0, cap = 0;
             if (!*sep) {
-                if (s[0]) { elems = lg_gc_malloc(sizeof(Valor)); elems[0] = val_str(s); tam = 1; }
+                if (s[0]) { elems = malloc(sizeof(Valor)); elems[0] = val_str(s); tam = 1; }
             } else {
                 size_t ls = strlen(sep);
                 const char *q = s;
@@ -816,9 +816,8 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             }
             if (tam > 0) {
                 r = val_lista(elems, tam);
-                for (int i = 0; i < tam; i++) val_free(elems[i]);
-                free(elems);
-            } else { free(elems); r = lg_n6_lista_vacia(); }
+            } else { r = lg_n6_lista_vacia(); }
+            free(elems);
         } else {
             error_suave("separar requiere texto y separador", linea);
             r = lg_n6_lista_vacia();
@@ -1049,9 +1048,8 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
 #endif
             if (tam > 0) {
                 r = val_lista(elems, tam);
-                for (int i = 0; i < tam; i++) val_free(elems[i]);
-                free(elems);
-            } else { free(elems); r = lg_n6_lista_vacia(); }
+            } else { r = lg_n6_lista_vacia(); }
+            free(elems);
         }
     } else if (!strcmp(fn, "crear_carpeta")) {
         int ok = 0;
@@ -1200,7 +1198,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
         r = lg_n6_lista_vacia();
         if (lg_argc_global > 0 && lg_argv_global) {
             r.tam_lista = lg_argc_global;
-            r.lista = malloc((size_t)lg_argc_global * sizeof(Valor));
+            r.lista = lg_gc_malloc((size_t)lg_argc_global * sizeof(Valor));
             for (int i = 0; i < lg_argc_global; i++)
                 r.lista[i] = val_str(lg_argv_global[i] ? lg_argv_global[i] : "");
         }
