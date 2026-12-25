@@ -1,4 +1,3 @@
-#pragma GCC diagnostic ignored "-Wunused-function"
 /* =====================================================================
  * LG / PJScript - Primitivas criptograficas sin dependencias externas
  *   - SHA-256 (en streaming)
@@ -20,7 +19,7 @@
 #include <stdio.h>
 
 /* Borrado seguro local (no depende de lg_extras.h). */
-static void lgc_wipe(void *ptr, size_t len) {
+static __attribute__((unused)) void lgc_wipe(void *ptr, size_t len) {
     volatile unsigned char *q = (volatile unsigned char *)ptr;
     while (len--) *q++ = 0;
 }
@@ -39,7 +38,7 @@ static const uint32_t lgc_k[64] = {
 #define LGC_ROR32(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
 #define LGC_ROTL32(x, n) (((x) << (n)) | ((x) >> (32 - (n))))
 
-static void lgc_sha_transform(uint32_t st[8], const uint8_t blk[64]) {
+static __attribute__((unused)) void lgc_sha_transform(uint32_t st[8], const uint8_t blk[64]) {
     uint32_t w[64];
     for (int i = 0; i < 16; i++) {
         w[i] = ((uint32_t)blk[i*4] << 24) | ((uint32_t)blk[i*4+1] << 16) |
@@ -73,14 +72,14 @@ typedef struct {
     size_t buflen;
 } lgc_sha256_ctx;
 
-static void lgc_sha256_init(lgc_sha256_ctx *c) {
+static __attribute__((unused)) void lgc_sha256_init(lgc_sha256_ctx *c) {
     c->h[0] = 0x6a09e667; c->h[1] = 0xbb67ae85; c->h[2] = 0x3c6ef372; c->h[3] = 0xa54ff53a;
     c->h[4] = 0x510e527f; c->h[5] = 0x9b05688c; c->h[6] = 0x1f83d9ab; c->h[7] = 0x5be0cd19;
     c->total = 0;
     c->buflen = 0;
 }
 
-static void lgc_sha256_update(lgc_sha256_ctx *c, const void *data, size_t len) {
+static __attribute__((unused)) void lgc_sha256_update(lgc_sha256_ctx *c, const void *data, size_t len) {
     const uint8_t *p = (const uint8_t *)data;
     c->total += len;
     if (c->buflen) {
@@ -100,7 +99,7 @@ static void lgc_sha256_update(lgc_sha256_ctx *c, const void *data, size_t len) {
     }
 }
 
-static void lgc_sha256_final(lgc_sha256_ctx *c, uint8_t out[32]) {
+static __attribute__((unused)) void lgc_sha256_final(lgc_sha256_ctx *c, uint8_t out[32]) {
     uint64_t bits = c->total * 8;
     uint8_t pad[128];
     size_t padlen = (c->buflen < 56) ? (56 - c->buflen) : (120 - c->buflen);
@@ -119,7 +118,7 @@ static void lgc_sha256_final(lgc_sha256_ctx *c, uint8_t out[32]) {
     lgc_wipe(c, sizeof(*c));
 }
 
-static void lgc_sha256(const void *data, size_t len, uint8_t out[32]) {
+static __attribute__((unused)) void lgc_sha256(const void *data, size_t len, uint8_t out[32]) {
     lgc_sha256_ctx c;
     lgc_sha256_init(&c);
     lgc_sha256_update(&c, data, len);
@@ -129,7 +128,7 @@ static void lgc_sha256(const void *data, size_t len, uint8_t out[32]) {
 /* ---------------------------------------------------------------------
  * HMAC-SHA256 (sin malloc; reutiliza los estados internos)
  * ------------------------------------------------------------------- */
-static void lgc_hmac_sha256_start(const void *key, size_t klen,
+static __attribute__((unused)) void lgc_hmac_sha256_start(const void *key, size_t klen,
                                   lgc_sha256_ctx *ictx, lgc_sha256_ctx *octx) {
     uint8_t k[64], ipad[64], opad[64];
     memset(k, 0, 64);
@@ -146,7 +145,7 @@ static void lgc_hmac_sha256_start(const void *key, size_t klen,
     lgc_wipe(k, 64); lgc_wipe(ipad, 64); lgc_wipe(opad, 64);
 }
 
-static void lgc_hmac_sha256(const void *key, size_t klen, const void *msg, size_t mlen, uint8_t out[32]) {
+static __attribute__((unused)) void lgc_hmac_sha256(const void *key, size_t klen, const void *msg, size_t mlen, uint8_t out[32]) {
     lgc_sha256_ctx i, o;
     uint8_t inner[32];
     lgc_hmac_sha256_start(key, klen, &i, &o);
@@ -161,7 +160,7 @@ static void lgc_hmac_sha256(const void *key, size_t klen, const void *msg, size_
  * PBKDF2-HMAC-SHA256 (RFC 8018, seccion 5.2)
  * Devuelve 1 si todo salio bien; 0 si los parametros no son validos.
  * ------------------------------------------------------------------- */
-static int lgc_pbkdf2_hmac_sha256(const void *pw, size_t pwlen,
+static __attribute__((unused)) int lgc_pbkdf2_hmac_sha256(const void *pw, size_t pwlen,
                                   const uint8_t *salt, size_t saltlen,
                                   uint32_t iter, uint8_t *out, size_t outlen) {
     if (!out || !iter || !outlen || outlen > (size_t)-32) return 0;
@@ -213,7 +212,7 @@ static uint32_t lgc_load32le(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-static void lgc_store32le(uint8_t *p, uint32_t v) {
+static __attribute__((unused)) void lgc_store32le(uint8_t *p, uint32_t v) {
     p[0] = (uint8_t)(v); p[1] = (uint8_t)(v >> 8);
     p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
 }
@@ -225,7 +224,7 @@ static void lgc_store32le(uint8_t *p, uint32_t v) {
     c += d; b ^= c; b = LGC_ROTL32(b, 7);  \
 } while (0)
 
-static void lgc_chacha20_block(const uint32_t in[16], uint8_t out[64]) {
+static __attribute__((unused)) void lgc_chacha20_block(const uint32_t in[16], uint8_t out[64]) {
     uint32_t x[16];
     memcpy(x, in, sizeof(x));
     for (int i = 0; i < 10; i++) {
@@ -242,7 +241,7 @@ static void lgc_chacha20_block(const uint32_t in[16], uint8_t out[64]) {
     lgc_wipe(x, sizeof(x));
 }
 
-static void lgc_chacha20_state(const uint8_t key[32], const uint8_t nonce[12], uint32_t counter, uint32_t st[16]) {
+static __attribute__((unused)) void lgc_chacha20_state(const uint8_t key[32], const uint8_t nonce[12], uint32_t counter, uint32_t st[16]) {
     st[0] = 0x61707865; st[1] = 0x3320646e; st[2] = 0x79622d32; st[3] = 0x6b206574;
     for (int i = 0; i < 8; i++) st[4 + i] = lgc_load32le(key + i*4);
     st[12] = counter;
@@ -250,7 +249,7 @@ static void lgc_chacha20_state(const uint8_t key[32], const uint8_t nonce[12], u
 }
 
 /* Cifra o descifra (es la misma operacion XOR con el flujo de chaCha20). */
-static void lgc_chacha20_xor(const uint8_t key[32], const uint8_t nonce[12], uint32_t counter,
+static __attribute__((unused)) void lgc_chacha20_xor(const uint8_t key[32], const uint8_t nonce[12], uint32_t counter,
                              const uint8_t *in, uint8_t *out, size_t len) {
     uint32_t st[16];
     lgc_chacha20_state(key, nonce, counter, st);
@@ -278,7 +277,7 @@ typedef struct {
     size_t leftover;
 } lgc_poly1305_ctx;
 
-static void lgc_poly1305_init(lgc_poly1305_ctx *ctx, const uint8_t key[32]) {
+static __attribute__((unused)) void lgc_poly1305_init(lgc_poly1305_ctx *ctx, const uint8_t key[32]) {
     /* r con el mascara de fijado de RFC 8439 */
     ctx->r[0] = (lgc_load32le(&key[0])) & 0x3ffffff;
     ctx->r[1] = (lgc_load32le(&key[3]) >> 2) & 0x3ffff03;
@@ -290,7 +289,7 @@ static void lgc_poly1305_init(lgc_poly1305_ctx *ctx, const uint8_t key[32]) {
     ctx->leftover = 0;
 }
 
-static void lgc_poly1305_blocks(lgc_poly1305_ctx *ctx, const uint8_t *m, size_t bytes, uint32_t padbit) {
+static __attribute__((unused)) void lgc_poly1305_blocks(lgc_poly1305_ctx *ctx, const uint8_t *m, size_t bytes, uint32_t padbit) {
     uint32_t r0 = ctx->r[0], r1 = ctx->r[1], r2 = ctx->r[2], r3 = ctx->r[3], r4 = ctx->r[4];
     uint32_t s1 = r1 * 5, s2 = r2 * 5, s3 = r3 * 5, s4 = r4 * 5;
     uint32_t h0 = ctx->h[0], h1 = ctx->h[1], h2 = ctx->h[2], h3 = ctx->h[3], h4 = ctx->h[4];
@@ -322,7 +321,7 @@ static void lgc_poly1305_blocks(lgc_poly1305_ctx *ctx, const uint8_t *m, size_t 
     ctx->h[0] = h0; ctx->h[1] = h1; ctx->h[2] = h2; ctx->h[3] = h3; ctx->h[4] = h4;
 }
 
-static void lgc_poly1305_update(lgc_poly1305_ctx *ctx, const uint8_t *m, size_t bytes) {
+static __attribute__((unused)) void lgc_poly1305_update(lgc_poly1305_ctx *ctx, const uint8_t *m, size_t bytes) {
     if (!bytes) return;
     if (ctx->leftover) {
         size_t want = 16 - ctx->leftover;
@@ -348,7 +347,7 @@ static void lgc_poly1305_update(lgc_poly1305_ctx *ctx, const uint8_t *m, size_t 
     }
 }
 
-static void lgc_poly1305_finish(lgc_poly1305_ctx *ctx, uint8_t out[16]) {
+static __attribute__((unused)) void lgc_poly1305_finish(lgc_poly1305_ctx *ctx, uint8_t out[16]) {
     if (ctx->leftover) {
         uint8_t tmp[16];
         memset(tmp, 0, sizeof(tmp));
@@ -398,7 +397,7 @@ static void lgc_poly1305_finish(lgc_poly1305_ctx *ctx, uint8_t out[16]) {
     lgc_wipe(ctx, sizeof(*ctx));
 }
 
-static void lgc_poly1305(const uint8_t key[32], const uint8_t *msg, size_t len, uint8_t out[16]) {
+static __attribute__((unused)) void lgc_poly1305(const uint8_t key[32], const uint8_t *msg, size_t len, uint8_t out[16]) {
     lgc_poly1305_ctx ctx;
     lgc_poly1305_init(&ctx, key);
     lgc_poly1305_update(&ctx, msg, len);
@@ -410,13 +409,13 @@ static void lgc_poly1305(const uint8_t key[32], const uint8_t *msg, size_t len, 
  *   nonce de 12 bytes, etiqueta de 16 bytes.
  *   seal devuelve 1; open devuelve 1 si la etiqueta es valida.
  * ------------------------------------------------------------------- */
-static int lgc_ct_equal(const uint8_t *a, const uint8_t *b, size_t n) {
+static __attribute__((unused)) int lgc_ct_equal(const uint8_t *a, const uint8_t *b, size_t n) {
     volatile uint8_t d = 0;
     for (size_t i = 0; i < n; i++) d |= (uint8_t)(a[i] ^ b[i]);
     return d == 0;
 }
 
-static void lgc_aead_mac(const uint8_t polykey[32],
+static __attribute__((unused)) void lgc_aead_mac(const uint8_t polykey[32],
                          const uint8_t *aad, size_t aadlen,
                          const uint8_t *ct, size_t ctlen, uint8_t tag[16]) {
     static const uint8_t zeros[16] = {0};
@@ -442,7 +441,7 @@ static void lgc_aead_mac(const uint8_t polykey[32],
     lgc_poly1305_finish(&p, tag);
 }
 
-static int lgc_aead_seal(const uint8_t key[32], const uint8_t nonce[12],
+static __attribute__((unused)) int lgc_aead_seal(const uint8_t key[32], const uint8_t nonce[12],
                          const uint8_t *aad, size_t aadlen,
                          const uint8_t *pt, size_t ptlen,
                          uint8_t *ct, uint8_t tag[16]) {
@@ -457,7 +456,7 @@ static int lgc_aead_seal(const uint8_t key[32], const uint8_t nonce[12],
     return 1;
 }
 
-static int lgc_aead_open(const uint8_t key[32], const uint8_t nonce[12],
+static __attribute__((unused)) int lgc_aead_open(const uint8_t key[32], const uint8_t nonce[12],
                          const uint8_t *aad, size_t aadlen,
                          const uint8_t *ct, size_t ctlen,
                          uint8_t *pt, const uint8_t tag[16]) {
@@ -478,11 +477,11 @@ static int lgc_aead_open(const uint8_t key[32], const uint8_t nonce[12],
 #ifdef _WIN32
 #include <windows.h>
 #include <bcrypt.h>
-static int lgc_aleatorio(uint8_t *buf, size_t len) {
+static __attribute__((unused)) int lgc_aleatorio(uint8_t *buf, size_t len) {
     return BCryptGenRandom(NULL, buf, (ULONG)len, BCRYPT_USE_SYSTEM_PREFERRED_RNG) == 0;
 }
 #else
-static int lgc_aleatorio(uint8_t *buf, size_t len) {
+static __attribute__((unused)) int lgc_aleatorio(uint8_t *buf, size_t len) {
     FILE *f = fopen("/dev/urandom", "rb");
     if (!f) return 0;
     size_t got = fread(buf, 1, len, f);

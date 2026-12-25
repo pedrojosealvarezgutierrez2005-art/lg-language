@@ -16,18 +16,6 @@
 #include <setjmp.h>
 #include <signal.h>
 #include <ncurses.h>
-#pragma GCC diagnostic ignored "-Wunused-parameter"
-#pragma GCC diagnostic ignored "-Wmisleading-indentation"
-#pragma GCC diagnostic ignored "-Wstringop-truncation"
-#pragma GCC diagnostic ignored "-Wunused-variable"
-#pragma GCC diagnostic ignored "-Wunused-function"
-#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
-#pragma GCC diagnostic ignored "-Wclobbered"
-#pragma GCC diagnostic ignored "-Wformat-truncation"
-#pragma GCC diagnostic ignored "-Waddress"
-#pragma GCC diagnostic ignored "-Wsign-compare"
-#pragma GCC diagnostic ignored "-Wunused-result"
-#pragma GCC diagnostic ignored "-Wunused-function"
 #include <fcntl.h>
 
 // === PARCHES DE SEGURIDAD ===
@@ -205,54 +193,54 @@ int n_nodos_ui = 0;
 int ultimo_cliente_fd = -1;
 
 // === STUBS PARA TERMUX ===
-static Valor m_iniciar_tui(void){return val_num(0);}
-static Valor m_terminar_tui(void){return val_num(0);}
-static Valor m_crear_escena(int w,int h){return val_num(0);}
-static Valor m_crear_rectangulo(int x,int y,int w,int h,char*c){return val_num(0);}
-static Valor m_crear_texto(int x,int y,char*t,char*c){return val_num(0);}
-static Valor m_agregar_nodo(int e,int n){return val_num(0);}
-static Valor m_renderizar(int e){return val_num(0);}
-static Valor m_esperar_tecla(void){return val_num(0);}
-static Valor m_tecla(int ms){return val_num(0);}
-static Valor m_leer_tecla_especial(int ms){return val_num(0);}
-static Valor m_cambiar_texto(int n,char*t){return val_num(0);}
-static Valor m_mover_nodo(int n,int x,int y){return val_num(0);}
-static Valor m_pausar(int ms){return val_num(0);}
-static Valor m_animar_mover(int e,int n,int x,int y,int ps,int ms){return val_num(0);}
-static Valor m_a_cadena(Valor v){return val_str("stub");}
-static Valor m_demo_cubo3d(int e){return val_num(0);}
-static Valor m_demo_cubo3d_solido(int e){return val_num(0);}
-static Valor m_exportar_svg(Valor r){return val_str("stub");}
-static Valor m_servir_grafica(Valor r,Valor pt){return val_num(0);}
-static Valor m_animar_suave(int e,int n,int x,int y,int ps,int ms,char*es){return val_num(0);}
-static Valor m_animar_secuencia(int e,int n,int nk,Valor*lista){return val_num(0);}
-static Valor m_ret_num(double n){return val_num(n);}
+static Valor m_iniciar_tui(void){  return val_num(0); }
+static Valor m_terminar_tui(void){  return val_num(0); }
+static Valor m_crear_escena(int w,int h){ (void)w;(void)h; return val_num(0); }
+static Valor m_crear_rectangulo(int x,int y,int w,int h,char*c){ (void)x;(void)y;(void)w;(void)h;(void)c; return val_num(0); }
+static Valor m_crear_texto(int x,int y,char*t,char*c){ (void)x;(void)y;(void)t;(void)c; return val_num(0); }
+static Valor m_agregar_nodo(int e,int n){ (void)e;(void)n; return val_num(0); }
+static Valor m_renderizar(int e){ (void)e; return val_num(0); }
+static Valor m_esperar_tecla(void){  return val_num(0); }
+static Valor m_tecla(int ms){ (void)ms; return val_num(0); }
+static Valor m_leer_tecla_especial(int ms){ (void)ms; return val_num(0); }
+static Valor m_cambiar_texto(int n,char*t){ (void)n;(void)t; return val_num(0); }
+static Valor m_mover_nodo(int n,int x,int y){ (void)n;(void)x;(void)y; return val_num(0); }
+static Valor m_pausar(int ms){ (void)ms; return val_num(0); }
+static Valor m_animar_mover(int e,int n,int x,int y,int ps,int ms){ (void)e;(void)n;(void)x;(void)y;(void)ps;(void)ms; return val_num(0); }
+static Valor m_a_cadena(Valor v){ (void)v;return val_str("stub");}
+static Valor m_demo_cubo3d(int e){ (void)e; return val_num(0); }
+static Valor m_demo_cubo3d_solido(int e){ (void)e; return val_num(0); }
+static Valor m_exportar_svg(Valor r){ (void)r;return val_str("stub");}
+static Valor m_servir_grafica(Valor r,Valor pt){ (void)r;(void)pt; return val_num(0); }
+static Valor m_animar_suave(int e,int n,int x,int y,int ps,int ms,char*es){ (void)e;(void)n;(void)x;(void)y;(void)ps;(void)ms;(void)es; return val_num(0); }
+static Valor m_animar_secuencia(int e,int n,int nk,Valor*lista){ (void)e;(void)n;(void)nk;(void)lista; return val_num(0); }
+static Valor m_ret_num(double n){ (void)n;return val_num(n);}
 
 typedef struct { int dummy; } OficioDoc;
 typedef struct { double *out_data; } IaMLP;
-static OficioDoc* pj_oficio_get(int id) { return NULL; }
-static int pj_oficio_crear(const char *t) { return 0; }
-static int oficio_doc_titulo(OficioDoc *d, const char *t) { return 0; }
-static int oficio_doc_parrafo(OficioDoc *d, const char *t) { return 0; }
-static int oficio_doc_slide(OficioDoc *d, const char *ti, const char *cu) { return 0; }
-static int oficio_doc_tabla_nueva(OficioDoc *d, const char **ptrs, int nc) { return 0; }
-static int oficio_doc_agregar_fila_tabla(OficioDoc *d, int tb, const char **ptrs, int nc) { return 0; }
-static int oficio_exportar(OficioDoc *d, const char *r) { return 0; }
-static int pj_parse_strs_csv(const char *s, char cols[][128], int max) { return 0; }
-static int pj_ia_mlp_crear(int a, int b, int c) { return 0; }
-static IaMLP* pj_ia_mlp_get(int id) { return NULL; }
-static float ia_mlp_train_sample(IaMLP *m, float *x, float *y, float lr) { return 0.0f; }
-static void ia_mlp_forward(IaMLP *m, float *x) {}
-static int pj_parse_floats_csv(const char *s, float *f, int max) { return 0; }
-static int ia_mem_guardar(const char *k, const char *v) { return 0; }
-static const char* ia_mem_buscar(const char *k) { return ""; }
+static OficioDoc* pj_oficio_get(int id) { (void)id; return NULL; }
+static int pj_oficio_crear(const char *t) { (void)t; return 0; }
+static int oficio_doc_titulo(OficioDoc *d, const char *t) { (void)d;(void)t; return 0; }
+static int oficio_doc_parrafo(OficioDoc *d, const char *t) { (void)d;(void)t; return 0; }
+static int oficio_doc_slide(OficioDoc *d, const char *ti, const char *cu) { (void)d;(void)ti;(void)cu; return 0; }
+static int oficio_doc_tabla_nueva(OficioDoc *d, const char **ptrs, int nc) { (void)d;(void)ptrs;(void)nc; return 0; }
+static int oficio_doc_agregar_fila_tabla(OficioDoc *d, int tb, const char **ptrs, int nc) { (void)d;(void)tb;(void)ptrs;(void)nc; return 0; }
+static int oficio_exportar(OficioDoc *d, const char *r) { (void)d;(void)r; return 0; }
+static int pj_parse_strs_csv(const char *s, char cols[][128], int max) { (void)s;(void)cols;(void)max; return 0; }
+static int pj_ia_mlp_crear(int a, int b, int c) { (void)a;(void)b;(void)c; return 0; }
+static IaMLP* pj_ia_mlp_get(int id) { (void)id; return NULL; }
+static float ia_mlp_train_sample(IaMLP *m, float *x, float *y, float lr) { (void)m;(void)x;(void)y;(void)lr; return 0.0f; }
+static void ia_mlp_forward(IaMLP *m, float *x) { (void)m;(void)x;}
+static int pj_parse_floats_csv(const char *s, float *f, int max) { (void)s;(void)f;(void)max; return 0; }
+static int ia_mem_guardar(const char *k, const char *v) { (void)k;(void)v; return 0; }
+static const char* ia_mem_buscar(const char *k) { (void)k; return ""; }
 #define OFICIO_MAX_COLS 10
 // === FIN STUBS ===
 
 // === SERVIDOR NO-BLOQUEANTE ===
 static int *g_clientes = NULL; static int g_clientes_cap = 0;
 static int nclientes = 0;
-static int servidor_fd = -1;
+static int servidor_fd __attribute__((unused)) = -1;
 // === FIN SERVIDOR NO-BLOQUEANTE ===
 
 char *http_buf = NULL; size_t http_buf_len = 0; long http_codigo = 0;
@@ -647,14 +635,14 @@ static void json_ser(Valor v, WBuf *b) {
     }
 }
 
-void json_serialize(Valor v, char *buf, int max, int indent) {
+void json_serialize(Valor v, char *buf, int max, int indent) { (void)indent;
     WBuf jb = {0};
     json_ser(v, &jb);
     if (jb.d) { strncpy(buf, jb.d, max - 1); buf[max - 1] = 0; free(jb.d); }
     else { buf[0] = 0; }
 }
 // === FIN NUEVO JSON ===
-size_t curl_callback(void *contents, size_t size, size_t nmemb, void *userp) { size_t total = size * nmemb; char *new_buf = realloc(http_buf, http_buf_len + total + 1); if (!new_buf) return 0; http_buf = new_buf; memcpy(http_buf + http_buf_len, contents, total); http_buf_len += total; http_buf[http_buf_len] = 0; return total; }
+size_t curl_callback(void *contents, size_t size, size_t nmemb, void *userp) { (void)userp; size_t total = size * nmemb; char *new_buf = realloc(http_buf, http_buf_len + total + 1); if (!new_buf) return 0; http_buf = new_buf; memcpy(http_buf + http_buf_len, contents, total); http_buf_len += total; http_buf[http_buf_len] = 0; return total; }
 typedef struct { Valor *filas; int nfilas; char **columnas; int ncols; } ResultadoSQL;
 int sql_callback(void *data, int ncols, char **values, char **colnames) { ResultadoSQL *r = (ResultadoSQL*)data; if (r->nfilas == 0) { r->ncols = ncols; r->columnas = malloc(ncols * sizeof(char*)); for (int i = 0; i < ncols; i++) r->columnas[i] = strdup(colnames[i]); } if(r->nfilas >= 10000){error_suave("consulta devuelve demasiadas filas",linea_actual); return 1;} Valor *cols = lg_gc_malloc(ncols * sizeof(Valor)); for (int i = 0; i < ncols; i++) cols[i] = val_str(values[i] ? values[i] : ""); char **claves = lg_gc_malloc(ncols * sizeof(char*)); for (int i = 0; i < ncols; i++) claves[i] = lg_gc_strdup(r->columnas[i]); r->filas[r->nfilas] = val_dict(claves, cols, ncols); r->nfilas++; return 0; }
 Valor aplicar_acceso(Valor base) { 
@@ -909,7 +897,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     
     if(!strcmp(nombre_func,"mayusculas")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("mayusculas requiere string",linea_llamada);} char *s=strdup(a.str); for(int i=0;s[i];i++) s[i]=toupper(s[i]); val_free(a); Valor r=val_str(s); free(s); return r; }
     if(!strcmp(nombre_func,"minusculas")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); error_suave("minusculas requiere string",linea_llamada);} char *s=strdup(a.str); for(int i=0;s[i];i++) s[i]=tolower(s[i]); val_free(a); Valor r=val_str(s); free(s); return r; }
-    if(!strcmp(nombre_func,"subtexto")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor ini=expr(); sp(); if(*p==',') p++; Valor fin=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); val_free(ini); val_free(fin); error_suave("subtexto requiere string",linea_llamada);} int i=(int)ini.num, f=(int)fin.num; if(i<0) i=0; if(f>strlen(a.str)) f=strlen(a.str); char *s=malloc(f-i+1); strncpy(s, a.str+i, f-i); s[f-i]=0; val_free(a); val_free(ini); val_free(fin); Valor r=val_str(s); free(s); return r; }
+    if(!strcmp(nombre_func,"subtexto")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor ini=expr(); sp(); if(*p==',') p++; Valor fin=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR){val_free(a); val_free(ini); val_free(fin); error_suave("subtexto requiere string",linea_llamada);} int i=(int)ini.num, f=(int)fin.num; if(i<0) i=0; if(f>(int)strlen(a.str)) f=(int)strlen(a.str); char *s=malloc(f-i+1); strncpy(s, a.str+i, f-i); s[f-i]=0; val_free(a); val_free(ini); val_free(fin); Valor r=val_str(s); free(s); return r; }
     if(!strcmp(nombre_func,"dividir")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor sep=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_STR || sep.tipo!=T_STR){val_free(a); val_free(sep); error_suave("dividir requiere strings",linea_llamada);} char *s=strdup(a.str); char *delim=strdup(sep.str); int count=1; for(char *t=s; *t; t++) if(*t==delim[0]) count++; Valor *elems=lg_gc_malloc(count*sizeof(Valor)); int idx=0; char *token=strtok(s, delim); while(token && idx<count){elems[idx++]=val_str(token); token=strtok(NULL, delim);} val_free(a); val_free(sep); free(s); free(delim); Valor r=val_lista(elems, idx); return r; }
     if(!strcmp(nombre_func,"unir")){ sp(); if(*p=='(') p++; Valor a=expr(); sp(); if(*p==',') p++; Valor sep=expr(); sp(); if(*p==')') p++; if(a.tipo!=T_LISTA || sep.tipo!=T_STR){val_free(a); val_free(sep); error_suave("unir requiere lista y string",linea_llamada);} WBuf wb={0}; for(int i=0;i<a.tam_lista;i++){ if(i>0) wb_add(&wb, sep.str); if(a.lista[i].tipo==T_STR) wb_add(&wb, a.lista[i].str?a.lista[i].str:""); else { char t[64]; snprintf(t,64,"%.15g",a.lista[i].num); wb_add(&wb, t); } } val_free(a); val_free(sep); Valor r=val_str(wb.d?wb.d:""); free(wb.d); return r; }
     // === FIN FUNCIONES DE TEXTO ===
@@ -1205,7 +1193,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     return r;
 }
 
-void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=0,pc=inicio; while(pc<fin_linea&&!retornando){ int cur=pc++; linea_actual=cur+1; if (lg_debug_activo && (lg_debug_step || lg_debug_es_break(linea_actual))) { lg_debug_step = 0; /* pause */ char _dbg[256]; for (;;) { fputs("(dbg) ", stdout); fflush(stdout); if (!fgets(_dbg, sizeof(_dbg), stdin)) return; if (!strncmp(_dbg, "paso", 4) || !strncmp(_dbg, "s", 1)) { lg_debug_step = 1; break; } if (!strncmp(_dbg, "continuar", 9) || !strncmp(_dbg, "c", 1)) { break; } if (!strncmp(_dbg, "pila", 4)) { for (int i = lg_pila_n - 1; i >= 0; i--) fprintf(stderr, "  %s linea %d\n", lg_pila_fn[i], lg_pila_linea[i]); continue; } if (!strncmp(_dbg, "imprimir ", 9)) { char _v[32]; sscanf(_dbg+9, "%31s", _v); Variable *_vv = buscar_var(_v); if (_vv) { imprimir_valor(_vv->val); putchar('\n'); } else fprintf(stderr, "variable no definida\n"); continue; } if (!strncmp(_dbg, "breakpoint ", 11)) { int _ln = 0; sscanf(_dbg+11, "%d", &_ln); if (lg_debug_nbreaks < 64) lg_debug_breaks[lg_debug_nbreaks++] = _ln; continue; } fputs("comandos: paso, continuar, imprimir VAR, breakpoint N, pila\n", stdout); } } p=g_L[cur]; if(lg_traza_activa){ fprintf(stderr, "[traza] %s:%d | %s\n", lg_archivo_actual?lg_archivo_actual:"-", cur+1, g_L[cur]); } sp(); if(kw(p,"imprimir")){p+=8; imprimir();} else if(kw(p,"leer")){p+=4; sp(); char s[32]; leer_nombre(s); char buf[1024]; fgets(buf,1024,stdin); buf[strcspn(buf,"\n")]=0; set_var(s, val_str(buf));} else if(kw(p,"retornar")){p+=8; sp(); valor_retorno=expr(); retornando=1; return;} else if(kw(p,"para")){ p+=4; sp(); char var_iter[32]; leer_nombre(var_iter); sp(); if(!kw(p,"en")){error_suave("se esperaba 'en' despues de variable",linea_actual); return;} p+=2; sp(); Valor col = expr(); int fin_bloque = buscar_fin(cur, 0); if(col.tipo==T_LISTA){ for(int i=0;i<col.tam_lista;i++){ set_var(var_iter, val_copy(col.lista[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else if(col.tipo==T_DICT){ for(int i=0;i<col.tam_dict;i++){ set_var(var_iter, val_str(col.dict_claves[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else { error_suave("'para' requiere lista o diccionario",linea_actual); } val_free(col); pc = fin_bloque + 1; } else if(kw(p,"intentar")){ int fin_intent = buscar_fin(cur, 1); int hay_captura = 0; int linea_captura = fin_intent; if(kw(g_L[fin_intent],"capturar")){ hay_captura = 1; linea_captura = fin_intent; fin_intent = buscar_fin(fin_intent, 0); } int nscopes_antes = nscopes; int pila_antes = lg_pila_n; if (try_depth < MAX_TRY_DEPTH && setjmp(try_stack[try_depth]) == 0){ try_depth++; int en_intentar_antes = en_intentar; en_intentar = 1; ejecutar_bloque(cur+1, linea_captura, 0); en_intentar = en_intentar_antes; try_depth--; pc = fin_intent + 1; } else { try_depth--; if(hay_captura){ while(nscopes > nscopes_antes) pop_scope(); lg_pila_n = pila_antes; set_var("error", val_str(mensaje_error)); ejecutar_bloque(linea_captura+1, fin_intent, 0); } pc = fin_intent + 1; } } else if(kw(p,"coincidir")) {
+void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=0,pc=inicio; while(pc<fin_linea&&!retornando){ int cur=pc++; linea_actual=cur+1; if (lg_debug_activo && (lg_debug_step || lg_debug_es_break(linea_actual))) { lg_debug_step = 0; /* pause */ char _dbg[256]; for (;;) { fputs("(dbg) ", stdout); fflush(stdout); if (!fgets(_dbg, sizeof(_dbg), stdin)) return; if (!strncmp(_dbg, "paso", 4) || !strncmp(_dbg, "s", 1)) { lg_debug_step = 1; break; } if (!strncmp(_dbg, "continuar", 9) || !strncmp(_dbg, "c", 1)) { break; } if (!strncmp(_dbg, "pila", 4)) { for (int i = lg_pila_n - 1; i >= 0; i--) fprintf(stderr, "  %s linea %d\n", lg_pila_fn[i], lg_pila_linea[i]); continue; } if (!strncmp(_dbg, "imprimir ", 9)) { char _v[32]; sscanf(_dbg+9, "%31s", _v); Variable *_vv = buscar_var(_v); if (_vv) { imprimir_valor(_vv->val); putchar('\n'); } else fprintf(stderr, "variable no definida\n"); continue; } if (!strncmp(_dbg, "breakpoint ", 11)) { int _ln = 0; sscanf(_dbg+11, "%d", &_ln); if (lg_debug_nbreaks < 64) lg_debug_breaks[lg_debug_nbreaks++] = _ln; continue; } fputs("comandos: paso, continuar, imprimir VAR, breakpoint N, pila\n", stdout); } } p=g_L[cur]; if(lg_traza_activa){ fprintf(stderr, "[traza] %s:%d | %s\n", lg_archivo_actual?lg_archivo_actual:"-", cur+1, g_L[cur]); } sp(); if(kw(p,"imprimir")){p+=8; imprimir();} else if(kw(p,"leer")){p+=4; sp(); char s[32]; leer_nombre(s); char buf[1024]; char *_fg=fgets(buf,1024,stdin); (void)_fg; buf[strcspn(buf,"\n")]=0; set_var(s, val_str(buf));} else if(kw(p,"retornar")){p+=8; sp(); valor_retorno=expr(); retornando=1; return;} else if(kw(p,"para")){ p+=4; sp(); char var_iter[32]; leer_nombre(var_iter); sp(); if(!kw(p,"en")){error_suave("se esperaba 'en' despues de variable",linea_actual); return;} p+=2; sp(); Valor col = expr(); int fin_bloque = buscar_fin(cur, 0); if(col.tipo==T_LISTA){ for(int i=0;i<col.tam_lista;i++){ set_var(var_iter, val_copy(col.lista[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else if(col.tipo==T_DICT){ for(int i=0;i<col.tam_dict;i++){ set_var(var_iter, val_str(col.dict_claves[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else { error_suave("'para' requiere lista o diccionario",linea_actual); } val_free(col); pc = fin_bloque + 1; } else if(kw(p,"intentar")){ volatile int fin_intent = buscar_fin(cur, 1); volatile int hay_captura = 0; volatile int linea_captura = fin_intent; if(kw(g_L[fin_intent],"capturar")){ hay_captura = 1; linea_captura = fin_intent; fin_intent = buscar_fin(fin_intent, 0); } volatile int nscopes_antes = nscopes; volatile int pila_antes = lg_pila_n; if (try_depth < MAX_TRY_DEPTH && setjmp(try_stack[try_depth]) == 0){ try_depth++; int en_intentar_antes = en_intentar; en_intentar = 1; ejecutar_bloque(cur+1, linea_captura, 0); en_intentar = en_intentar_antes; try_depth--; pc = fin_intent + 1; } else { try_depth--; if(hay_captura){ while(nscopes > nscopes_antes) pop_scope(); lg_pila_n = pila_antes; set_var("error", val_str(mensaje_error)); ejecutar_bloque(linea_captura+1, fin_intent, 0); } pc = fin_intent + 1; } } else if(kw(p,"coincidir")) {
         p += 10; sp();
         Valor _cv = expr();
         const char *_ctipo = lg_tipo_nombre(_cv);

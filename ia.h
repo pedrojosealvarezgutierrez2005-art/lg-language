@@ -6,7 +6,6 @@
 #include <string.h>
 #include <math.h>
 
-#define IA_MAX_MEMORIA 128
 
 typedef struct {
     int rows;
@@ -33,8 +32,9 @@ typedef struct {
     int activo;
 } IaMemEntry;
 
-static IaMemEntry g_ia_memoria[IA_MAX_MEMORIA];
+static IaMemEntry *g_ia_memoria = NULL;
 static int g_ia_mem_count = 0;
+static int g_ia_mem_cap = 0;
 
 static float ia_rand_f(float min_v, float max_v) {
     float r = (float)rand() / (float)RAND_MAX;
@@ -226,7 +226,14 @@ static int ia_mem_guardar(const char *clave, const char *valor) {
             return 1;
         }
     }
-    if (g_ia_mem_count >= IA_MAX_MEMORIA) return 0;
+    if (g_ia_mem_count >= g_ia_mem_cap) {
+        int nc = g_ia_mem_cap ? g_ia_mem_cap*2 : 16;
+        IaMemEntry *tmp = realloc(g_ia_memoria, nc*sizeof(IaMemEntry));
+        if (!tmp) return 0;
+        memset(tmp + g_ia_mem_cap, 0, (nc - g_ia_mem_cap)*sizeof(IaMemEntry));
+        g_ia_memoria = tmp;
+        g_ia_mem_cap = nc;
+    }
     snprintf(g_ia_memoria[g_ia_mem_count].clave, sizeof(g_ia_memoria[0].clave), "%s", clave);
     snprintf(g_ia_memoria[g_ia_mem_count].valor, sizeof(g_ia_memoria[0].valor), "%s", valor);
     g_ia_memoria[g_ia_mem_count].activo = 1;

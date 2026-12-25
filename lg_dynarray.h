@@ -1,4 +1,3 @@
-#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_DYNARRAY_H
 #define LG_DYNARRAY_H
 
@@ -31,7 +30,7 @@ static LgDynArray *lg_da_crear(size_t elem_size, size_t cap_inicial) {
 }
 
 /* Redimensiona la capacidad (interna). */
-static int lg_da_asegurar(LgDynArray *da, size_t n) {
+static __attribute__((unused)) int lg_da_asegurar(LgDynArray *da, size_t n) {
     if (!da) return -1;
     if (n <= da->cap) return 0;
     size_t nueva = da->cap ? da->cap : 8;
@@ -44,7 +43,7 @@ static int lg_da_asegurar(LgDynArray *da, size_t n) {
 }
 
 /* Agrega un elemento al final. */
-static int lg_da_agregar(LgDynArray *da, const void *elem) {
+static __attribute__((unused)) int lg_da_agregar(LgDynArray *da, const void *elem) {
     if (!da || !elem) return -1;
     if (lg_da_asegurar(da, da->count + 1) != 0) return -1;
     memcpy((char *)da->data + da->count * da->elem_size, elem, da->elem_size);
@@ -53,13 +52,13 @@ static int lg_da_agregar(LgDynArray *da, const void *elem) {
 }
 
 /* Obtiene puntero al elemento idx (NULL si fuera de rango). */
-static void *lg_da_obtener(LgDynArray *da, size_t idx) {
+static __attribute__((unused)) void *lg_da_obtener(LgDynArray *da, size_t idx) {
     if (!da || idx >= da->count) return NULL;
     return (char *)da->data + idx * da->elem_size;
 }
 
 /* Asigna elemento en idx (extiende si es necesario). */
-static int lg_da_asignar(LgDynArray *da, size_t idx, const void *elem) {
+static __attribute__((unused)) int lg_da_asignar(LgDynArray *da, size_t idx, const void *elem) {
     if (!da || !elem) return -1;
     if (idx >= da->count) {
         if (lg_da_asegurar(da, idx + 1) != 0) return -1;
@@ -74,12 +73,12 @@ static int lg_da_asignar(LgDynArray *da, size_t idx, const void *elem) {
 }
 
 /* Elimina el ultimo elemento. */
-static void lg_da_pop(LgDynArray *da) {
+static __attribute__((unused)) void lg_da_pop(LgDynArray *da) {
     if (da && da->count > 0) da->count--;
 }
 
 /* Libera el array y su buffer. */
-static void lg_da_liberar(LgDynArray *da) {
+static __attribute__((unused)) void lg_da_liberar(LgDynArray *da) {
     if (!da) return;
     free(da->data);
     free(da);

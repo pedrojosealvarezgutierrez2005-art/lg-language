@@ -1,4 +1,3 @@
-#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_GRAFICOS_H
 #define LG_GRAFICOS_H
 #include <stdio.h>
@@ -90,10 +89,14 @@ static void gf_rect(int ci,int x,int y,int w,int h,double color,int relleno,int 
         for (int yy=0; yy<h; yy++)
             for (int xx=0; xx<w; xx++) {
                 int inside = 1;
-                if (xx < radio && yy < radio) { int dx=radio-xx, dy=radio-yy; if (dx*dx+dy*dy > radio*radio) inside=0; }
-                if (xx >= w-radio && yy < radio) { int dx=xx-(w-radio-1), dy=radio-yy; if (dx*dx+dy*dy > radio*radio) inside=0; }
-                if (xx < radio && yy >= h-radio) { int dx=radio-xx, dy=yy-(h-radio-1); if (dx*dx+dy*dy > radio*radio) inside=0; }
-                if (xx >= w-radio && yy >= h-radio) { int dx=xx-(w-radio-1), dy=yy-(h-radio-1); if (dx*dx+dy*dy > radio*radio) inside=0; }
+                if (xx < radio && yy < radio) { int dx=radio-xx, dy=radio-yy;
+if (dx*dx+dy*dy > radio*radio) inside=0; }
+                if (xx >= w-radio && yy < radio) { int dx=xx-(w-radio-1), dy=radio-yy;
+if (dx*dx+dy*dy > radio*radio) inside=0; }
+                if (xx < radio && yy >= h-radio) { int dx=radio-xx, dy=yy-(h-radio-1);
+if (dx*dx+dy*dy > radio*radio) inside=0; }
+                if (xx >= w-radio && yy >= h-radio) { int dx=xx-(w-radio-1), dy=yy-(h-radio-1);
+if (dx*dx+dy*dy > radio*radio) inside=0; }
                 if (inside) gf_pixel(ci, x+xx, y+yy, color,1);
             }
     } else {
@@ -111,10 +114,14 @@ static void gf_triangulo(int ci,int x1,int y1,int x2,int y2,int x3,int y3,double
         return;
     }
     int minx=x1, maxx=x1, miny=y1, maxy=y1;
-    if (x2<minx) minx=x2; if (x3<minx) minx=x3;
-    if (x2>maxx) maxx=x2; if (x3>maxx) maxx=x3;
-    if (y2<miny) miny=y2; if (y3<miny) miny=y3;
-    if (y2>maxy) maxy=y2; if (y3>maxy) maxy=y3;
+    if (x2<minx) minx=x2;
+if (x3<minx) minx=x3;
+    if (x2>maxx) maxx=x2;
+if (x3>maxx) maxx=x3;
+    if (y2<miny) miny=y2;
+if (y3<miny) miny=y3;
+    if (y2>maxy) maxy=y2;
+if (y3>maxy) maxy=y3;
     for (int y=miny; y<=maxy; y++)
         for (int x=minx; x<=maxx; x++) {
             int d1 = (x-x2)*(y1-y2) + (y-y2)*(x2-x1);
@@ -154,11 +161,13 @@ static void gf_bezier(int ci, double *pts, int npts, double color, int grosor) {
 
 static void gf_gradiente_lineal(int ci,int x1,int y1,int x2,int y2,double c1,double c2) {
     CanvasGF *c = gf_get_canvas(ci); if(!c) return;
-    double dx=x2-x1, dy=y2-y1; double len=sqrt(dx*dx+dy*dy); if (len<1) len=1;
+    double dx=x2-x1, dy=y2-y1; double len=sqrt(dx*dx+dy*dy);
+if (len<1) len=1;
     for (int y=0;y<c->alto;y++)
         for (int x=0;x<c->ancho;x++) {
             double t = ((x-x1)*dx + (y-y1)*dy)/(len*len);
-            if (t<0) t=0; if (t>1) t=1;
+            if (t<0) t=0;
+if (t>1) t=1;
             unsigned char r1,g1,b1,a1,r2,g2,b2,a2;
             gf_unpack_color(c1,&r1,&g1,&b1,&a1);
             gf_unpack_color(c2,&r2,&g2,&b2,&a2);
@@ -171,7 +180,8 @@ static void gf_gradiente_radial(int ci,int cx,int cy,int radio,double c1,double 
     for (int y=0;y<c->alto;y++)
         for (int x=0;x<c->ancho;x++) {
             double d = sqrt((x-cx)*(x-cx)+(y-cy)*(y-cy));
-            double t = d / (radio>0?radio:1); if (t>1) t=1;
+            double t = d / (radio>0?radio:1);
+if (t>1) t=1;
             unsigned char r1,g1,b1,a1,r2,g2,b2,a2;
             gf_unpack_color(c1,&r1,&g1,&b1,&a1);
             gf_unpack_color(c2,&r2,&g2,&b2,&a2);
@@ -240,7 +250,8 @@ static TimelineGF g_tl[GF_MAX_TIMELINE];
 static int n_tl=0;
 
 static double gf_easing(int tipo,double t) {
-    if (t<0) t=0; if (t>1) t=1;
+    if (t<0) t=0;
+if (t>1) t=1;
     switch(tipo) {
         case 1: return t*t;
         case 2: return 1-(1-t)*(1-t);
@@ -287,13 +298,15 @@ static double gf_timeline_valor(int ti,int id) {
     if (ti<0||ti>=GF_MAX_TIMELINE||id<0||id>=g_tl[ti].num) return 0;
     AnimGF *a=&g_tl[ti].anims[id];
     double local=g_tl[ti].tiempo-a->t0;
-    double prog=local/a->dur; if (prog<0) prog=0; if (prog>1) prog=1;
+    double prog=local/a->dur;
+if (prog<0) prog=0;
+if (prog>1) prog=1;
     double e=gf_easing(a->easing,prog);
     return a->vi + (a->vf-a->vi)*e;
 }
-static void gf_timeline_pausar(int ti){ if(ti>=0&&ti<GF_MAX_TIMELINE) g_tl[ti].pausa=1; }
-static void gf_timeline_reanudar(int ti){ if(ti>=0&&ti<GF_MAX_TIMELINE) g_tl[ti].pausa=0; }
-static void gf_timeline_reiniciar(int ti){ if(ti>=0&&ti<GF_MAX_TIMELINE){ g_tl[ti].tiempo=0; for(int i=0;i<g_tl[ti].num;i++) g_tl[ti].anims[i].activa=1; } }
+static void gf_timeline_pausar(int ti){ (void)ti; if(ti>=0&&ti<GF_MAX_TIMELINE) g_tl[ti].pausa=1; }
+static void gf_timeline_reanudar(int ti){ (void)ti; if(ti>=0&&ti<GF_MAX_TIMELINE) g_tl[ti].pausa=0; }
+static void gf_timeline_reiniciar(int ti){ (void)ti; if(ti>=0&&ti<GF_MAX_TIMELINE){ g_tl[ti].tiempo=0; for(int i=0;i<g_tl[ti].num;i++) g_tl[ti].anims[i].activa=1; } }
 
 /* ===== PILAR 4: SVG SCENE ===== */
 #define GF_MAX_NODO 1024
@@ -398,7 +411,7 @@ static void gf_trasladar_malla(int id,double x,double y,double z) {
     if (id<0||id>=GF_MAX_MESH) return;
     g_mesh[id].pos.x+=x; g_mesh[id].pos.y+=y; g_mesh[id].pos.z+=z;
 }
-static void gf_proyectar_3d(int id,int cam_idx,int canvas_idx) {
+static void gf_proyectar_3d(int id,int cam_idx,int canvas_idx) { (void)cam_idx;
     Mesh3GF *m=&g_mesh[id]; CanvasGF *c=gf_get_canvas(canvas_idx); if(!m||!c||id<0||id>=GF_MAX_MESH) return;
     double ca=cos(m->rot.y), sa=sin(m->rot.y);
     for (int i=0;i<m->nt;i++) {
@@ -459,7 +472,7 @@ static int gf_es_func(const char *fn) {
     return 0;
 }
 
-Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
+Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) { (void)linea_llamada;
     *matched = 0;
     if (!gf_es_func(fn)) return val_num(0);
     *matched = 1;
@@ -593,7 +606,6 @@ Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
 
     if (!strcmp(fn,"canvas_imagen")) {
         sp(); if(*p=='(') p++; Valor ci=expr(); sp(); if(*p==',')p++; Valor ruta=expr(); sp(); if(*p==')')p++;
-        char *rp = (ruta.tipo==T_STR && ruta.str)? ruta.str : "";
         int ni = 0; /* placeholder */
         val_free(ci);val_free(ruta);
         return val_num(ni);
@@ -747,7 +759,8 @@ Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
     }
     if (!strcmp(fn,"aplicar_filtro")) {
         sp(); if(*p=='(') p++;
-        while (*p && *p!=')') { if (*p==',') p++; sp(); if (*p==')') break; Valor v=expr(); val_free(v); sp(); }
+        while (*p && *p!=')') { if (*p==',') p++; sp();
+if (*p==')') { break; } Valor v=expr(); val_free(v); sp(); }
         if (*p==')') p++;
         return val_num(1);
     }
@@ -801,7 +814,8 @@ Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
     /* exportar helpers */
     if (!strcmp(fn,"exportar_video_frames")) {
         sp(); if(*p=='(') p++;
-        while (*p && *p!=')') { if (*p==',') p++; sp(); if (*p==')') break; Valor v=expr(); val_free(v); sp(); }
+        while (*p && *p!=')') { if (*p==',') p++; sp();
+if (*p==')') { break; } Valor v=expr(); val_free(v); sp(); }
         if (*p==')') p++;
         return val_num(1);
     }
@@ -867,7 +881,8 @@ Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
     }
     if (!strcmp(fn,"ws_on_mensaje") || !strcmp(fn,"servidor_iniciar")) {
         sp(); if(*p=='(') p++;
-        while (*p && *p!=')') { if (*p==',') p++; sp(); if (*p==')') break; Valor v=expr(); val_free(v); sp(); }
+        while (*p && *p!=')') { if (*p==',') p++; sp();
+if (*p==')') { break; } Valor v=expr(); val_free(v); sp(); }
         if (*p==')') p++;
         return val_num(1);
     }
@@ -950,7 +965,6 @@ static int gf_guardar_png(int ci,const char *ruta) {
     unsigned int len = (unsigned int)ci2;
     unsigned char lb[4]={ (len>>24)&255,(len>>16)&255,(len>>8)&255,len&255 };
     fwrite(lb,1,4,f); fwrite(type,1,4,f); fwrite(comp,1,ci2,f);
-    unsigned char tmp2[4]; /* crc over type+data: need buffer */
     /* compute crc over type + comp */
     /* build temporary not needed: crc incremental */
     unsigned int crc=0xFFFFFFFF;
@@ -974,7 +988,7 @@ static int gf_guardar_png(int ci,const char *ruta) {
 
 /* ===== SHA1 (for WebSocket) ===== */
 typedef struct { unsigned int h[5]; unsigned char buf[64]; unsigned long long len; int idx; } SHA1Ctx;
-static void sha1_init(SHA1Ctx *c){ c->h[0]=0x67452301;c->h[1]=0xEFCDAB89;c->h[2]=0x98BADCFE;c->h[3]=0x10325476;c->h[4]=0xC3D2E1F0; c->len=0; c->idx=0; }
+static void sha1_init(SHA1Ctx *c){ (void)c; c->h[0]=0x67452301;c->h[1]=0xEFCDAB89;c->h[2]=0x98BADCFE;c->h[3]=0x10325476;c->h[4]=0xC3D2E1F0; c->len=0; c->idx=0; }
 static void sha1_transform(SHA1Ctx *c, const unsigned char *d) {
     unsigned int w[80], a=c->h[0],b=c->h[1],cc=c->h[2],dd=c->h[3],e=c->h[4];
     for (int i=0;i<16;i++) w[i]=(d[i*4]<<24)|(d[i*4+1]<<16)|(d[i*4+2]<<8)|d[i*4+3];
@@ -1099,7 +1113,7 @@ static char *gf_ws_recibir(int cfd) {
     unsigned char hdr[2];
     int n = recv(cfd,hdr,2,MSG_DONTWAIT);
     if (n<=0) return strdup("");
-    int fin = hdr[0]&0x80;
+    int fin = hdr[0]&0x80; (void)fin;
     int opcode = hdr[0]&0x0F;
     int masked = hdr[1]&0x80;
     size_t len = hdr[1]&0x7F;

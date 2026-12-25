@@ -1,3 +1,4 @@
+#define LG_COPY_STR(dst,src) do { size_t _lgcl=strlen(src); if (_lgcl >= sizeof(dst)) _lgcl = sizeof(dst)-1; memcpy(dst, src, _lgcl); (dst)[_lgcl]=0; } while(0)
 #pragma GCC diagnostic ignored "-Wunused-function"
 /* =====================================================================
  * LG / PJScript - Modulo "nivel 10" (lg_nivel10.h)
@@ -1070,7 +1071,7 @@ static Valor lg10_sugerencias(void) {
     for (int i = 0; i < lg10_npatrones; i++) {
         if (lg10_patrones[i].usos >= 3) {
             char buf[512];
-            snprintf(buf, sizeof(buf), "%s -> %s", lg10_patrones[i].nombre, lg10_patrones[i].sugerencia);
+            snprintf(buf, sizeof(buf), "%.63s -> %.63s", lg10_patrones[i].nombre, lg10_patrones[i].sugerencia);
             items[n++] = val_str(buf);
         }
     }
@@ -1119,7 +1120,7 @@ static Valor lg10_aprender_guardar(const char *ruta, int linea) {
     if (!f) { error_suave("aprender_guardar: no se pudo abrir el archivo", linea); return val_num(0); }
     for (int i = 0; i < lg10_npatrones; i++) {
         char nombre[64], sug[128];
-        snprintf(nombre, sizeof(nombre), "%s", lg10_patrones[i].nombre);
+        LG_COPY_STR(nombre, lg10_patrones[i].nombre);
         snprintf(sug, sizeof(sug), "%s", lg10_patrones[i].sugerencia);
         for (char *q = nombre; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r') *q = '/';
         for (char *q = sug; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r') *q = '/';

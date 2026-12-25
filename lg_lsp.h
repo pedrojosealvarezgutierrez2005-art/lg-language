@@ -11,10 +11,10 @@
 #include <string.h>
 #include <ctype.h>
 
-static char *lsp_doc_uri = NULL;
-static char *lsp_doc_text = NULL;
+static __attribute__((unused)) char *lsp_doc_uri = NULL;
+static __attribute__((unused)) char *lsp_doc_text = NULL;
 
-static void lsp_wb_add(char **d, size_t *n, size_t *cap, const char *s) {
+static __attribute__((unused)) void lsp_wb_add(char **d, size_t *n, size_t *cap, const char *s) {
     size_t l = strlen(s);
     if (*n + l + 1 > *cap) {
         *cap = *cap ? *cap * 2 : 256;
@@ -25,7 +25,7 @@ static void lsp_wb_add(char **d, size_t *n, size_t *cap, const char *s) {
     *n += l;
 }
 
-static void lsp_json_escape(char **d, size_t *n, size_t *cap, const char *s) {
+static __attribute__((unused)) void lsp_json_escape(char **d, size_t *n, size_t *cap, const char *s) {
     if (!s) s = "";
     lsp_wb_add(d, n, cap, "\"");
     for (const char *q = s; *q; q++) {
@@ -50,12 +50,12 @@ static void lsp_json_escape(char **d, size_t *n, size_t *cap, const char *s) {
     lsp_wb_add(d, n, cap, "\"");
 }
 
-static void lsp_send(const char *json) {
+static __attribute__((unused)) void lsp_send(const char *json) {
     printf("Content-Length: %d\r\n\r\n%s", (int)strlen(json), json);
     fflush(stdout);
 }
 
-static char *lsp_read_message(void) {
+static __attribute__((unused)) char *lsp_read_message(void) {
     char header[512];
     int content_length = 0;
     int found = 0;
@@ -73,26 +73,26 @@ static char *lsp_read_message(void) {
     return buf;
 }
 
-static Valor lsp_json_get(Valor v, const char *key) {
+static __attribute__((unused)) Valor lsp_json_get(Valor v, const char *key) {
     if (v.tipo != T_DICT) return val_num(0);
     int idx = buscar_clave_dict(&v, key);
     if (idx < 0) return val_num(0);
     return v.dict_vals[idx];
 }
 
-static char *lsp_json_get_str(Valor v, const char *key) {
+static __attribute__((unused)) char *lsp_json_get_str(Valor v, const char *key) {
     Valor x = lsp_json_get(v, key);
     if (x.tipo == T_STR && x.str) return strdup(x.str);
     return NULL;
 }
 
-static int lsp_json_get_int(Valor v, const char *key, int def) {
+static __attribute__((unused)) int lsp_json_get_int(Valor v, const char *key, int def) {
     Valor x = lsp_json_get(v, key);
     if (x.tipo == T_NUM) return (int)x.num;
     return def;
 }
 
-static void lsp_publish_diagnostics(const char *uri) {
+static __attribute__((unused)) void lsp_publish_diagnostics(const char *uri) {
     Valor an = lg7_analizar(lsp_doc_text ? lsp_doc_text : "");
     char *out = NULL; size_t n = 0, cap = 0;
     lsp_wb_add(&out, &n, &cap, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/publishDiagnostics\",\"params\":{\"uri\":");
@@ -111,7 +111,7 @@ static void lsp_publish_diagnostics(const char *uri) {
             if (line < 1) line = 1;
             if (!first) lsp_wb_add(&out, &n, &cap, ",");
             first = 0;
-            char tmp[64];
+            char tmp[128];
             snprintf(tmp, sizeof(tmp), "{\"range\":{\"start\":{\"line\":%d,\"character\":0},\"end\":{\"line\":%d,\"character\":0}},\"severity\":1,\"message\":", line - 1, line - 1);
             lsp_wb_add(&out, &n, &cap, tmp);
             lsp_json_escape(&out, &n, &cap, msg);
@@ -130,7 +130,7 @@ static void lsp_publish_diagnostics(const char *uri) {
             if (line < 1) line = 1;
             if (!first) lsp_wb_add(&out, &n, &cap, ",");
             first = 0;
-            char tmp[64];
+            char tmp[128];
             snprintf(tmp, sizeof(tmp), "{\"range\":{\"start\":{\"line\":%d,\"character\":0},\"end\":{\"line\":%d,\"character\":0}},\"severity\":2,\"message\":", line - 1, line - 1);
             lsp_wb_add(&out, &n, &cap, tmp);
             lsp_json_escape(&out, &n, &cap, msg);
@@ -143,7 +143,7 @@ static void lsp_publish_diagnostics(const char *uri) {
     free(out);
 }
 
-static void lsp_run(void) {
+static __attribute__((unused)) void lsp_run(void) {
     setbuf(stdout, NULL);
     setbuf(stdin, NULL);
     for (;;) {
@@ -159,7 +159,7 @@ static void lsp_run(void) {
             char *out = NULL; size_t n = 0, cap = 0;
             lsp_wb_add(&out, &n, &cap, "{\"jsonrpc\":\"2.0\"");
             if (has_id) {
-                char tmp[64];
+                char tmp[128];
                 if (idv.tipo == T_NUM) snprintf(tmp, sizeof(tmp), ",\"id\":%g", idv.num);
                 else { /* str id */ lsp_wb_add(&out, &n, &cap, ",\"id\":"); lsp_json_escape(&out, &n, &cap, idv.str); tmp[0]=0; }
                 if (tmp[0]) lsp_wb_add(&out, &n, &cap, tmp);
@@ -195,7 +195,7 @@ static void lsp_run(void) {
             char *out = NULL; size_t n = 0, cap = 0;
             lsp_wb_add(&out, &n, &cap, "{\"jsonrpc\":\"2.0\"");
             if (has_id) {
-                char tmp[64];
+                char tmp[128];
                 if (idv.tipo == T_NUM) { snprintf(tmp, sizeof(tmp), ",\"id\":%g", idv.num); lsp_wb_add(&out, &n, &cap, tmp); }
                 else { lsp_wb_add(&out, &n, &cap, ",\"id\":"); lsp_json_escape(&out, &n, &cap, idv.str); }
             }
@@ -220,7 +220,7 @@ static void lsp_run(void) {
             char *out = NULL; size_t n = 0, cap = 0;
             lsp_wb_add(&out, &n, &cap, "{\"jsonrpc\":\"2.0\"");
             if (has_id) {
-                if (idv.tipo == T_NUM) { char tmp[64]; snprintf(tmp, sizeof(tmp), ",\"id\":%g", idv.num); lsp_wb_add(&out, &n, &cap, tmp); }
+                if (idv.tipo == T_NUM) { char tmp[128]; snprintf(tmp, sizeof(tmp), ",\"id\":%g", idv.num); lsp_wb_add(&out, &n, &cap, tmp); }
                 else { lsp_wb_add(&out, &n, &cap, ",\"id\":"); lsp_json_escape(&out, &n, &cap, idv.str); }
             }
             lsp_wb_add(&out, &n, &cap, ",\"result\":null}");

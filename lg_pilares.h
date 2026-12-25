@@ -1,4 +1,3 @@
-#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_PILARES_H
 #define LG_PILARES_H
 
@@ -56,10 +55,10 @@ typedef struct TareaAsync {
 } TareaAsync;
 
 static TareaAsync **tareas_async = NULL;
-static int n_tareas_async = 0;
-static int cap_tareas_async = 0;
+static __attribute__((unused)) int n_tareas_async = 0;
+static __attribute__((unused)) int cap_tareas_async = 0;
 
-static void encolar_tarea(TareaAsync *t) {
+static __attribute__((unused)) void encolar_tarea(TareaAsync *t) {
     if (n_tareas_async >= cap_tareas_async) {
         cap_tareas_async = cap_tareas_async ? cap_tareas_async * 2 : 8;
         tareas_async = realloc(tareas_async, cap_tareas_async * sizeof(TareaAsync *));
@@ -67,7 +66,7 @@ static void encolar_tarea(TareaAsync *t) {
     tareas_async[n_tareas_async++] = t;
 }
 
-static void ejecutar_tarea(TareaAsync *t) {
+static __attribute__((unused)) void ejecutar_tarea(TareaAsync *t) {
     if (t->ejecutada) return;
     t->ejecutada = 1;
     void *f = lg_ast_buscar_func_pub(t->fn);
@@ -94,7 +93,7 @@ static void ejecutar_tarea(TareaAsync *t) {
     pop_scope();
 }
 
-static void bombear_planificador(void) {
+static __attribute__((unused)) void bombear_planificador(void) {
     for (int i = 0; i < n_tareas_async; i++) {
         if (!tareas_async[i]->ejecutada) {
             ejecutar_tarea(tareas_async[i]);
@@ -147,13 +146,13 @@ static Tensor *tensor_nuevo(int *dims, int nd) {
     return t;
 }
 
-static int tensor_flat_index(Tensor *t, int *idxs) {
+static __attribute__((unused)) int tensor_flat_index(Tensor *t, int *idxs) {
     int flat = 0;
     for (int i = 0; i < t->num_dims; i++) flat = flat * t->dims[i] + idxs[i];
     return flat;
 }
 
-static void tensor_indices_from_flat(Tensor *t, int flat, int *idxs) {
+static __attribute__((unused)) void tensor_indices_from_flat(Tensor *t, int flat, int *idxs) {
     int rem = flat;
     for (int i = t->num_dims - 1; i >= 0; i--) {
         idxs[i] = rem % t->dims[i];
@@ -175,7 +174,7 @@ static Tensor *tensor_copiar(Tensor *src) {
     return t;
 }
 
-static Valor tensor_a_valor(Tensor *t) {
+static __attribute__((unused)) Valor tensor_a_valor(Tensor *t) {
     Valor v = val_num(0);
     v.tipo = T_TENSOR;
     v.tens = t;
@@ -183,7 +182,7 @@ static Valor tensor_a_valor(Tensor *t) {
 }
 
 /* broadcast shape calc */
-static int *broadcast_shapes(int *a, int na, int *b, int nb, int *out_nd) {
+static __attribute__((unused)) int *broadcast_shapes(int *a, int na, int *b, int nb, int *out_nd) {
     int n = na > nb ? na : nb;
     int *res = malloc(n * sizeof(int));
     for (int i = 0; i < n; i++) {
@@ -196,7 +195,7 @@ static int *broadcast_shapes(int *a, int na, int *b, int nb, int *out_nd) {
     return res;
 }
 
-static int broadcast_index(Tensor *t, int *full_idxs, int full_nd) {
+static __attribute__((unused)) int broadcast_index(Tensor *t, int *full_idxs, int full_nd) {
     /* map full index to t flat, treating size-1 dims as 0 */
     int idxs[16];
     int off = full_nd - t->num_dims;
@@ -254,7 +253,6 @@ static Tensor *tensor_matmul(Tensor *a, Tensor *b) {
     int k = a->dims[a->num_dims-1];
     int n = b->dims[b->num_dims-1];
     if (b->dims[b->num_dims-2] != k) return tensor_multiplicar_elem(a, b);
-    int nd = a->num_dims; /* assume 2D */
     int dims[2] = {m, n};
     Tensor *r = tensor_nuevo(dims, 2);
     for (int i = 0; i < m; i++)
@@ -327,7 +325,7 @@ static Tensor *tensor_mse_t(Tensor *a, Tensor *b) {
     return r;
 }
 
-static Valor tensor_a_lista(Tensor *t) {
+static __attribute__((unused)) Valor tensor_a_lista(Tensor *t) {
     if (!t) return val_lista(NULL, 0);
     Valor *vs = malloc(t->total_elementos * sizeof(Valor));
     for (int i = 0; i < t->total_elementos; i++) vs[i] = val_num(t->data[i]);
@@ -355,9 +353,9 @@ typedef struct CintaGrad {
 } CintaGrad;
 
 static CintaGrad *cinta_global = NULL;
-static int grad_activo = 0;
+static __attribute__((unused)) int grad_activo = 0;
 
-static void cinta_agregar(NodoGrad *n) {
+static __attribute__((unused)) void cinta_agregar(NodoGrad *n) {
     if (!cinta_global) { cinta_global = calloc(1, sizeof(CintaGrad)); }
     if (cinta_global->num_nodos >= cinta_global->capacidad) {
         cinta_global->capacidad = cinta_global->capacidad ? cinta_global->capacidad * 2 : 16;
@@ -379,12 +377,12 @@ static Tensor *tensor_zeros_like(Tensor *src) {
     return t;
 }
 
-static void tensor_sumar_en_lugar(Tensor *a, Tensor *b) {
+static __attribute__((unused)) void tensor_sumar_en_lugar(Tensor *a, Tensor *b) {
     if (!a || !b || a->total_elementos != b->total_elementos) return;
     for (int i = 0; i < a->total_elementos; i++) a->data[i] += b->data[i];
 }
 
-static int broadcast_flat_index(Tensor *in, Tensor *out, int out_flat) {
+static __attribute__((unused)) int broadcast_flat_index(Tensor *in, Tensor *out, int out_flat) {
     if (!in || !out) return 0;
     if (in->total_elementos == 1) return 0;
     int *oc = malloc(out->num_dims * sizeof(int));
@@ -401,7 +399,7 @@ static int broadcast_flat_index(Tensor *in, Tensor *out, int out_flat) {
     return flat;
 }
 
-static void backward_suma(NodoGrad *nodo) {
+static __attribute__((unused)) void backward_suma(NodoGrad *nodo) {
     if (!nodo->gradiente) return;
     for (int i = 0; i < nodo->num_padres; i++) {
         NodoGrad *p = nodo->padres[i];
@@ -415,7 +413,7 @@ static void backward_suma(NodoGrad *nodo) {
     }
 }
 
-static void backward_mse(NodoGrad *nodo) {
+static __attribute__((unused)) void backward_mse(NodoGrad *nodo) {
     if (nodo->num_padres < 1) return;
     NodoGrad *ppred = nodo->padres[0];
     if (!ppred || !ppred->valor) return;
@@ -431,7 +429,7 @@ static void backward_mse(NodoGrad *nodo) {
     }
 }
 
-static void backward_mul(NodoGrad *nodo) {
+static __attribute__((unused)) void backward_mul(NodoGrad *nodo) {
     if (nodo->num_padres < 2) return;
     NodoGrad *pa = nodo->padres[0];
     NodoGrad *pb = nodo->padres[1];
@@ -449,7 +447,7 @@ static void backward_mul(NodoGrad *nodo) {
     }
 }
 
-static void iniciar_grad(void) {
+static __attribute__((unused)) void iniciar_grad(void) {
     if (cinta_global) {
         /* liberar nodos anteriores */
         for (int i = 0; i < cinta_global->num_nodos; i++) {
@@ -468,11 +466,11 @@ static void iniciar_grad(void) {
     grad_activo = 1;
 }
 
-static void detener_grad(void) {
+static __attribute__((unused)) void detener_grad(void) {
     grad_activo = 0;
 }
 
-static void tensor_con_grad(Valor t) {
+static __attribute__((unused)) void tensor_con_grad(Valor t) {
     if (t.tipo != T_TENSOR || !t.tens) return;
     if (t.tens->grad_node) return;
     NodoGrad *n = calloc(1, sizeof(NodoGrad));
@@ -487,7 +485,7 @@ static void tensor_con_grad(Valor t) {
     cinta_agregar(n);
 }
 
-static void backward(Valor res) {
+static __attribute__((unused)) void backward(Valor res) {
     if (res.tipo != T_TENSOR || !res.tens || !res.tens->grad_node) return;
     NodoGrad *root = res.tens->grad_node;
     if (!root->gradiente) root->gradiente = tensor_zeros_like(root->valor);
@@ -500,7 +498,7 @@ static void backward(Valor res) {
     }
 }
 
-static Valor gradiente_de(Valor t) {
+static __attribute__((unused)) Valor gradiente_de(Valor t) {
     if (t.tipo != T_TENSOR || !t.tens || !t.tens->grad_node) return val_num(0);
     NodoGrad *n = t.tens->grad_node;
     if (!n->gradiente) return val_num(0);
@@ -521,7 +519,7 @@ int lg_pilares_imprimir_si_tensor(Valor v) {
     return 0;
 }
 
-static int valor_a_dims(Valor v, int *dims, int *nd) {
+static __attribute__((unused)) int valor_a_dims(Valor v, int *dims, int *nd) {
     if (v.tipo != T_LISTA) return 0;
     *nd = v.tam_lista;
     for (int i = 0; i < v.tam_lista; i++) dims[i] = (int)v.lista[i].num;
@@ -799,7 +797,7 @@ Valor lg_pilares_dispatch(const char *fn, int *matched, int linea_llamada) {
         pr->estado = 0;
         FILE *f = fopen(a.str, "r");
         char buf[1<<16]; buf[0]=0;
-        if (f) { fread(buf,1,(1<<16)-1,f); fclose(f); }
+        if (f) { size_t _fr=fread(buf,1,(1<<16)-1,f); (void)_fr; fclose(f); }
         pr->valor = val_str(buf);
         pr->estado = 1;
         val_free(a);

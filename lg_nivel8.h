@@ -2656,7 +2656,7 @@ static int lg8_dbg_step = 0;
 static int lg8_dbg_next = 0;
 static int lg8_dbg_next_depth = 0;
 
-static void lg8_dbg_cmd(Lg8VM *vm, int linea) {
+static void lg8_dbg_cmd(Lg8VM *vm, int linea) { (void)linea;
     Lg8Modulo *m = vm->mod;
     for (;;) {
         char cmd[256];

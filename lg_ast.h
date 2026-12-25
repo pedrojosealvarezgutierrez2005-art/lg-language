@@ -1,4 +1,4 @@
-#pragma GCC diagnostic ignored "-Wunused-function"
+#define LG_COPY_STR(dst,src) do { size_t _lgcl=strlen(src); if (_lgcl >= sizeof(dst)) _lgcl = sizeof(dst)-1; memcpy(dst, src, _lgcl); (dst)[_lgcl]=0; } while(0)
 #ifndef LG_AST_H
 #define LG_AST_H
 
@@ -67,9 +67,9 @@ typedef struct Nodo {
  * LEXER
  * ============================================================ */
 static Token *lg_tokens = NULL;
-static int lg_ntok = 0, lg_tokpos = 0;
+static __attribute__((unused)) int lg_ntok = 0, lg_tokpos = 0;
 
-static int lg_es_palabra_clave(const char *s) {
+static __attribute__((unused)) int lg_es_palabra_clave(const char *s) {
     const char *kws[] = {"si","sino","fin","mientras","para","en","funcion","retornar","imprimir","asincrona","esperar",NULL};
     for (int i=0;kws[i];i++) if(!strcmp(s,kws[i])) return 1;
     return 0;
@@ -90,7 +90,7 @@ static TokTipo lg_kw_tipo(const char *s) {
     return TOK_IDENT;
 }
 
-static void lg_lex(const char *src) {
+static __attribute__((unused)) void lg_lex(const char *src) {
     /* contar tokens aproximado */
     int cap = 1 << 16;
     lg_tokens = calloc(cap, sizeof(Token));
@@ -124,7 +124,7 @@ static void lg_lex(const char *src) {
                     }
                     i++;
                 } else {
-                    if(j<255) buf[j++]=src[i]; i++;
+                    if(j<255){ buf[j++]=src[i]; } i++;
                 }
             }
             if(src[i]==q) i++;
@@ -168,15 +168,17 @@ int lg_pilares_es_pilar(const char *fn);
 Valor lg_pilares_esperar_promesa(void *pr);
 int lg_pilares_imprimir_si_tensor(Valor v);
 static Token lg_peek(void) { if (lg_tokpos < lg_ntok) return lg_tokens[lg_tokpos]; Token t; t.tipo=TOK_EOF; t.texto[0]=0; t.num=0; t.linea=0; t.columna=0; return t; }
-static Token lg_next(void) { Token t = lg_peek(); if (lg_tokpos < lg_ntok) lg_tokpos++; return t; }
-static int lg_match(TokTipo t) { if (lg_peek().tipo==t) { lg_next(); return 1; } return 0; }
+static Token lg_next(void) { Token t = lg_peek();
+if (lg_tokpos < lg_ntok) { lg_tokpos++; } return t; }
+static __attribute__((unused)) int lg_match(TokTipo t) { (void)t;
+if (lg_peek().tipo==t) { lg_next(); return 1; } return 0; }
 
 /* ============================================================
  * AST FUNCTIONS REGISTRY
  * ============================================================ */
 typedef struct { char nombre[64]; char params[10][64]; int nparams; struct Nodo *cuerpo; int es_async; } LgAstFunc;
 static LgAstFunc lg_ast_funcs[256];
-static int lg_ast_nfuncs = 0;
+static __attribute__((unused)) int lg_ast_nfuncs = 0;
 
 static LgAstFunc *lg_ast_buscar_func(const char *nombre) {
     for (int i = 0; i < lg_ast_nfuncs; i++) if (!strcmp(lg_ast_funcs[i].nombre, nombre)) return &lg_ast_funcs[i];
@@ -186,21 +188,21 @@ static LgAstFunc *lg_ast_buscar_func(const char *nombre) {
 /* ============================================================
  * PARSER (recursive descent) -> AST
  * ============================================================ */
-static Nodo *lg_parse_expr(void);
-static Nodo *lg_parse_stmt(void);
+static __attribute__((unused)) Nodo *lg_parse_expr(void);
+static __attribute__((unused)) Nodo *lg_parse_stmt(void);
 static Token lg_peek2(void);
 
-static Nodo *lg_nodo_nuevo(NodoTipo t, int linea) {
+static __attribute__((unused)) Nodo *lg_nodo_nuevo(NodoTipo t, int linea) {
     Nodo *n = calloc(1,sizeof(Nodo));
     n->tipo=t; n->linea=linea;
     return n;
 }
 
 static Expr *lg_expr_num(double v) { Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_NUM; e->num=v; return e; }
-static Expr *lg_expr_str(const char *s) { Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_STR; strncpy(e->str,s,255); return e; }
-static Expr *lg_expr_var(const char *s) { Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_VAR; strncpy(e->var,s,63); return e; }
+static Expr *lg_expr_str(const char *s) { Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_STR; LG_COPY_STR(e->str, s); return e; }
+static Expr *lg_expr_var(const char *s) { Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_VAR; LG_COPY_STR(e->var, s); return e; }
 
-static Nodo *lg_parse_primary(void) {
+static __attribute__((unused)) Nodo *lg_parse_primary(void) {
     if (lg_peek().tipo == TOK_ESPERAR) {
         Token t = lg_next();
         Nodo *n = lg_nodo_nuevo(N_EXPR, t.linea);
@@ -216,11 +218,12 @@ static Nodo *lg_parse_primary(void) {
     if (t.tipo==TOK_STR) { lg_next(); Nodo *n=lg_nodo_nuevo(N_EXPR,t.linea); n->expr=lg_expr_str(t.texto); return n; }
     if (t.tipo==TOK_IDENT) { lg_next(); /* llamada? */ if (lg_peek().tipo==TOK_LPAREN) {
             lg_next();
-            Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_LLAMADA; strncpy(e->fn,t.texto,63);
+            Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_LLAMADA; LG_COPY_STR(e->fn, t.texto);
             int cap=0;
             while (lg_peek().tipo!=TOK_RPAREN && lg_peek().tipo!=TOK_EOF) {
                 if (e->nargs>=cap) { cap=cap?cap*2:4; e->args=realloc(e->args,cap*sizeof(Expr*)); }
-                Nodo *arg=lg_parse_expr(); e->args[e->nargs++]=arg?arg->expr:NULL; if (arg) { arg->expr=NULL; free(arg); } if (lg_peek().tipo==TOK_COMMA) lg_next();
+                Nodo *arg=lg_parse_expr(); e->args[e->nargs++]=arg?arg->expr:NULL;
+if (arg) { arg->expr=NULL; free(arg); } if (lg_peek().tipo==TOK_COMMA) lg_next();
             }
             lg_match(TOK_RPAREN);
             Nodo *n=lg_nodo_nuevo(N_EXPR,t.linea); n->expr=e; return n;
@@ -234,9 +237,9 @@ static Nodo *lg_parse_primary(void) {
         while (lg_peek().tipo!=TOK_RBRACKET && lg_peek().tipo!=TOK_EOF) {
             if (e->nelems>= (e->nelems?0:0)+1) { /* grow */ }
             /* simple grow */
-            int cap = e->nelems+1;
             e->elems=realloc(e->elems, (e->nelems+1)*sizeof(Expr*));
-            Nodo *el=lg_parse_expr(); e->elems[e->nelems++]=el?el->expr:NULL; if (el) { el->expr=NULL; free(el); }
+            Nodo *el=lg_parse_expr(); e->elems[e->nelems++]=el?el->expr:NULL;
+if (el) { el->expr=NULL; free(el); }
             if (lg_peek().tipo==TOK_COMMA) lg_next();
         }
         lg_match(TOK_RBRACKET);
@@ -245,7 +248,7 @@ static Nodo *lg_parse_primary(void) {
     return NULL;
 }
 
-static Nodo *lg_parse_mul(void) {
+static __attribute__((unused)) Nodo *lg_parse_mul(void) {
     Nodo *n=lg_parse_primary();
     while (lg_peek().tipo==TOK_OP && (!strcmp(lg_peek().texto,"*")||!strcmp(lg_peek().texto,"/")||!strcmp(lg_peek().texto,"%"))) {
         Token t=lg_next();
@@ -261,7 +264,7 @@ static Nodo *lg_parse_mul(void) {
     return n;
 }
 
-static Nodo *lg_parse_add(void) {
+static __attribute__((unused)) Nodo *lg_parse_add(void) {
     Nodo *n=lg_parse_mul();
     while (lg_peek().tipo==TOK_OP && (!strcmp(lg_peek().texto,"+")||!strcmp(lg_peek().texto,"-"))) {
         Token t=lg_next();
@@ -277,7 +280,7 @@ static Nodo *lg_parse_add(void) {
     return n;
 }
 
-static Nodo *lg_parse_cmp(void) {
+static __attribute__((unused)) Nodo *lg_parse_cmp(void) {
     Nodo *n=lg_parse_add();
     while (lg_peek().tipo==TOK_OP && (!strcmp(lg_peek().texto,">")||!strcmp(lg_peek().texto,"<")||!strcmp(lg_peek().texto,">=")||!strcmp(lg_peek().texto,"<=")||!strcmp(lg_peek().texto,"==")||!strcmp(lg_peek().texto,"!="))) {
         Token t=lg_next();
@@ -293,10 +296,10 @@ static Nodo *lg_parse_cmp(void) {
     return n;
 }
 
-static Nodo *lg_parse_or(void);
-static Nodo *lg_parse_and(void);
-static Nodo *lg_parse_expr(void) { return lg_parse_or(); }
-static Nodo *lg_parse_or(void) {
+static __attribute__((unused)) Nodo *lg_parse_or(void);
+static __attribute__((unused)) Nodo *lg_parse_and(void);
+static __attribute__((unused)) Nodo *lg_parse_expr(void) { return lg_parse_or(); }
+static __attribute__((unused)) Nodo *lg_parse_or(void) {
     Nodo *n = lg_parse_and();
     while (lg_peek().tipo==TOK_OP && !strcmp(lg_peek().texto,"||")) {
         Token t = lg_next();
@@ -311,7 +314,7 @@ static Nodo *lg_parse_or(void) {
     }
     return n;
 }
-static Nodo *lg_parse_and(void) {
+static __attribute__((unused)) Nodo *lg_parse_and(void) {
     Nodo *n = lg_parse_cmp();
     while (lg_peek().tipo==TOK_OP && !strcmp(lg_peek().texto,"&&")) {
         Token t = lg_next();
@@ -327,12 +330,12 @@ static Nodo *lg_parse_and(void) {
     return n;
 }
 
-static void lg_bloque_add(Nodo *bloque, Nodo *stmt) {
+static __attribute__((unused)) void lg_bloque_add(Nodo *bloque, Nodo *stmt) {
     if (bloque->nstmts>=bloque->capstmts) { bloque->capstmts=bloque->capstmts?bloque->capstmts*2:8; bloque->stmts=realloc(bloque->stmts,bloque->capstmts*sizeof(Nodo*)); }
     bloque->stmts[bloque->nstmts++]=stmt;
 }
 
-static Nodo *lg_parse_stmt(void) {
+static __attribute__((unused)) Nodo *lg_parse_stmt(void) {
     Token t = lg_peek();
     if (t.tipo==TOK_NL) { lg_next(); return NULL; }
     if (t.tipo==TOK_IMPRIMIR) {
@@ -348,7 +351,7 @@ static Nodo *lg_parse_stmt(void) {
 }
 
 /* We'll implement a cleaner statement parser instead: */
-static Nodo *lg_parse_statement(void) {
+static __attribute__((unused)) Nodo *lg_parse_statement(void) {
     /* skip newlines */
     while (lg_peek().tipo==TOK_NL) lg_next();
     int es_async_flag = 0;
@@ -362,7 +365,7 @@ static Nodo *lg_parse_statement(void) {
         lg_next();
         Nodo *n = lg_nodo_nuevo(N_FUNCION, t.linea);
         n->es_async = es_async_flag;
-        strncpy(n->nombre, tn.texto, 63);
+        LG_COPY_STR(n->nombre, tn.texto);
         if (lg_peek().tipo == TOK_LPAREN) {
             lg_next();
             while (lg_peek().tipo != TOK_RPAREN && lg_peek().tipo != TOK_EOF) {
@@ -370,7 +373,7 @@ static Nodo *lg_parse_statement(void) {
                     Token tp = lg_next();
                     if (!n->params) n->params = calloc(4, sizeof(Expr*));
                     n->params = realloc(n->params, (n->nparams+1)*sizeof(Expr*));
-                    Expr *e = calloc(1, sizeof(Expr)); e->tipo = E_VAR; strncpy(e->var, tp.texto, 63);
+                    Expr *e = calloc(1, sizeof(Expr)); e->tipo = E_VAR; LG_COPY_STR(e->var, tp.texto);
                     n->params[n->nparams++] = e;
                 }
                 if (lg_peek().tipo == TOK_COMMA) lg_next();
@@ -464,7 +467,7 @@ static Nodo *lg_parse_statement(void) {
         lg_next();
         if (lg_peek().tipo == TOK_EN) lg_next();
         Nodo *n = lg_nodo_nuevo(N_PARA, t.linea);
-        strncpy(n->var, tv.texto, 63);
+        LG_COPY_STR(n->var, tv.texto);
         Nodo *e = lg_parse_expr();
         n->iter = e ? e->expr : NULL;
         if (e) { e->expr = NULL; free(e); }
@@ -488,7 +491,8 @@ static Nodo *lg_parse_statement(void) {
         /* skip until matching fin */
         int d = 0;
         while (lg_peek().tipo != TOK_EOF) {
-            if (lg_peek().tipo == TOK_FIN) { lg_next(); if (d == 0) break; d--; }
+            if (lg_peek().tipo == TOK_FIN) { lg_next();
+if (d == 0) { break; } d--; }
             else { if (lg_peek().tipo == TOK_SI || lg_peek().tipo == TOK_MIENTRAS || lg_peek().tipo == TOK_PARA || lg_peek().tipo == TOK_FUNCION) d++; lg_next(); }
         }
         return NULL;
@@ -514,7 +518,7 @@ static Nodo *lg_parse_statement(void) {
             lg_next(); /* ident */
             lg_next(); /* = */
             Nodo *n=lg_nodo_nuevo(N_ASIGN,t.linea);
-            strncpy(n->nombre,t.texto,63);
+            LG_COPY_STR(n->nombre, t.texto);
             Nodo *e=lg_parse_expr();
             n->expr = e ? e->expr : NULL;
             if (e) { e->expr=NULL; free(e); }
@@ -529,7 +533,7 @@ static Nodo *lg_parse_statement(void) {
 /* helper peek2 */
 static Token lg_peek2(void) { if (lg_tokpos+1 < lg_ntok) return lg_tokens[lg_tokpos+1]; Token t; t.tipo=TOK_EOF; t.texto[0]=0; t.num=0; t.linea=0; t.columna=0; return t; }
 
-static Nodo *lg_parse_programa(void) {
+static __attribute__((unused)) Nodo *lg_parse_programa(void) {
     Nodo *p=lg_nodo_nuevo(N_PROGRAMA,1);
     while (lg_peek().tipo!=TOK_EOF) {
         while (lg_peek().tipo==TOK_NL) lg_next();
@@ -562,10 +566,10 @@ double expr_eval_placeholder(void);
 
 /* We need expr evaluation. We'll implement a mini evaluator using existing val_* and buscar_var/set_var. */
 
-static Valor lg_ast_eval_expr(Expr *e);
-static void lg_ast_exec(Nodo *n);
+static __attribute__((unused)) Valor lg_ast_eval_expr(Expr *e);
+static __attribute__((unused)) void lg_ast_exec(Nodo *n);
 
-static void lg_ast_val_src(Valor v, char *buf, size_t max) {
+static __attribute__((unused)) void lg_ast_val_src(Valor v, char *buf, size_t max) {
     size_t len = strlen(buf);
     if (v.tipo == T_NUM) {
         snprintf(buf + len, max - len, "%.15g", v.num);
@@ -607,7 +611,7 @@ static void lg_ast_val_src(Valor v, char *buf, size_t max) {
     }
 }
 
-static Valor lg_ast_llamar(const char *fn, Expr **args, int nargs) {
+static __attribute__((unused)) Valor lg_ast_llamar(const char *fn, Expr **args, int nargs) {
     LgAstFunc *f = lg_ast_buscar_func(fn);
     if (f && f->es_async) {
         /* programar corrutina y devolver promesa */
@@ -672,7 +676,7 @@ static Valor lg_ast_llamar(const char *fn, Expr **args, int nargs) {
     return r;
 }
 
-static Valor lg_ast_eval_expr(Expr *e) {
+static __attribute__((unused)) Valor lg_ast_eval_expr(Expr *e) {
     if (!e) return val_num(0);
     switch (e->tipo) {
         case E_NUM: return val_num(e->num);
@@ -730,7 +734,7 @@ static Valor lg_ast_eval_expr(Expr *e) {
     }
 }
 
-static void lg_ast_exec(Nodo *n) {
+static __attribute__((unused)) void lg_ast_exec(Nodo *n) {
     if (!n) return;
     switch (n->tipo) {
         case N_PROGRAMA:
@@ -811,10 +815,10 @@ static void lg_ast_exec(Nodo *n) {
         case N_FUNCION: {
             if (lg_ast_nfuncs < 256) {
                 LgAstFunc *f = &lg_ast_funcs[lg_ast_nfuncs++];
-                strncpy(f->nombre, n->nombre, 63);
+                LG_COPY_STR(f->nombre, n->nombre);
                 f->nparams = n->nparams;
                 for (int i = 0; i < n->nparams && i < 10; i++) {
-                    if (n->params && n->params[i] && n->params[i]->tipo == E_VAR) strncpy(f->params[i], n->params[i]->var, 63);
+                    if (n->params && n->params[i] && n->params[i]->tipo == E_VAR) LG_COPY_STR(f->params[i], n->params[i]->var);
                 }
                 f->cuerpo = n->cuerpo;
                 f->es_async = n->es_async;
@@ -826,7 +830,7 @@ static void lg_ast_exec(Nodo *n) {
     }
 }
 
-static void lg_ast_liberar_expr(Expr *e) {
+static __attribute__((unused)) void lg_ast_liberar_expr(Expr *e) {
     if (!e) return;
     if (e->args) { for (int i=0;i<e->nargs;i++) lg_ast_liberar_expr(e->args[i]); free(e->args); }
     if (e->elems) { for (int i=0;i<e->nelems;i++) lg_ast_liberar_expr(e->elems[i]); free(e->elems); }
@@ -834,7 +838,7 @@ static void lg_ast_liberar_expr(Expr *e) {
     lg_ast_liberar_expr(e->der);
     free(e);
 }
-static void lg_ast_liberar_nodo(Nodo *n) {
+static __attribute__((unused)) void lg_ast_liberar_nodo(Nodo *n) {
     if (!n) return;
     lg_ast_liberar_expr(n->expr);
     if (n->pargs) free(n->pargs);
@@ -849,13 +853,14 @@ static void lg_ast_liberar_nodo(Nodo *n) {
     free(n->stmts);
     free(n);
 }
-static Nodo *lg_ast_parse(const char *src) {
+static __attribute__((unused)) Nodo *lg_ast_parse(const char *src) {
     lg_lex(src);
     lg_tokpos = 0;
     return lg_parse_programa();
 }
 
-static void lg_ast_exec_pub_wrapper(void *n) { if (n) lg_ast_exec((Nodo *)n); }
+static __attribute__((unused)) void lg_ast_exec_pub_wrapper(void *n) { (void)n;
+if (n) lg_ast_exec((Nodo *)n); }
 void lg_ast_ejecutar_nodo_pub(void *n) { lg_ast_exec_pub_wrapper(n); }
 void *lg_ast_buscar_func_pub(const char *nombre) { return (void *)lg_ast_buscar_func(nombre); }
 int lg_ast_func_es_async(void *f) { if (!f) return 0; return ((LgAstFunc *)f)->es_async; }
