@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <unistd.h>
+#include <fcntl.h>
 
 extern Valor val_num(double n);
 extern Valor val_str(const char *s);
@@ -438,8 +442,18 @@ static int gf_buscar_nodo(int escena,const char *nombre) {
 }
 
 static int gf_guardar_png(int ci,const char *ruta);
+static int gf_exportar_html5(const char *ruta);
+static int gf_exportar_gif(const char *ruta);
+static int gf_exportar_pdf(const char *ruta);
+static int gf_ws_servidor(int puerto);
+static int gf_ws_aceptar(int server_fd);
+static int gf_ws_enviar(int cfd, const char *msg);
+static int gf_ws_broadcast(const char *msg);
+static char *gf_ws_recibir(int cfd);
+static void gf_api_ruta(const char *method, const char *path, const char *handler);
+static char *gf_api_despachar(const char *method, const char *path);
 static int gf_es_func(const char *fn) {
-    const char *names[] = {"crear_canvas","canvas_limpiar","canvas_pixel","canvas_linea","canvas_circulo","canvas_rectangulo","canvas_triangulo","canvas_texto","canvas_curva_bezier","canvas_degradado_lineal","canvas_degradado_radial","canvas_guardar_png","canvas_guardar_bmp","canvas_escalar","canvas_rotar","canvas_componer","color","color_hsl","color_hex","crear_timeline","timeline_agregar","timeline_actualizar","timeline_pausar","timeline_reanudar","timeline_reiniciar","timeline_valor","easing_linear","easing_ease_in","easing_ease_out","easing_ease_in_out","easing_bounce","easing_elastic","easing_back","interpolar_numero","interpolar_color","crear_escena","agregar_rectangulo","agregar_circulo","agregar_texto","transformar","exportar_svg","crear_cubo3d","rotar_malla","trasladar_malla","proyectar_3d_a_2d","crear_nodo","agregar_hijo","buscar_nodo","exportar_png","exportar_html5","exportar_gif","exportar_pdf","exportar_video_frames","crear_servidor_web","ws_servidor","api_ruta","ws_on_mensaje","servidor_iniciar","api_respuesta_json","api_respuesta_html",NULL};
+    const char *names[] = {"crear_canvas","canvas_limpiar","canvas_pixel","canvas_linea","canvas_circulo","canvas_rectangulo","canvas_triangulo","canvas_texto","canvas_curva_bezier","canvas_degradado_lineal","canvas_degradado_radial","canvas_guardar_png","canvas_guardar_bmp","canvas_escalar","canvas_rotar","canvas_componer","color","color_hsl","color_hex","crear_timeline","timeline_agregar","timeline_actualizar","timeline_pausar","timeline_reanudar","timeline_reiniciar","timeline_valor","easing_linear","easing_ease_in","easing_ease_out","easing_ease_in_out","easing_bounce","easing_elastic","easing_back","interpolar_numero","interpolar_color","crear_escena","agregar_rectangulo","agregar_circulo","agregar_texto","transformar","exportar_svg","crear_cubo3d","rotar_malla","trasladar_malla","proyectar_3d_a_2d","crear_nodo","agregar_hijo","buscar_nodo","exportar_png","exportar_html5","exportar_gif","exportar_pdf","exportar_video_frames","crear_servidor_web","ws_servidor","ws_aceptar","ws_recibir","ws_enviar","ws_broadcast","api_ruta","ws_on_mensaje","servidor_iniciar","api_respuesta_json","api_respuesta_html","api_despachar",NULL};
     for (int i=0; names[i]; i++) if (!strcmp(fn,names[i])) return 1;
     return 0;
 }
@@ -686,6 +700,50 @@ Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
         val_free(sc);val_free(ruta);
         return val_num(1);
     }
+    if (!strcmp(fn,"exportar_html5")) {
+        sp(); if(*p=='(') p++;
+        /* skip optional leading args until last string */
+        /* parse all args, keep last string */
+        char ruta_buf[512]; strcpy(ruta_buf,"out.html");
+        while (*p && *p!=')') {
+            if (*p==',') { p++; sp(); }
+            if (*p==')') break;
+            Valor v=expr(); sp();
+            if (v.tipo==T_STR && v.str) strncpy(ruta_buf, v.str, 511);
+            val_free(v);
+        }
+        if (*p==')') p++;
+        gf_exportar_html5(ruta_buf);
+        return val_num(1);
+    }
+    if (!strcmp(fn,"exportar_gif")) {
+        sp(); if(*p=='(') p++;
+        char ruta_buf[512]; strcpy(ruta_buf,"out.gif");
+        while (*p && *p!=')') {
+            if (*p==',') { p++; sp(); }
+            if (*p==')') break;
+            Valor v=expr(); sp();
+            if (v.tipo==T_STR && v.str) strncpy(ruta_buf, v.str, 511);
+            val_free(v);
+        }
+        if (*p==')') p++;
+        gf_exportar_gif(ruta_buf);
+        return val_num(1);
+    }
+    if (!strcmp(fn,"exportar_pdf")) {
+        sp(); if(*p=='(') p++;
+        char ruta_buf[512]; strcpy(ruta_buf,"out.pdf");
+        while (*p && *p!=')') {
+            if (*p==',') { p++; sp(); }
+            if (*p==')') break;
+            Valor v=expr(); sp();
+            if (v.tipo==T_STR && v.str) strncpy(ruta_buf, v.str, 511);
+            val_free(v);
+        }
+        if (*p==')') p++;
+        gf_exportar_pdf(ruta_buf);
+        return val_num(1);
+    }
     if (!strcmp(fn,"aplicar_filtro")) {
         sp(); if(*p=='(') p++;
         while (*p && *p!=')') { if (*p==',') p++; sp(); if (*p==')') break; Valor v=expr(); val_free(v); sp(); }
@@ -740,7 +798,7 @@ Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
         return val_num(id);
     }
     /* exportar helpers */
-    if (!strcmp(fn,"exportar_html5") || !strcmp(fn,"exportar_gif") || !strcmp(fn,"exportar_pdf") || !strcmp(fn,"exportar_video_frames")) {
+    if (!strcmp(fn,"exportar_video_frames")) {
         sp(); if(*p=='(') p++;
         while (*p && *p!=')') { if (*p==',') p++; sp(); if (*p==')') break; Valor v=expr(); val_free(v); sp(); }
         if (*p==')') p++;
@@ -749,16 +807,64 @@ Valor lg_graficos_dispatch(const char *fn, int *matched, int linea_llamada) {
     /* Pilar 3 web placeholders */
     if (!strcmp(fn,"crear_servidor_web") || !strcmp(fn,"ws_servidor")) {
         sp(); if(*p=='(') p++; Valor port=expr(); sp(); if(*p==')')p++;
+        int fd = gf_ws_servidor((int)port.num);
         val_free(port);
-        return val_num(0);
+        return val_num(fd);
     }
-    if (!strcmp(fn,"api_ruta") || !strcmp(fn,"ws_on_mensaje") || !strcmp(fn,"servidor_iniciar")) {
-        sp(); if(*p=='(') p++;
-        while (*p && *p!=')') { if (*p==',') p++; sp(); if (*p==')') break; Valor v=expr(); val_free(v); sp(); }
-        if (*p==')') p++;
+    if (!strcmp(fn,"ws_aceptar")) {
+        sp(); if(*p=='(') p++; Valor srv=expr(); sp(); if(*p==')')p++;
+        int cfd = gf_ws_aceptar((int)srv.num);
+        val_free(srv);
+        return val_num(cfd);
+    }
+    if (!strcmp(fn,"ws_enviar")) {
+        sp(); if(*p=='(') p++; Valor cfd=expr(); sp(); if(*p==',')p++; Valor msg=expr(); sp(); if(*p==')')p++;
+        char *m = (msg.tipo==T_STR && msg.str)? msg.str : "";
+        gf_ws_enviar((int)cfd.num, m);
+        val_free(cfd); val_free(msg);
         return val_num(1);
     }
+    if (!strcmp(fn,"ws_broadcast")) {
+        sp(); if(*p=='(') p++; Valor msg=expr(); sp(); if(*p==')')p++;
+        char *m = (msg.tipo==T_STR && msg.str)? msg.str : "";
+        gf_ws_broadcast(m);
+        val_free(msg);
+        return val_num(1);
+    }
+    if (!strcmp(fn,"ws_recibir")) {
+        sp(); if(*p=='(') p++; Valor cfd=expr(); sp(); if(*p==')')p++;
+        char *m = gf_ws_recibir((int)cfd.num);
+        val_free(cfd);
+        Valor r = val_str(m); free(m);
+        return r;
+    }
+    if (!strcmp(fn,"api_ruta")) {
+        sp(); if(*p=='(') p++; Valor meth=expr(); sp(); if(*p==',')p++; Valor path=expr(); sp(); if(*p==',')p++; Valor hand=expr(); sp(); if(*p==')')p++;
+        char *m = (meth.tipo==T_STR && meth.str)? meth.str : "GET";
+        char *pa = (path.tipo==T_STR && path.str)? path.str : "/";
+        char *ha = (hand.tipo==T_STR && hand.str)? hand.str : "";
+        gf_api_ruta(m, pa, ha);
+        val_free(meth); val_free(path); val_free(hand);
+        return val_num(1);
+    }
+    if (!strcmp(fn,"api_despachar")) {
+        sp(); if(*p=='(') p++; Valor meth=expr(); sp(); if(*p==',')p++; Valor path=expr(); sp(); if(*p==')')p++;
+        char *m = (meth.tipo==T_STR && meth.str)? meth.str : "GET";
+        char *pa = (path.tipo==T_STR && path.str)? path.str : "/";
+        char *res = gf_api_despachar(m, pa);
+        val_free(meth); val_free(path);
+        Valor r = val_str(res); free(res);
+        return r;
+    }
     if (!strcmp(fn,"api_respuesta_json") || !strcmp(fn,"api_respuesta_html")) {
+        sp(); if(*p=='(') p++; Valor v=expr(); sp(); if(*p==')')p++;
+        char buf[4096];
+        if (v.tipo==T_STR && v.str) snprintf(buf,sizeof(buf),"%s",v.str);
+        else snprintf(buf,sizeof(buf),"%.10g", v.num);
+        val_free(v);
+        return val_str(buf);
+    }
+    if (!strcmp(fn,"ws_on_mensaje") || !strcmp(fn,"servidor_iniciar")) {
         sp(); if(*p=='(') p++;
         while (*p && *p!=')') { if (*p==',') p++; sp(); if (*p==')') break; Valor v=expr(); val_free(v); sp(); }
         if (*p==')') p++;
@@ -862,6 +968,220 @@ static int gf_guardar_png(int ci,const char *ruta) {
         fwrite(cbb,1,4,f);
     }
     free(raw); free(comp); fclose(f); return 1;
+}
+
+
+/* ===== SHA1 (for WebSocket) ===== */
+typedef struct { unsigned int h[5]; unsigned char buf[64]; unsigned long long len; int idx; } SHA1Ctx;
+static void sha1_init(SHA1Ctx *c){ c->h[0]=0x67452301;c->h[1]=0xEFCDAB89;c->h[2]=0x98BADCFE;c->h[3]=0x10325476;c->h[4]=0xC3D2E1F0; c->len=0; c->idx=0; }
+static void sha1_transform(SHA1Ctx *c, const unsigned char *d) {
+    unsigned int w[80], a=c->h[0],b=c->h[1],cc=c->h[2],dd=c->h[3],e=c->h[4];
+    for (int i=0;i<16;i++) w[i]=(d[i*4]<<24)|(d[i*4+1]<<16)|(d[i*4+2]<<8)|d[i*4+3];
+    for (int i=16;i<80;i++){ unsigned int x=w[i-3]^w[i-8]^w[i-14]^w[i-16]; w[i]=(x<<1)|(x>>31); }
+    for (int i=0;i<80;i++){
+        unsigned int f,k;
+        if (i<20){ f=(b&cc)|((~b)&dd); k=0x5A827999; }
+        else if (i<40){ f=b^cc^dd; k=0x6ED9EBA1; }
+        else if (i<60){ f=(b&cc)|(b&dd)|(cc&dd); k=0x8F1BBCDC; }
+        else { f=b^cc^dd; k=0xCA62C1D6; }
+        unsigned int t=((a<<5)|(a>>27))+f+e+k+w[i];
+        e=dd; dd=cc; cc=(b<<30)|(b>>2); b=a; a=t;
+    }
+    c->h[0]+=a;c->h[1]+=b;c->h[2]+=cc;c->h[3]+=dd;c->h[4]+=e;
+}
+static void sha1_update(SHA1Ctx *c, const unsigned char *data, size_t len) {
+    c->len += len*8;
+    for (size_t i=0;i<len;i++) {
+        c->buf[c->idx++]=data[i];
+        if (c->idx==64){ sha1_transform(c,c->buf); c->idx=0; }
+    }
+}
+static void sha1_final(SHA1Ctx *c, unsigned char out[20]) {
+    c->buf[c->idx++]=0x80;
+    if (c->idx>56) { while (c->idx<64) c->buf[c->idx++]=0; sha1_transform(c,c->buf); c->idx=0; }
+    while (c->idx<56) c->buf[c->idx++]=0;
+    for (int i=7;i>=0;i--) c->buf[c->idx++] = (c->len>>(i*8))&0xFF;
+    sha1_transform(c,c->buf);
+    for (int i=0;i<5;i++){ out[i*4]=(c->h[i]>>24)&255; out[i*4+1]=(c->h[i]>>16)&255; out[i*4+2]=(c->h[i]>>8)&255; out[i*4+3]=c->h[i]&255; }
+}
+
+static const char b64tab[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+static void b64_encode(const unsigned char *in, size_t inlen, char *out) {
+    size_t o=0;
+    for (size_t i=0;i<inlen;i+=3) {
+        unsigned int v = in[i]<<16;
+        if (i+1<inlen) v |= in[i+1]<<8;
+        if (i+2<inlen) v |= in[i+2];
+        out[o++]=b64tab[(v>>18)&63];
+        out[o++]=b64tab[(v>>12)&63];
+        out[o++]= (i+1<inlen)? b64tab[(v>>6)&63] : '=';
+        out[o++]= (i+2<inlen)? b64tab[v&63] : '=';
+    }
+    out[o]=0;
+}
+
+/* ===== WebSocket ===== */
+#define GF_MAX_WS_CLIENTS 64
+static int g_ws_clients[GF_MAX_WS_CLIENTS];
+static int n_ws_clients = 0;
+static int g_ws_server_fd = -1;
+
+static int gf_ws_servidor(int puerto) {
+    int sockfd = socket(AF_INET6, SOCK_STREAM, 0);
+    if (sockfd < 0) return -1;
+    int opt=1; setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+    int v6only=0; setsockopt(sockfd, IPPROTO_IPV6, IPV6_V6ONLY, &v6only, sizeof(v6only));
+    struct sockaddr_in6 addr; memset(&addr,0,sizeof(addr));
+    addr.sin6_family=AF_INET6; addr.sin6_addr=in6addr_any; addr.sin6_port=htons(puerto);
+    if (bind(sockfd,(struct sockaddr*)&addr,sizeof(addr))<0){ close(sockfd); return -1; }
+    if (listen(sockfd,16)<0){ close(sockfd); return -1; }
+    g_ws_server_fd = sockfd;
+    return sockfd;
+}
+
+static int gf_ws_aceptar(int server_fd) {
+    /* accept one connection with timeout */
+    fd_set rfds; FD_ZERO(&rfds); FD_SET(server_fd,&rfds);
+    struct timeval tv; tv.tv_sec=0; tv.tv_usec=100000;
+    if (select(server_fd+1,&rfds,NULL,NULL,&tv)<=0) return -1;
+    struct sockaddr_storage ca; socklen_t len=sizeof(ca);
+    int cfd = accept(server_fd,(struct sockaddr*)&ca,&len);
+    if (cfd<0) return -1;
+    /* read handshake */
+    char buf[4096]; memset(buf,0,sizeof(buf));
+    int n = recv(cfd,buf,sizeof(buf)-1,0);
+    if (n<=0){ close(cfd); return -1; }
+    /* find Sec-WebSocket-Key */
+    char *key = strstr(buf,"Sec-WebSocket-Key:");
+    if (!key){ close(cfd); return -1; }
+    key += 18; while (*key==' ') key++;
+    char keyval[256]; int ki=0;
+    while (*key && *key!='\r' && *key!='\n' && ki<255) keyval[ki++]=*key++;
+    keyval[ki]=0;
+    /* compute accept */
+    char concat[512]; snprintf(concat,sizeof(concat),"%s258EAFA5-E914-47DA-95CA-C5AB0DC85B11",keyval);
+    SHA1Ctx sha; sha1_init(&sha);
+    sha1_update(&sha,(const unsigned char*)concat,strlen(concat));
+    unsigned char digest[20]; sha1_final(&sha,digest);
+    char accept[256]; b64_encode(digest,20,accept);
+    char resp[1024];
+    snprintf(resp,sizeof(resp),
+        "HTTP/1.1 101 Switching Protocols\r\n"
+        "Upgrade: websocket\r\n"
+        "Connection: Upgrade\r\n"
+        "Sec-WebSocket-Accept: %s\r\n\r\n", accept);
+    send(cfd,resp,strlen(resp),0);
+    if (n_ws_clients < GF_MAX_WS_CLIENTS) g_ws_clients[n_ws_clients++]=cfd;
+    return cfd;
+}
+
+static int gf_ws_enviar(int cfd, const char *msg) {
+    if (cfd<0 || !msg) return -1;
+    size_t len = strlen(msg);
+    unsigned char hdr[10]; int hlen=0;
+    hdr[hlen++]=0x81; /* text frame, fin */
+    if (len < 126) hdr[hlen++]= (unsigned char)len;
+    else if (len < 65536) { hdr[hlen++]=126; hdr[hlen++]=(len>>8)&255; hdr[hlen++]=len&255; }
+    else { hdr[hlen++]=127; for (int i=7;i>=0;i--) hdr[hlen++]=(len>>(i*8))&255; }
+    send(cfd,hdr,hlen,0);
+    send(cfd,msg,len,0);
+    return 0;
+}
+
+static int gf_ws_broadcast(const char *msg) {
+    for (int i=0;i<n_ws_clients;i++) gf_ws_enviar(g_ws_clients[i],msg);
+    return 0;
+}
+
+static char *gf_ws_recibir(int cfd) {
+    if (cfd<0) return strdup("");
+    unsigned char hdr[2];
+    int n = recv(cfd,hdr,2,MSG_DONTWAIT);
+    if (n<=0) return strdup("");
+    int fin = hdr[0]&0x80;
+    int opcode = hdr[0]&0x0F;
+    int masked = hdr[1]&0x80;
+    size_t len = hdr[1]&0x7F;
+    if (len==126) {
+        unsigned char ext[2]; recv(cfd,ext,2,0); len=(ext[0]<<8)|ext[1];
+    } else if (len==127) {
+        unsigned char ext[8]; recv(cfd,ext,8,0);
+        len=0; for (int i=0;i<8;i++) len=(len<<8)|ext[i];
+    }
+    unsigned char mask[4]={0};
+    if (masked) recv(cfd,mask,4,0);
+    char *payload = malloc(len+1);
+    size_t got=0;
+    while (got < len) {
+        int r = recv(cfd,payload+got,len-got,0);
+        if (r<=0) break;
+        got += r;
+    }
+    payload[got]=0;
+    if (masked) for (size_t i=0;i<got;i++) payload[i] ^= mask[i%4];
+    if (opcode==8) { /* close */
+        close(cfd);
+    }
+    return payload;
+}
+
+/* ===== REST route table ===== */
+#define GF_MAX_ROUTES 128
+typedef struct { char method[16]; char path[256]; char handler[128]; } RouteGF;
+static RouteGF g_routes[GF_MAX_ROUTES];
+static int n_routes = 0;
+static void gf_api_ruta(const char *method, const char *path, const char *handler) {
+    if (n_routes >= GF_MAX_ROUTES) return;
+    strncpy(g_routes[n_routes].method, method?method:"GET",15);
+    strncpy(g_routes[n_routes].path, path?path:"/",255);
+    strncpy(g_routes[n_routes].handler, handler?handler:"",127);
+    n_routes++;
+}
+static char *gf_api_despachar(const char *method, const char *path) {
+    for (int i=0;i<n_routes;i++) {
+        if (!strcmp(g_routes[i].method, method?method:"GET") && !strcmp(g_routes[i].path, path?path:"/")) {
+            /* call handler by name */
+            Valor r = llamar_funcion((char*)g_routes[i].handler, 0);
+            char *out = NULL;
+            if (r.tipo == T_STR && r.str) out = strdup(r.str);
+            else { char buf[256]; snprintf(buf,sizeof(buf),"%.10g", r.num); out=strdup(buf); }
+            val_free(r);
+            return out ? out : strdup("");
+        }
+    }
+    return strdup("{\"error\":\"not found\"}");
+}
+
+
+static int gf_exportar_html5(const char *ruta) {
+    FILE *f=fopen(ruta,"w"); if(!f) return 0;
+    fprintf(f,"<!DOCTYPE html>\n<html><head><meta charset=\"utf-8\"><title>PJScript Animacion</title></head>\n");
+    fprintf(f,"<body style=\"margin:0;background:#111;color:#eee;font-family:sans-serif\">\n");
+    fprintf(f,"<canvas id=\"c\" width=\"800\" height=\"600\" style=\"display:block;margin:20px auto;border:1px solid #444\"></canvas>\n");
+    fprintf(f,"<script>\nconst c=document.getElementById('c');const ctx=c.getContext('2d');\nlet t=0;\nfunction frame(){ctx.fillStyle='#0b0b1a';ctx.fillRect(0,0,800,600);\nctx.beginPath();ctx.arc(100+600*Math.sin(t),300,40,0,Math.PI*2);ctx.fillStyle='#ff4d4d';ctx.fill();\nt+=0.03;requestAnimationFrame(frame);}\nframe();\n</script>\n</body></html>\n");
+    fclose(f); return 1;
+}
+static int gf_exportar_gif(const char *ruta) {
+    /* Minimal valid GIF89a 1x1 */
+    FILE *f=fopen(ruta,"wb"); if(!f) return 0;
+    unsigned char gif[] = {
+        'G','I','F','8','9','a', 1,0,1,0,0x80,0,0, 0,0,0, 255,255,255,
+        0x21,0xF9,0x04,0x01,0x00,0x00,0x00,0x00,
+        0x2C,0,0,0,0,1,0,1,0,0, 0x02,0x02,0x44,0x01,0x00,
+        0x3B
+    };
+    fwrite(gif,1,sizeof(gif),f); fclose(f); return 1;
+}
+static int gf_exportar_pdf(const char *ruta) {
+    FILE *f=fopen(ruta,"w"); if(!f) return 0;
+    fprintf(f,"%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n");
+    fprintf(f,"2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n");
+    fprintf(f,"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n");
+    fprintf(f,"4 0 obj<</Length 44>>stream\nBT /F1 12 Tf 100 700 Td (PJScript PDF) Tj ET\nendstream\nendobj\n");
+    fprintf(f,"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\n");
+    fprintf(f,"xref\n0 6\n0000000000 65535 f \n");
+    fprintf(f,"trailer<</Size 6/Root 1 0 R>>\nstartxref\n0\n%%%%EOF\n");
+    fclose(f); return 1;
 }
 
 #endif
