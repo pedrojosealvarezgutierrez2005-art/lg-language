@@ -34,7 +34,7 @@ class MainActivity : Activity() {
         carpeta = File(filesDir, "proyectos").also { it.mkdirs() }
         copiarEjemplos()
         construirUI()
-        abrir(File(carpeta, "demo16.lg").takeIf { it.exists() } ?: primerArchivo())
+        abrir(File(carpeta, "demo1.pj").takeIf { it.exists() } ?: primerArchivo())
     }
 
     override fun onPause() {
@@ -60,11 +60,11 @@ class MainActivity : Activity() {
     }
 
     private fun archivos(): List<File> =
-        (carpeta.listFiles()?.filter { it.extension == "lg" } ?: emptyList()).sortedBy { it.name }
+        (carpeta.listFiles()?.filter { it.extension == "pj" } ?: emptyList()).sortedBy { it.name }
 
     private fun primerArchivo(): File =
         archivos().firstOrNull()
-            ?: File(carpeta, "nuevo.lg").also { it.writeText("imprimir \"Hola desde LG\"\n") }
+            ?: File(carpeta, "nuevo.pj").also { it.writeText("imprimir \"Hola desde LG\"\n") }
 
     private fun boton(texto: String, accion: () -> Unit): Button {
         val b = Button(this)
@@ -187,7 +187,7 @@ class MainActivity : Activity() {
         guardar()
         parar()
         salida.text = ""
-        val exe = File(applicationInfo.nativeLibraryDir, "liblg.so")
+        val exe = File(applicationInfo.nativeLibraryDir, "libpj.so")
         if (!exe.exists()) {
             agregar("No se encontro el motor LG en ${exe.path}\n")
             return
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
             .setPositiveButton("Crear") { _, _ ->
                 var n = campo.text.toString().trim().replace(Regex("[^A-Za-z0-9_.-]"), "_")
                 if (n.isNotEmpty()) {
-                    if (!n.endsWith(".lg")) n += ".lg"
+                    if (!n.endsWith(".pj")) n += ".pj"
                     val f = File(carpeta, n)
                     if (!f.exists()) f.writeText("imprimir \"Hola desde LG\"\n")
                     abrir(f)
