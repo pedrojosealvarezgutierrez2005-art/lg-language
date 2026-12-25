@@ -524,6 +524,42 @@ static Valor lg_n6_proceso_esperar(int pid) {
 #endif
 }
 
+static Valor lg_n6_paralelo(Valor archivos) {
+#ifdef _WIN32
+    (void)archivos;
+    return val_lista(NULL, 0);
+#else
+    if (archivos.tipo != T_LISTA) return val_lista(NULL, 0);
+    int n = archivos.tam_lista;
+    pid_t *pids = calloc((size_t)n, sizeof(pid_t));
+    Valor *res = calloc((size_t)(n > 0 ? n : 1), sizeof(Valor));
+    int i;
+    fflush(NULL);
+    for (i = 0; i < n; i++) {
+        if (archivos.lista[i].tipo != T_STR) { pids[i] = -1; continue; }
+        pid_t pid = fork();
+        if (pid < 0) { pids[i] = -1; continue; }
+        if (pid == 0) {
+            const char *exe = lg_ejecutable_ruta[0] ? lg_ejecutable_ruta : "lg";
+            if (strchr(exe, '/')) execl(exe, exe, archivos.lista[i].str, (char *)NULL);
+            else execlp(exe, exe, archivos.lista[i].str, (char *)NULL);
+            _exit(127);
+        }
+        pids[i] = pid;
+    }
+    for (i = 0; i < n; i++) {
+        if (pids[i] <= 0) { res[i] = val_num(-1); continue; }
+        int estado = 0;
+        if (waitpid(pids[i], &estado, 0) < 0) res[i] = val_num(-1);
+        else if (WIFEXITED(estado)) res[i] = val_num(WEXITSTATUS(estado));
+        else res[i] = val_num(-1);
+    }
+    Valor r = val_lista(res, n);
+    free(pids); free(res);
+    return r;
+#endif
+}
+
 static Valor lg_n6_proceso_terminar(int pid) {
 #ifdef _WIN32
     (void)pid;
@@ -560,7 +596,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
         "formatear_texto", "formatear_archivo",
         "paquete_instalar", "paquete_listar", "paquete_importar",
         "nativa_cargar", "nativa_cerrar", "nativa_existe", "nativa_llamar_real", "nativa_llamar_entero",
-        "proceso_lanzar", "proceso_esperar", "proceso_terminar",
+        "proceso_lanzar", "proceso_esperar", "proceso_terminar", "paralelo",
         "traza", "argumentos", "argumento", "version"
     };
     int conocido = 0;
@@ -1153,6 +1189,8 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
         r = n >= 1 ? lg_n6_proceso_esperar((int)a[0].num) : val_num(-1);
     } else if (!strcmp(fn, "proceso_terminar")) {
         r = n >= 1 ? lg_n6_proceso_terminar((int)a[0].num) : val_num(-1);
+    } else if (!strcmp(fn, "paralelo")) {
+        r = n >= 1 ? lg_n6_paralelo(a[0]) : val_lista(NULL, 0);
     }
     /* --- Diagnostico --- */
     else if (!strcmp(fn, "traza")) {
