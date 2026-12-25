@@ -49,6 +49,8 @@ typedef struct { char nombre[32]; Valor val; } Variable;
 typedef struct { 
     char nombre[32]; 
     char params[5][32]; 
+    char param_tipos[5][32];
+    char tipo_retorno[32];
     int nparams; 
     int linea_inicio; 
     int linea_fin; 
@@ -806,7 +808,7 @@ static int pj_bridge_set_global(const char *name, Valor val) {
     return 1;
 }
 
-int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { error_suave("no se pudo importar archivo", linea_actual); return 0; } int n_antes = n; char b[8192]; while (fgets(b, 8192, f)) { char *s = b; while (*s == ' ' || *s == '\t') s++; s[strcspn(s, "\r\n")] = 0; if (!*s || *s == '#') continue; if (n + 1 > g_L_cap) { int _nc = g_L_cap?g_L_cap:8; while (_nc < n+1) _nc*=2; g_L = realloc(g_L, _nc*sizeof(char*)); memset(g_L+g_L_cap,0,(_nc-g_L_cap)*sizeof(char*)); g_L_cap=_nc; } if (n + 1 > g_es_modulo_cap) { int _nc = g_es_modulo_cap?g_es_modulo_cap:8; while (_nc < n+1) _nc*=2; g_es_modulo = realloc(g_es_modulo, _nc); memset(g_es_modulo+g_es_modulo_cap,0,_nc-g_es_modulo_cap); g_es_modulo_cap=_nc; } g_L[n] = strdup(s); g_es_modulo[n] = 1; n++; } fclose(f); for (int i = n_antes; i < n; i++) { char *line = g_L[i]; if (kw(line, "funcion")) { char *old_p = p; p = line; p += 7; sp(); char nom[32]; leer_nombre(nom); Funcion _zf = {0}; lg_da_agregar(funcs_da, &_zf); Funcion *func = (Funcion *)lg_da_obtener(funcs_da, funcs_da->count - 1); strcpy(func->nombre, nom); func->nparams = 0; sp(); if (*p == '(') { p++; while (*p && *p != ')') { sp(); if (*p == ')') break; leer_nombre(func->params[func->nparams++]); sp(); if (*p == ',') p++; } if (*p == ')') p++; } int d = 0; int fin_func = i; for (int j = i + 1; j < n; j++) { if (kw(g_L[j], "si") || kw(g_L[j], "mientras") || kw(g_L[j], "funcion") || kw(g_L[j], "para") || kw(g_L[j], "intentar")) d++; else if (kw(g_L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } func->linea_inicio = i + 1; func->linea_fin = fin_func; p = old_p; } } int pc_mod = n_antes; while (pc_mod < n) { p = g_L[pc_mod]; sp(); if (kw(p, "funcion")) { int d = 0; int fin_func = pc_mod; for (int j = pc_mod + 1; j < n; j++) { if (kw(g_L[j], "si") || kw(g_L[j], "mientras") || kw(g_L[j], "funcion") || kw(g_L[j], "para") || kw(g_L[j], "intentar")) d++; else if (kw(g_L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } pc_mod = fin_func + 1; } else if (kw(p, "si") || kw(p, "mientras") || kw(p, "para") || kw(p, "intentar")) { int fin_bloque = buscar_fin(pc_mod, 0) + 1; ejecutar_bloque(pc_mod, fin_bloque, 0); pc_mod = fin_bloque; } else { ejecutar_bloque(pc_mod, pc_mod + 1, 0); pc_mod++; } } return n - n_antes; }
+int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { error_suave("no se pudo importar archivo", linea_actual); return 0; } int n_antes = n; char b[8192]; while (fgets(b, 8192, f)) { char *s = b; while (*s == ' ' || *s == '\t') s++; s[strcspn(s, "\r\n")] = 0; if (!*s || *s == '#') continue; if (n + 1 > g_L_cap) { int _nc = g_L_cap?g_L_cap:8; while (_nc < n+1) _nc*=2; g_L = realloc(g_L, _nc*sizeof(char*)); memset(g_L+g_L_cap,0,(_nc-g_L_cap)*sizeof(char*)); g_L_cap=_nc; } if (n + 1 > g_es_modulo_cap) { int _nc = g_es_modulo_cap?g_es_modulo_cap:8; while (_nc < n+1) _nc*=2; g_es_modulo = realloc(g_es_modulo, _nc); memset(g_es_modulo+g_es_modulo_cap,0,_nc-g_es_modulo_cap); g_es_modulo_cap=_nc; } g_L[n] = strdup(s); g_es_modulo[n] = 1; n++; } fclose(f); for (int i = n_antes; i < n; i++) { char *line = g_L[i]; if (kw(line, "funcion")) { char *old_p = p; p = line; p += 7; sp(); char nom[32]; leer_nombre(nom); Funcion _zf = {0}; lg_da_agregar(funcs_da, &_zf); Funcion *func = (Funcion *)lg_da_obtener(funcs_da, funcs_da->count - 1); strcpy(func->nombre, nom); func->nparams = 0; sp(); if (*p == '(') { p++; while (*p && *p != ')') { sp(); if (*p == ')') break; char _pname2[32]; leer_nombre(_pname2); snprintf(func->params[func->nparams],32,"%s",_pname2); func->param_tipos[func->nparams][0]=0; sp(); if (*p == ':') { p++; sp(); leer_nombre(func->param_tipos[func->nparams]); } else snprintf(func->param_tipos[func->nparams],32,"%s","any"); func->nparams++; sp(); if (*p == ',') p++; } if (*p == ')') p++; } sp(); func->tipo_retorno[0]=0; if (*p == ':') { p++; sp(); leer_nombre(func->tipo_retorno); } int d = 0; int fin_func = i; for (int j = i + 1; j < n; j++) { if (kw(g_L[j], "si") || kw(g_L[j], "mientras") || kw(g_L[j], "funcion") || kw(g_L[j], "para") || kw(g_L[j], "intentar")) d++; else if (kw(g_L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } func->linea_inicio = i + 1; func->linea_fin = fin_func; p = old_p; } } int pc_mod = n_antes; while (pc_mod < n) { p = g_L[pc_mod]; sp(); if (kw(p, "funcion")) { int d = 0; int fin_func = pc_mod; for (int j = pc_mod + 1; j < n; j++) { if (kw(g_L[j], "si") || kw(g_L[j], "mientras") || kw(g_L[j], "funcion") || kw(g_L[j], "para") || kw(g_L[j], "intentar")) d++; else if (kw(g_L[j], "fin")) { if (d == 0) { fin_func = j; break; } d--; } } pc_mod = fin_func + 1; } else if (kw(p, "si") || kw(p, "mientras") || kw(p, "para") || kw(p, "intentar")) { int fin_bloque = buscar_fin(pc_mod, 0) + 1; ejecutar_bloque(pc_mod, fin_bloque, 0); pc_mod = fin_bloque; } else { ejecutar_bloque(pc_mod, pc_mod + 1, 0); pc_mod++; } } return n - n_antes; }
 
 #include "lg_extras.h"
 #include "lg_mejoras.h"
@@ -820,6 +822,20 @@ int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { er
 #include "lg_nivel8.h"
 #include "lg_nivel9.h"
 #include "lg_nivel10.h"
+
+static const char *lg_tipo_nombre(Valor v) {
+    switch (v.tipo) {
+        case T_NUM: return "numero";
+        case T_STR: return "texto";
+        case T_LISTA: return "lista";
+        case T_DICT: return "diccionario";
+        case T_ADN: return "adn";
+        case T_OBJ: return "objeto";
+        case T_TENSOR: return "tensor";
+        case T_PROMESA: return "promesa";
+        default: return "desconocido";
+    }
+}
 
 Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     { int _lg_gf_m = 0; Valor _lg_gf_r = lg_graficos_dispatch(nombre_func, &_lg_gf_m, linea_llamada); if (_lg_gf_m) return _lg_gf_r; }
@@ -1052,6 +1068,17 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
             }
             if (*p == ')') p++;
         }
+        for (int _ti = 0; _ti < nargs && _ti < f_user->nparams; _ti++) {
+            const char *exp = f_user->param_tipos[_ti];
+            if (exp && exp[0] && strcmp(exp, "any")) {
+                const char *got = lg_tipo_nombre(args[_ti]);
+                if (strcmp(exp, got)) {
+                    char _msg[256];
+                    snprintf(_msg, sizeof(_msg), "Error en linea %d: se esperaba '%s' para '%s', pero se recibio '%s'", linea_llamada, exp, f_user->params[_ti], got);
+                    error_suave(_msg, linea_llamada);
+                }
+            }
+        }
         int ret_antes = retornando;
         Valor val_ret_antes = val_copy(valor_retorno);
         char *p_antes = p;
@@ -1093,6 +1120,17 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     for(int i=0;i<f->nparams;i++){
         if(i>0){sp(); if(*p==',') p++;}
         Valor arg=expr();
+        if (i < f->nparams) {
+            const char *exp = f->param_tipos[i];
+            if (exp && exp[0] && strcmp(exp, "any")) {
+                const char *got = lg_tipo_nombre(arg);
+                if (strcmp(exp, got)) {
+                    char _msg[256];
+                    snprintf(_msg, sizeof(_msg), "Error en linea %d: se esperaba '%s' para '%s', pero se recibio '%s'", linea_llamada, exp, f->params[i], got);
+                    error_suave(_msg, linea_llamada);
+                }
+            }
+        }
         Variable *v = crear_var(f->params[i]);
         if (v) v->val = arg;
     }
@@ -1203,7 +1241,7 @@ void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=
         error_suave("se esperaba '=' o '(' despues de '.'", linea_actual);
     }
 } else if(s[0]&&*p=='='&&p[1]!='='){p++; Valor v=expr(); set_var(s, v);} else if(*p=='('){Valor ret=llamar_funcion(s, linea_actual); val_free(ret);} else error_suave("no entiendo esta linea",linea_actual); } } }
-void run(void) { int pc=0; while(pc<n){ lg_gc_collect(); if (g_es_modulo[pc]) { pc++; continue; } linea_actual=pc+1; p=g_L[pc]; sp(); if(kw(p,"funcion")){ p+=7; sp(); char nom[32]; leer_nombre(nom); Funcion _zf2 = {0}; lg_da_agregar(funcs_da, &_zf2); Funcion *f = (Funcion *)lg_da_obtener(funcs_da, funcs_da->count - 1); strcpy(f->nombre,nom); f->nparams=0; sp(); if(*p=='('){p++; while(*p&&*p!=')'){sp(); if(*p==')') break; leer_nombre(f->params[f->nparams++]); sp(); if(*p==',') p++;} if(*p==')') p++;} f->linea_inicio=pc+1; f->linea_fin=buscar_fin(pc,0); f->scope_definicion=nscopes-1; pc=f->linea_fin+1; } else if(kw(p,"importar")){ p+=8; sp(); if(*p=='"' || *p=='\''){ char q = *p; p++; char ruta[256]; leer_string(ruta,256,q); procesar_modulo(ruta); } else { error_suave("importar requiere ruta entre comillas",linea_actual); } pc++; } else if(kw(p,"clase")){
+void run(void) { int pc=0; while(pc<n){ lg_gc_collect(); if (g_es_modulo[pc]) { pc++; continue; } linea_actual=pc+1; p=g_L[pc]; sp(); if(kw(p,"funcion")){ p+=7; sp(); char nom[32]; leer_nombre(nom); Funcion _zf2 = {0}; lg_da_agregar(funcs_da, &_zf2); Funcion *f = (Funcion *)lg_da_obtener(funcs_da, funcs_da->count - 1); strcpy(f->nombre,nom); f->nparams=0; sp(); if(*p=='('){p++; while(*p&&*p!=')'){sp(); if(*p==')') break; char _pname[32]; leer_nombre(_pname); snprintf(f->params[f->nparams],32,"%s",_pname); f->param_tipos[f->nparams][0]=0; sp(); if(*p==':'){p++;sp();leer_nombre(f->param_tipos[f->nparams]);} else snprintf(f->param_tipos[f->nparams],32,"%s","any"); f->nparams++; sp(); if(*p==',') p++;} if(*p==')') p++;} sp(); f->tipo_retorno[0]=0; if(*p==':'){p++;sp();leer_nombre(f->tipo_retorno);} f->linea_inicio=pc+1; f->linea_fin=buscar_fin(pc,0); f->scope_definicion=nscopes-1; pc=f->linea_fin+1; } else if(kw(p,"importar")){ p+=8; sp(); if(*p=='"' || *p=='\''){ char q = *p; p++; char ruta[256]; leer_string(ruta,256,q); procesar_modulo(ruta); } else { error_suave("importar requiere ruta entre comillas",linea_actual); } pc++; } else if(kw(p,"clase")){
     p+=5; sp();
     char nombre_clase[32];
     leer_nombre(nombre_clase);
