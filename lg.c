@@ -121,6 +121,35 @@ int ndbs = 0;
 int *g_servidores = NULL; int g_servidores_cap = 0;
 int nserv = 0;
 
+typedef struct { char name[64]; long calls; double seconds; } LgPerfEntry;
+LgDynArray *lg_perf_da = NULL;
+static void lg_perf_record(const char *name, clock_t start) {
+    if (!getenv("PJ_PERFIL")) return;
+    if (!lg_perf_da) lg_perf_da = lg_da_crear(sizeof(LgPerfEntry), 16);
+    LgPerfEntry *e = NULL;
+    for (size_t i = 0; i < lg_perf_da->count; i++) {
+        LgPerfEntry *x = (LgPerfEntry *)lg_da_obtener(lg_perf_da, i);
+        if (x && !strcmp(x->name, name)) { e = x; break; }
+    }
+    if (!e) {
+        LgPerfEntry z; memset(&z, 0, sizeof(z)); snprintf(z.name, sizeof(z.name), "%s", name ? name : "");
+        lg_da_agregar(lg_perf_da, &z);
+        e = (LgPerfEntry *)lg_da_obtener(lg_perf_da, lg_perf_da->count - 1);
+    }
+    if (e) {
+        e->calls++;
+        e->seconds += (double)(clock() - start) / CLOCKS_PER_SEC;
+    }
+}
+static void lg_perf_report(void) {
+    if (!getenv("PJ_PERFIL") || !lg_perf_da) return;
+    fprintf(stderr, "\n--- PERFIL PJScript ---\n");
+    for (size_t i = 0; i < lg_perf_da->count; i++) {
+        LgPerfEntry *e = (LgPerfEntry *)lg_da_obtener(lg_perf_da, i);
+        if (e) fprintf(stderr, "%s: llamadas=%ld tiempo=%.6f\n", e->name, e->calls, e->seconds);
+    }
+}
+
 /* Debugger */
 int lg_debug_activo = 0;
 int lg_debug_step = 0;
@@ -1094,6 +1123,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
         char *p_antes = p;
         retornando = 0;
         valor_retorno = val_num(0);
+        clock_t _perf_start = clock();
         push_scope();
         for (int i2 = 0; i2 < nargs; i2++) {
             Variable *v = crear_var(f_user->params[i2]);
@@ -1117,6 +1147,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
         val_free(valor_retorno);
         valor_retorno = val_ret_antes;
         p = p_antes;
+        lg_perf_record(f_user->nombre, _perf_start);
         return res;
     }
     
@@ -1124,6 +1155,7 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     sp(); if(*p=='(') p++;
     
     /* ✅ NUEVO: Crear scope local para la función */
+    clock_t _perf_start2 = clock();
     push_scope();
     
     /* Crear parámetros en el scope local */
@@ -1157,10 +1189,62 @@ Valor llamar_funcion(char *nombre_func, int linea_llamada) {
     Valor r=retornando?val_copy(valor_retorno):val_num(0);
     pop_scope();
     retornando=0;
+    lg_perf_record(f->nombre, _perf_start2);
     return r;
 }
 
-void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=0,pc=inicio; while(pc<fin_linea&&!retornando){ int cur=pc++; linea_actual=cur+1; if (lg_debug_activo && (lg_debug_step || lg_debug_es_break(linea_actual))) { lg_debug_step = 0; /* pause */ char _dbg[256]; for (;;) { fputs("(dbg) ", stdout); fflush(stdout); if (!fgets(_dbg, sizeof(_dbg), stdin)) return; if (!strncmp(_dbg, "paso", 4) || !strncmp(_dbg, "s", 1)) { lg_debug_step = 1; break; } if (!strncmp(_dbg, "continuar", 9) || !strncmp(_dbg, "c", 1)) { break; } if (!strncmp(_dbg, "pila", 4)) { for (int i = lg_pila_n - 1; i >= 0; i--) fprintf(stderr, "  %s linea %d\n", lg_pila_fn[i], lg_pila_linea[i]); continue; } if (!strncmp(_dbg, "imprimir ", 9)) { char _v[32]; sscanf(_dbg+9, "%31s", _v); Variable *_vv = buscar_var(_v); if (_vv) { imprimir_valor(_vv->val); putchar('\n'); } else fprintf(stderr, "variable no definida\n"); continue; } if (!strncmp(_dbg, "breakpoint ", 11)) { int _ln = 0; sscanf(_dbg+11, "%d", &_ln); if (lg_debug_nbreaks < 64) lg_debug_breaks[lg_debug_nbreaks++] = _ln; continue; } fputs("comandos: paso, continuar, imprimir VAR, breakpoint N, pila\n", stdout); } } p=g_L[cur]; if(lg_traza_activa){ fprintf(stderr, "[traza] %s:%d | %s\n", lg_archivo_actual?lg_archivo_actual:"-", cur+1, g_L[cur]); } sp(); if(kw(p,"imprimir")){p+=8; imprimir();} else if(kw(p,"leer")){p+=4; sp(); char s[32]; leer_nombre(s); char buf[1024]; fgets(buf,1024,stdin); buf[strcspn(buf,"\n")]=0; set_var(s, val_str(buf));} else if(kw(p,"retornar")){p+=8; sp(); valor_retorno=expr(); retornando=1; return;} else if(kw(p,"para")){ p+=4; sp(); char var_iter[32]; leer_nombre(var_iter); sp(); if(!kw(p,"en")){error_suave("se esperaba 'en' despues de variable",linea_actual); return;} p+=2; sp(); Valor col = expr(); int fin_bloque = buscar_fin(cur, 0); if(col.tipo==T_LISTA){ for(int i=0;i<col.tam_lista;i++){ set_var(var_iter, val_copy(col.lista[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else if(col.tipo==T_DICT){ for(int i=0;i<col.tam_dict;i++){ set_var(var_iter, val_str(col.dict_claves[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else { error_suave("'para' requiere lista o diccionario",linea_actual); } val_free(col); pc = fin_bloque + 1; } else if(kw(p,"intentar")){ int fin_intent = buscar_fin(cur, 1); int hay_captura = 0; int linea_captura = fin_intent; if(kw(g_L[fin_intent],"capturar")){ hay_captura = 1; linea_captura = fin_intent; fin_intent = buscar_fin(fin_intent, 0); } int nscopes_antes = nscopes; int pila_antes = lg_pila_n; if (try_depth < MAX_TRY_DEPTH && setjmp(try_stack[try_depth]) == 0){ try_depth++; int en_intentar_antes = en_intentar; en_intentar = 1; ejecutar_bloque(cur+1, linea_captura, 0); en_intentar = en_intentar_antes; try_depth--; pc = fin_intent + 1; } else { try_depth--; if(hay_captura){ while(nscopes > nscopes_antes) pop_scope(); lg_pila_n = pila_antes; set_var("error", val_str(mensaje_error)); ejecutar_bloque(linea_captura+1, fin_intent, 0); } pc = fin_intent + 1; } } else if(kw(p,"si")||kw(p,"mientras")){int w=kw(p,"mientras"); p+=w?8:2; Valor c=expr(); if(c.num){if(t>=256) error_suave("bloques muy anidados",linea_actual); st[t++]=cur;} else if(w) pc=buscar_fin(cur,0)+1; else {int j=buscar_fin(cur,1); if(kw(g_L[j],"sino")){if(es_sino_si(g_L[j])){st[t++]=cur; pc=j;} else {st[t++]=cur; pc=j+1;}} else pc=j+1;}} else if(kw(p,"sino")){
+void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=0,pc=inicio; while(pc<fin_linea&&!retornando){ int cur=pc++; linea_actual=cur+1; if (lg_debug_activo && (lg_debug_step || lg_debug_es_break(linea_actual))) { lg_debug_step = 0; /* pause */ char _dbg[256]; for (;;) { fputs("(dbg) ", stdout); fflush(stdout); if (!fgets(_dbg, sizeof(_dbg), stdin)) return; if (!strncmp(_dbg, "paso", 4) || !strncmp(_dbg, "s", 1)) { lg_debug_step = 1; break; } if (!strncmp(_dbg, "continuar", 9) || !strncmp(_dbg, "c", 1)) { break; } if (!strncmp(_dbg, "pila", 4)) { for (int i = lg_pila_n - 1; i >= 0; i--) fprintf(stderr, "  %s linea %d\n", lg_pila_fn[i], lg_pila_linea[i]); continue; } if (!strncmp(_dbg, "imprimir ", 9)) { char _v[32]; sscanf(_dbg+9, "%31s", _v); Variable *_vv = buscar_var(_v); if (_vv) { imprimir_valor(_vv->val); putchar('\n'); } else fprintf(stderr, "variable no definida\n"); continue; } if (!strncmp(_dbg, "breakpoint ", 11)) { int _ln = 0; sscanf(_dbg+11, "%d", &_ln); if (lg_debug_nbreaks < 64) lg_debug_breaks[lg_debug_nbreaks++] = _ln; continue; } fputs("comandos: paso, continuar, imprimir VAR, breakpoint N, pila\n", stdout); } } p=g_L[cur]; if(lg_traza_activa){ fprintf(stderr, "[traza] %s:%d | %s\n", lg_archivo_actual?lg_archivo_actual:"-", cur+1, g_L[cur]); } sp(); if(kw(p,"imprimir")){p+=8; imprimir();} else if(kw(p,"leer")){p+=4; sp(); char s[32]; leer_nombre(s); char buf[1024]; fgets(buf,1024,stdin); buf[strcspn(buf,"\n")]=0; set_var(s, val_str(buf));} else if(kw(p,"retornar")){p+=8; sp(); valor_retorno=expr(); retornando=1; return;} else if(kw(p,"para")){ p+=4; sp(); char var_iter[32]; leer_nombre(var_iter); sp(); if(!kw(p,"en")){error_suave("se esperaba 'en' despues de variable",linea_actual); return;} p+=2; sp(); Valor col = expr(); int fin_bloque = buscar_fin(cur, 0); if(col.tipo==T_LISTA){ for(int i=0;i<col.tam_lista;i++){ set_var(var_iter, val_copy(col.lista[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else if(col.tipo==T_DICT){ for(int i=0;i<col.tam_dict;i++){ set_var(var_iter, val_str(col.dict_claves[i])); ejecutar_bloque(cur+1, fin_bloque, 0); if(retornando) break; } } else { error_suave("'para' requiere lista o diccionario",linea_actual); } val_free(col); pc = fin_bloque + 1; } else if(kw(p,"intentar")){ int fin_intent = buscar_fin(cur, 1); int hay_captura = 0; int linea_captura = fin_intent; if(kw(g_L[fin_intent],"capturar")){ hay_captura = 1; linea_captura = fin_intent; fin_intent = buscar_fin(fin_intent, 0); } int nscopes_antes = nscopes; int pila_antes = lg_pila_n; if (try_depth < MAX_TRY_DEPTH && setjmp(try_stack[try_depth]) == 0){ try_depth++; int en_intentar_antes = en_intentar; en_intentar = 1; ejecutar_bloque(cur+1, linea_captura, 0); en_intentar = en_intentar_antes; try_depth--; pc = fin_intent + 1; } else { try_depth--; if(hay_captura){ while(nscopes > nscopes_antes) pop_scope(); lg_pila_n = pila_antes; set_var("error", val_str(mensaje_error)); ejecutar_bloque(linea_captura+1, fin_intent, 0); } pc = fin_intent + 1; } } else if(kw(p,"coincidir")) {
+        p += 10; sp();
+        Valor _cv = expr();
+        const char *_ctipo = lg_tipo_nombre(_cv);
+        val_free(_cv);
+        int _fin = buscar_fin(cur, 0);
+        int _depth = 0;
+        int _match_start = -1, _match_end = -1;
+        int _sino_start = -1;
+        for (int _j = cur + 1; _j < _fin; _j++) {
+            char *_line = g_L[_j];
+            /* track depth */
+            if (kw(_line,"si")||kw(_line,"mientras")||kw(_line,"funcion")||kw(_line,"para")||kw(_line,"intentar")||kw(_line,"coincidir")) _depth++;
+            else if (kw(_line,"fin")) { if (_depth > 0) _depth--; }
+            if (_depth != 0) continue;
+            if (kw(_line,"cuando")) {
+                /* parse type */
+                /* advance pointer manually */
+                char *_q = _line;
+                while (*_q == ' ' || *_q == '\t') _q++;
+                _q += 6; /* cuando */
+                while (*_q == ' ' || *_q == '\t') _q++;
+                if (!strncmp(_q, "es", 2)) _q += 2;
+                while (*_q == ' ' || *_q == '\t') _q++;
+                char _tipo[32]; int _ti = 0;
+                while (isalnum((unsigned char)*_q) && _ti < 31) _tipo[_ti++] = *_q++;
+                _tipo[_ti] = 0;
+                if (!strcmp(_tipo, _ctipo)) {
+                    _match_start = _j + 1;
+                    /* find end: next branch or fin */
+                    int _d2 = 0;
+                    for (int _k = _j + 1; _k < _fin; _k++) {
+                        if (kw(g_L[_k],"si")||kw(g_L[_k],"mientras")||kw(g_L[_k],"funcion")||kw(g_L[_k],"para")||kw(g_L[_k],"intentar")||kw(g_L[_k],"coincidir")) _d2++;
+                        else if (kw(g_L[_k],"fin")) { if (_d2 > 0) _d2--; }
+                        if (_d2 == 0 && (kw(g_L[_k],"cuando") || kw(g_L[_k],"sino"))) { _match_end = _k; break; }
+                    }
+                    if (_match_end < 0) _match_end = _fin;
+                    break;
+                }
+            } else if (kw(_line,"sino")) {
+                if (_sino_start < 0) _sino_start = _j;
+            }
+        }
+        if (_match_start >= 0) {
+            ejecutar_bloque(_match_start, _match_end, 0);
+        } else if (_sino_start >= 0) {
+            /* sino block until fin */
+            int _sino_end = _fin;
+            ejecutar_bloque(_sino_start + 1, _sino_end, 0);
+        }
+        pc = _fin + 1;
+    } else if(kw(p,"si")||kw(p,"mientras")){int w=kw(p,"mientras"); p+=w?8:2; Valor c=expr(); if(c.num){if(t>=256) error_suave("bloques muy anidados",linea_actual); st[t++]=cur;} else if(w) pc=buscar_fin(cur,0)+1; else {int j=buscar_fin(cur,1); if(kw(g_L[j],"sino")){if(es_sino_si(g_L[j])){st[t++]=cur; pc=j;} else {st[t++]=cur; pc=j+1;}} else pc=j+1;}} else if(kw(p,"sino")){
         if(!t) error_suave("'sino' sin 'si'",linea_actual);
         int s0=st[--t];
         p += 4; sp();
@@ -1288,7 +1372,7 @@ void run(void) { int pc=0; while(pc<n){ lg_gc_collect(); if (g_es_modulo[pc]) { 
     }
     pc = fin_clase<0 ? n : fin_clase+1;
 }
-else if(kw(p,"mientras")||kw(p,"si")||kw(p,"para")||kw(p,"intentar")){ int fin_linea = buscar_fin(pc, 0) + 1; ejecutar_bloque(pc, fin_linea, 0); pc = fin_linea; } else { ejecutar_bloque(pc,pc+1,0); pc++; } } }
+else if(kw(p,"mientras")||kw(p,"si")||kw(p,"para")||kw(p,"intentar")||kw(p,"coincidir")){ int fin_linea = buscar_fin(pc, 0) + 1; ejecutar_bloque(pc, fin_linea, 0); pc = fin_linea; } else { ejecutar_bloque(pc,pc+1,0); pc++; } } }
 
 #include "vm.h"
 #include "emitter.h"
@@ -1401,4 +1485,4 @@ static int pj_eval_linea_es(const char *linea) {
 #endif
 }
 int main(int argc, char **argv) { lg_argc_global = argc; lg_argv_global = argv; if (argc > 0 && argv[0]) snprintf(lg_ejecutable_ruta, sizeof(lg_ejecutable_ruta), "%s", argv[0]); signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); g_L_cap = 64; g_L = calloc(g_L_cap, sizeof(char *)); g_es_modulo_cap = 64; g_es_modulo = calloc(g_es_modulo_cap, 1); scopes_da = lg_da_crear(sizeof(Scope), 64); g_clases_cap = 16; g_clases = calloc(g_clases_cap, sizeof(Clase)); g_archivos_cap = 16; g_archivos = calloc(g_archivos_cap, sizeof(FILE *)); g_dbs_cap = 16; g_dbs = calloc(g_dbs_cap, sizeof(sqlite3 *)); g_servidores_cap = 16; g_servidores = calloc(g_servidores_cap, sizeof(int)); g_clientes_cap = 16; g_clientes = calloc(g_clientes_cap, sizeof(int)); { Scope z = {0}; z.vars = lg_ht_crear(64); lg_da_agregar(scopes_da, &z); } funcs_da = lg_da_crear(sizeof(Funcion), 16); lg_gc_marcar_roots = lg_gc_marcar_roots_impl; if(argc<2){puts("uso: pj archivo.pj [args] | pj --vm-demo | pj --vm archivo.pj | pj --bc archivo.pj | pj --dbg archivo.pj | pj --debug archivo.pj | pj --terminal | pj --lsp | pj --version"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--version")){puts("PJScript 10.0"); curl_global_cleanup(); return 0;} if(getenv("LG_TRAZA")) lg_traza_activa = 1; lg_archivo_actual = argv[1]; if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} if(!strcmp(argv[1],"--vm")||!strcmp(argv[1],"--bc")||!strcmp(argv[1],"--dbg")){if(argc<3){fprintf(stderr,"falta el archivo .pj\n"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--dbg")) { lg8_dbg_activo = 1; lg8_dbg_step = 1; } int ok8=lg8_cli(argv[2], !strcmp(argv[1],"--bc")); curl_global_cleanup(); return ok8;} if(!strcmp(argv[1],"--lsp")){lsp_run(); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--ast")){ if(argc<3){fprintf(stderr,"falta archivo .pj\n"); curl_global_cleanup(); return 1;} FILE *fa=fopen(argv[2],"r"); if(!fa){perror(argv[2]); curl_global_cleanup(); return 1;} char *buf=malloc(1<<20); size_t bn=0,cap=1<<20; char line[16384]; while(fgets(line,sizeof(line),fa)){ size_t ln=strlen(line); if(bn+ln+1>=cap){cap*=2; buf=realloc(buf,cap);} memcpy(buf+bn,line,ln); bn+=ln; } buf[bn]=0; fclose(fa); Nodo *prog=lg_ast_parse(buf); lg_ast_exec(prog); lg_ast_liberar_nodo(prog); free(buf); curl_global_cleanup(); return 0; }
-if (!strcmp(argv[1],"--debug")) { if (argc<3){fprintf(stderr,"falta el archivo .pj\n"); curl_global_cleanup(); return 1;} lg_debug_activo=1; lg_debug_step=1; argv[1]=argv[2]; } FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; if (n + 1 > g_L_cap) { int _nc = g_L_cap?g_L_cap:8; while (_nc < n+1) _nc*=2; g_L = realloc(g_L, _nc*sizeof(char*)); memset(g_L+g_L_cap,0,(_nc-g_L_cap)*sizeof(char*)); g_L_cap=_nc; } if (n + 1 > g_es_modulo_cap) { int _nc = g_es_modulo_cap?g_es_modulo_cap:8; while (_nc < n+1) _nc*=2; g_es_modulo = realloc(g_es_modulo, _nc); memset(g_es_modulo+g_es_modulo_cap,0,_nc-g_es_modulo_cap); g_es_modulo_cap=_nc; } g_L[n]=strdup(s); g_es_modulo[n]=0; n++;} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(g_dbs[i]); for(int i=0;i<nserv;i++) close(g_servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
+if (!strcmp(argv[1],"--debug")) { if (argc<3){fprintf(stderr,"falta el archivo .pj\n"); curl_global_cleanup(); return 1;} lg_debug_activo=1; lg_debug_step=1; argv[1]=argv[2]; } FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; if (n + 1 > g_L_cap) { int _nc = g_L_cap?g_L_cap:8; while (_nc < n+1) _nc*=2; g_L = realloc(g_L, _nc*sizeof(char*)); memset(g_L+g_L_cap,0,(_nc-g_L_cap)*sizeof(char*)); g_L_cap=_nc; } if (n + 1 > g_es_modulo_cap) { int _nc = g_es_modulo_cap?g_es_modulo_cap:8; while (_nc < n+1) _nc*=2; g_es_modulo = realloc(g_es_modulo, _nc); memset(g_es_modulo+g_es_modulo_cap,0,_nc-g_es_modulo_cap); g_es_modulo_cap=_nc; } g_L[n]=strdup(s); g_es_modulo[n]=0; n++;} fclose(f); run(); lg_perf_report(); for(int i=0;i<ndbs;i++) sqlite3_close(g_dbs[i]); for(int i=0;i<nserv;i++) close(g_servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }
