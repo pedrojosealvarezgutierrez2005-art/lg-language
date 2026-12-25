@@ -2649,6 +2649,51 @@ static int lg8_nativa(const char *nombre, Lg8Valor *args, int argc, Lg8Valor *re
     return 0;
 }
 
+static int lg8_dbg_activo = 0;
+static int lg8_dbg_breaks[64];
+static int lg8_dbg_nbreaks = 0;
+static int lg8_dbg_step = 0;
+static int lg8_dbg_next = 0;
+static int lg8_dbg_next_depth = 0;
+
+static void lg8_dbg_cmd(Lg8VM *vm, int linea) {
+    Lg8Modulo *m = vm->mod;
+    for (;;) {
+        char cmd[256];
+        fprintf(stderr, "(dbg) ");
+        fflush(stderr);
+        if (!fgets(cmd, sizeof(cmd), stdin)) { lg8_dbg_activo = 0; return; }
+        if (cmd[0] == 'c') return;
+        if (cmd[0] == 'q') { lg8_dbg_activo = 0; vm->fallo = 1; snprintf(vm->error, sizeof(vm->error), "depuracion detenida por el usuario"); return; }
+        if (cmd[0] == 's') { lg8_dbg_step = 1; return; }
+        if (cmd[0] == 'n') { lg8_dbg_next = 1; lg8_dbg_next_depth = vm->fm; return; }
+        if (cmd[0] == 'b') {
+            int ln = 0; sscanf(cmd + 1, "%d", &ln);
+            if (lg8_dbg_nbreaks < 64) { lg8_dbg_breaks[lg8_dbg_nbreaks++] = ln; fprintf(stderr, "breakpoint en linea %d\n", ln); }
+            continue;
+        }
+        if (cmd[0] == 'p') {
+            char name[64]; name[0] = 0;
+            sscanf(cmd + 1, "%63s", name);
+            int found = 0;
+            for (int i = 0; i < m->nglob; i++) {
+                if (!strcmp(m->gnombre[i], name)) {
+                    if (!vm->ginit[i]) { fprintf(stderr, "%s: no definida\n", name); }
+                    else {
+                        Lg8Buf b = {0}; lg8_fmt_valor(&b, vm->globales[i]);
+                        fprintf(stderr, "%s = %s\n", name, b.d ? b.d : "");
+                        free(b.d);
+                    }
+                    found = 1; break;
+                }
+            }
+            if (!found) fprintf(stderr, "variable no encontrada: %s\n", name);
+            continue;
+        }
+        fprintf(stderr, "comandos: c s n p <var> b <linea> q\n");
+    }
+}
+
 static int lg8_vm_correr(Lg8VM *vm) {
     Lg8Modulo *m = vm->mod;
     volatile int ip = m->inicio_main;
@@ -2665,6 +2710,19 @@ static int lg8_vm_correr(Lg8VM *vm) {
             return 0;
         }
         linea = m->lineas[ip];
+        if (lg8_dbg_activo) {
+            int is_break = 0;
+            for (int _i = 0; _i < lg8_dbg_nbreaks; _i++) if (lg8_dbg_breaks[_i] == linea) is_break = 1;
+            int trigger = is_break || lg8_dbg_step || (lg8_dbg_next && vm->fm <= lg8_dbg_next_depth);
+            if (trigger) {
+                lg8_dbg_step = 0; lg8_dbg_next = 0;
+                fprintf(stderr, ">> linea %d\n", linea);
+                fflush(stderr);
+                lg8_dbg_cmd(vm, linea);
+                if (vm->fallo) return 0;
+                if (!lg8_dbg_activo) { /* continue running without debug */ }
+            }
+        }
         op = m->codigo[ip++];
         switch ((Lg8Op)op) {
             case LG8_OP_CONST: {

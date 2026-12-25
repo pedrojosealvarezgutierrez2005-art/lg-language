@@ -124,4 +124,8 @@ assert b"publishDiagnostics" in p.stdout, p.stdout
 print("LSP OK")
 PY
 
-echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9, Nivel 10, unificacion VM y LSP en verde"
+# Depurador VM
+printf 'c\n' | ./lg --dbg tests/vm_programa.pj > /tmp/lg_dbg.out 2>&1
+grep -q "fib(10) = 55" /tmp/lg_dbg.out
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9, Nivel 10, unificacion VM, depurador y LSP en verde"
