@@ -816,11 +816,13 @@ int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { er
 #include "lg_dynarray.h"
 #include "lg_ast.h"
 #include "lg_pilares.h"
+#include "lg_graficos.h"
 #include "lg_nivel8.h"
 #include "lg_nivel9.h"
 #include "lg_nivel10.h"
 
 Valor llamar_funcion(char *nombre_func, int linea_llamada) {
+    { int _lg_gf_m = 0; Valor _lg_gf_r = lg_graficos_dispatch(nombre_func, &_lg_gf_m, linea_llamada); if (_lg_gf_m) return _lg_gf_r; }
     { int _lg_ext_m = 0; Valor _lg_ext_r = lg_extras_dispatch(nombre_func, &_lg_ext_m, linea_llamada); if (_lg_ext_m) return _lg_ext_r; }
     { int _lg_mj_m = 0; Valor _lg_mj_r = lg_mejoras_dispatch(nombre_func, &_lg_mj_m, linea_llamada); if (_lg_mj_m) return _lg_mj_r; }
     { int _lg_n6_m = 0; Valor _lg_n6_r = lg_nivel6_dispatch(nombre_func, &_lg_n6_m, linea_llamada); if (_lg_n6_m) return _lg_n6_r; }
