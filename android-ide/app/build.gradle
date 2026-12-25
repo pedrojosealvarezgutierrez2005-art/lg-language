@@ -5,21 +5,14 @@ plugins {
 
 android {
     namespace 'com.pedro.lgide'
-    compileSdk 34
+    compileSdk 33
 
     defaultConfig {
         applicationId 'com.pedro.lgide'
         minSdk 24
-        targetSdk 34
+        targetSdk 33
         versionCode 1
         versionName '1.0'
-    }
-
-    packaging {
-        jniLibs {
-            useLegacyPackaging = true
-            keepDebugSymbols.add('**/*.so')
-        }
     }
 
     compileOptions {
