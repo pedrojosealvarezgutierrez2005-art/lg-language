@@ -164,7 +164,7 @@ static void lsp_run(void) {
                 else { /* str id */ lsp_wb_add(&out, &n, &cap, ",\"id\":"); lsp_json_escape(&out, &n, &cap, idv.str); tmp[0]=0; }
                 if (tmp[0]) lsp_wb_add(&out, &n, &cap, tmp);
             }
-            lsp_wb_add(&out, &n, &cap, ",\"result\":{\"capabilities\":{\"textDocumentSync\":1,\"completionProvider\":{\"triggerCharacters\":[\".\"]},\"hoverProvider\":true,\"definitionProvider\":true}}}");
+            lsp_wb_add(&out, &n, &cap, ",\"result\":{\"capabilities\":{\"textDocumentSync\":1,\"completionProvider\":{\"triggerCharacters\":[\".\"]}}}");
             lsp_wb_add(&out, &n, &cap, "}");
             lsp_send(out);
             free(out);
@@ -213,16 +213,6 @@ static void lsp_run(void) {
                 lsp_wb_add(&out, &n, &cap, "}");
             }
             lsp_wb_add(&out, &n, &cap, "]}");
-            lsp_send(out);
-            free(out);
-        } else if (method && !strcmp(method, "textDocument/hover")) {
-            char *out = NULL; size_t n = 0, cap = 0;
-            lsp_wb_add(&out, &n, &cap, "{\"jsonrpc\":\"2.0\"");
-            if (has_id) {
-                if (idv.tipo == T_NUM) { char tmp[64]; snprintf(tmp, sizeof(tmp), ",\"id\":%g", idv.num); lsp_wb_add(&out, &n, &cap, tmp); }
-                else { lsp_wb_add(&out, &n, &cap, ",\"id\":"); lsp_json_escape(&out, &n, &cap, idv.str); }
-            }
-            lsp_wb_add(&out, &n, &cap, ",\"result\":{\"contents\":\"PJScript\"}}");
             lsp_send(out);
             free(out);
         } else if (method && !strcmp(method, "shutdown")) {
