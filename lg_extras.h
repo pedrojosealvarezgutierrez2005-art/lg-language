@@ -576,15 +576,19 @@ static void lg_autodestruirse(void) {
     nscopes = 1;
 
     /* 3) Borrar variables de closures guardadas en las funciones */
-    for (int i = 0; i < nfuncs && i < MAXF; i++) {
-        for (int j = 0; j < funcs[i].closure_nvars && j < MAX_VARS_PER_SCOPE; j++) {
-            lg_wipe_valor(&funcs[i].closure_vars[j].val);
-            lg_wipe(funcs[i].closure_vars[j].nombre, sizeof(funcs[i].closure_vars[j].nombre));
+    if (funcs_da) {
+        for (size_t i = 0; i < funcs_da->count; i++) {
+            Funcion *ff = (Funcion *)lg_da_obtener(funcs_da, i);
+            if (!ff) continue;
+            for (int j = 0; j < ff->closure_nvars && j < MAX_VARS_PER_SCOPE; j++) {
+                lg_wipe_valor(&ff->closure_vars[j].val);
+                lg_wipe(ff->closure_vars[j].nombre, sizeof(ff->closure_vars[j].nombre));
+            }
+            lg_wipe(ff->nombre, sizeof(ff->nombre));
         }
-        lg_wipe(funcs[i].nombre, sizeof(funcs[i].nombre));
+        lg_da_liberar(funcs_da);
+        funcs_da = lg_da_crear(sizeof(Funcion), 16);
     }
-    lg_wipe(funcs, sizeof(funcs));
-    nfuncs = 0;
     lg_wipe(&valor_retorno, sizeof(valor_retorno));
 
     /* 4) Borrar el codigo fuente cargado en memoria y los buffers */
