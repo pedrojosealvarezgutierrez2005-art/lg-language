@@ -1,0 +1,25 @@
+# Hola mundo en PJScript
+# Variables
+nombre = "Pedro"
+edad = 21
+
+# Condicional
+si edad >= 18
+    imprimir "Hola", nombre, "- eres mayor de edad"
+sino
+    imprimir "Hola", nombre, "- eres menor de edad"
+fin
+
+# Bucle
+i = 0
+mientras i < 3
+    imprimir "Vuelta", i
+    i = i + 1
+fin
+
+# Funcion
+funcion saludar(persona)
+    retornar "Hola " + persona
+fin
+
+imprimir saludar(nombre)
