@@ -603,3 +603,22 @@ shutdown/exit.
   servicio (fuera de este repositorio).
 
 El lenguaje queda funcional, probado y documentado en su alcance actual.
+
+# Actualizacion (Fase 1-3)
+
+## Fase 1: Estabilizar la base
+- Paso 1.1: dynamic arrays (lg_dynarray.h), integrado en funcs[MAXF].
+- Paso 1.2: GC mark-and-sweep ligero (lg_gc.h), integrado en val_str/val_lista/val_dict/val_copy.
+- Paso 1.3: build ASAN/UBSAN sin errores; suite en verde.
+
+## Fase 2: Separar Parser de Ejecutor
+- Lexer, AST y parser recursivo descendente en lg_ast.h.
+- Evaluador de AST (tree-walking) con --ast.
+- Prueba --ast ejecuta arithmetic, si, mientras, para, imprimir.
+
+## Fase 3: Bytecode
+- Ya existente: lg8_compilar (lg_nivel8.h) compila fuente a bytecode y VM lo ejecuta (--bc, --vm).
+
+## Bloqueado (sin cambios)
+- WebAssembly y JIT: sin emcc/clang-wasm.
+- Servidor de registro de paquetes: fuera del repo.
