@@ -7,6 +7,7 @@
 #include <curl/curl.h>
 #include <sqlite3.h>
 #include "lg_dynarray.h"
+#include "lg_hashtable.h"
 #include "lg_gc.h"
 #include <sys/socket.h>
 #include <netinet/in.h>
@@ -63,10 +64,10 @@ typedef struct {
 
 /* ✅ NUEVO: Sistema de scopes anidados */
 typedef struct {
-    Variable vars[MAX_VARS_PER_SCOPE];
-    int nvars;
+    LgHashTable *vars;
 } Scope;
-Scope scopes[MAX_SCOPES];
+LgDynArray *scopes_da = NULL;
+#define scopes ((Scope *)scopes_da->data)
 int nscopes = 1;  // Scope 0 = global, siempre existe
 
 LgDynArray *funcs_da = NULL; /* reemplaza Funcion funcs[MAXF] */
@@ -456,8 +457,12 @@ void lg_gc_marcar_valor(void *vp) {
 static void lg_gc_marcar_roots_impl(void) {
     /* scopes */
     for (int s = 0; s < nscopes; s++) {
-        for (int i = 0; i < scopes[s].nvars; i++) {
-            lg_gc_marcar_valor(&scopes[s].vars[i].val);
+        if (!scopes[s].vars) continue;
+        LgHtIter it; lg_ht_iter_inicio(&it, scopes[s].vars);
+        const char *k; void *v;
+        while (lg_ht_iter_siguiente(&it, &k, &v)) {
+            Variable *var = (Variable *)v;
+            if (var) lg_gc_marcar_valor(&var->val);
         }
     }
     /* funcs closures */
@@ -477,37 +482,42 @@ static void lg_gc_marcar_roots_impl(void) {
 
 /* ✅ NUEVO: Funciones de scope */
 void push_scope(void) {
-    if (nscopes >= MAX_SCOPES) { error_suave("demasiados scopes anidados", linea_actual); return; }
-    scopes[nscopes].nvars = 0;
+    if (!scopes_da || nscopes >= (int)scopes_da->count) {
+        Scope z = {0}; z.vars = lg_ht_crear(64);
+        lg_da_agregar(scopes_da, &z);
+    }
+    if (scopes[nscopes].vars) lg_ht_liberar(scopes[nscopes].vars, NULL);
+    scopes[nscopes].vars = lg_ht_crear(64);
     nscopes++;
 }
 void pop_scope(void) {
-    if (nscopes <= 1) return;  // No eliminar el scope global
+    if (nscopes <= 1) return;
     nscopes--;
-    for (int i = 0; i < scopes[nscopes].nvars; i++) {
-        val_free(scopes[nscopes].vars[i].val);
-    }
+    if (scopes[nscopes].vars) { lg_ht_liberar(scopes[nscopes].vars, NULL); scopes[nscopes].vars = NULL; }
 }
 
 Variable *buscar_var(const char *nombre) {
-    /* Buscar desde el scope actual hacia el global */
     for (int s = nscopes - 1; s >= 0; s--) {
-        for (int i = 0; i < scopes[s].nvars; i++) {
-            if (!strcmp(scopes[s].vars[i].nombre, nombre)) {
-                return &scopes[s].vars[i];
-            }
+        if (!scopes[s].vars) continue;
+        LgHtIter it; lg_ht_iter_inicio(&it, scopes[s].vars);
+        const char *k; void *v;
+        while (lg_ht_iter_siguiente(&it, &k, &v)) {
+            Variable *var = (Variable *)v;
+            if (var && !strcmp(var->nombre, nombre)) return var;
         }
     }
     return NULL;
 }
 
 Variable *crear_var(const char *nombre) {
-    /* Crear en el scope actual */
     Scope *scope = &scopes[nscopes - 1];
-    if (scope->nvars >= MAX_VARS_PER_SCOPE) { error_suave("demasiadas variables en scope", linea_actual); return NULL; }
-    strcpy(scope->vars[scope->nvars].nombre, nombre);
-    scope->vars[scope->nvars].val = val_num(0);
-    return &scope->vars[scope->nvars++];
+    if (!scope->vars) scope->vars = lg_ht_crear(64);
+    Variable *var = (Variable *)malloc(sizeof(Variable));
+    if (!var) return NULL;
+    strncpy(var->nombre, nombre, 31); var->nombre[31] = 0;
+    var->val = val_num(0);
+    lg_ht_set(scope->vars, nombre, var);
+    return var;
 }
 
 void set_var(const char *nombre, Valor val) {
@@ -1144,10 +1154,15 @@ void ejecutar_bloque(int inicio, int fin_linea, int es_funcion) { int st[256],t=
         // Copiar variables del scope actual al closure permanente
         f->closure_nvars = 0;
         Scope *scope_actual = &scopes[nscopes - 1];
-        for(int i=0; i<scope_actual->nvars && f->closure_nvars < MAX_VARS_PER_SCOPE; i++){
-            f->closure_vars[f->closure_nvars] = scope_actual->vars[i];
-            f->closure_vars[f->closure_nvars].val = val_copy(scope_actual->vars[i].val);
-            f->closure_nvars++;
+        if (scope_actual->vars) {
+            LgHtIter it; lg_ht_iter_inicio(&it, scope_actual->vars);
+            const char *k; void *v;
+            while (lg_ht_iter_siguiente(&it, &k, &v) && f->closure_nvars < MAX_VARS_PER_SCOPE) {
+                Variable *var = (Variable *)v;
+                f->closure_vars[f->closure_nvars] = *var;
+                f->closure_vars[f->closure_nvars].val = val_copy(var->val);
+                f->closure_nvars++;
+            }
         }
         pc = f->linea_fin + 1;
     } else if(kw(p,"fin")){if(es_funcion&&t==0) return; if(!t) error_suave("'fin' sobrante",linea_actual); int s0=st[--t]; if(kw(L[s0],"mientras")) pc=s0;} else{char s[32]; leer_nombre(s); sp(); if(s[0]&&*p=='['){ p++; if(*p=='"' || *p=='\''){ char q = *p; p++; char clave[256]; leer_string(clave,256,q); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){ p++; Valor v=expr(); Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_DICT) error_suave("no es diccionario",linea_actual); int idx=buscar_clave_dict(&var->val,clave); if(idx<0){var->val.tam_dict++; var->val.dict_claves=realloc(var->val.dict_claves,var->val.tam_dict*sizeof(char*)); var->val.dict_vals=realloc(var->val.dict_vals,var->val.tam_dict*sizeof(Valor)); var->val.dict_claves[var->val.tam_dict-1]=strdup(clave); var->val.dict_vals[var->val.tam_dict-1]=v;} else {val_free(var->val.dict_vals[idx]); var->val.dict_vals[idx]=v;} } else error_suave("se esperaba '='",linea_actual); } else { Valor idx_val=expr(); sp(); if(*p==']') p++; sp(); if(*p=='='&&p[1]!='='){p++; Valor v=expr(); int idx=(int)idx_val.num; Variable *var=buscar_var(s); if(!var||var->val.tipo!=T_LISTA) error_suave("no es lista",linea_actual); if(idx<0||idx>=var->val.tam_lista) error_suave("indice fuera de rango",linea_actual); val_free(var->val.lista[idx]); var->val.lista[idx]=v;} else error_suave("se esperaba '='",linea_actual); } } else if(s[0]&&*p=='.'){ 
@@ -1327,5 +1342,5 @@ static int pj_eval_linea_es(const char *linea) {
     return system(cmd) == 0 ? 1 : 1;
 #endif
 }
-int main(int argc, char **argv) { lg_argc_global = argc; lg_argv_global = argv; if (argc > 0 && argv[0]) snprintf(lg_ejecutable_ruta, sizeof(lg_ejecutable_ruta), "%s", argv[0]); signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes[0].nvars = 0; funcs_da = lg_da_crear(sizeof(Funcion), 16); lg_gc_marcar_roots = lg_gc_marcar_roots_impl; if(argc<2){puts("uso: pj archivo.pj [args] | pj --vm-demo | pj --vm archivo.pj | pj --bc archivo.pj | pj --dbg archivo.pj | pj --terminal | pj --lsp | pj --version"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--version")){puts("PJScript 10.0"); curl_global_cleanup(); return 0;} if(getenv("LG_TRAZA")) lg_traza_activa = 1; lg_archivo_actual = argv[1]; if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} if(!strcmp(argv[1],"--vm")||!strcmp(argv[1],"--bc")||!strcmp(argv[1],"--dbg")){if(argc<3){fprintf(stderr,"falta el archivo .pj\n"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--dbg")) { lg8_dbg_activo = 1; lg8_dbg_step = 1; } int ok8=lg8_cli(argv[2], !strcmp(argv[1],"--bc")); curl_global_cleanup(); return ok8;} if(!strcmp(argv[1],"--lsp")){lsp_run(); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--ast")){ if(argc<3){fprintf(stderr,"falta archivo .pj\n"); curl_global_cleanup(); return 1;} FILE *fa=fopen(argv[2],"r"); if(!fa){perror(argv[2]); curl_global_cleanup(); return 1;} char *buf=malloc(1<<20); size_t bn=0,cap=1<<20; char line[16384]; while(fgets(line,sizeof(line),fa)){ size_t ln=strlen(line); if(bn+ln+1>=cap){cap*=2; buf=realloc(buf,cap);} memcpy(buf+bn,line,ln); bn+=ln; } buf[bn]=0; fclose(fa); Nodo *prog=lg_ast_parse(buf); lg_ast_exec(prog); free(buf); curl_global_cleanup(); return 0; }
+int main(int argc, char **argv) { lg_argc_global = argc; lg_argv_global = argv; if (argc > 0 && argv[0]) snprintf(lg_ejecutable_ruta, sizeof(lg_ejecutable_ruta), "%s", argv[0]); signal(SIGPIPE, SIG_IGN); srand(time(NULL)); curl_global_init(CURL_GLOBAL_DEFAULT); memset(es_modulo, 0, sizeof(es_modulo)); scopes_da = lg_da_crear(sizeof(Scope), 64); { Scope z = {0}; z.vars = lg_ht_crear(64); lg_da_agregar(scopes_da, &z); } funcs_da = lg_da_crear(sizeof(Funcion), 16); lg_gc_marcar_roots = lg_gc_marcar_roots_impl; if(argc<2){puts("uso: pj archivo.pj [args] | pj --vm-demo | pj --vm archivo.pj | pj --bc archivo.pj | pj --dbg archivo.pj | pj --terminal | pj --lsp | pj --version"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--version")){puts("PJScript 10.0"); curl_global_cleanup(); return 0;} if(getenv("LG_TRAZA")) lg_traza_activa = 1; lg_archivo_actual = argv[1]; if(!strcmp(argv[1],"--terminal")){pj_terminal_bucle(pj_eval_linea_es); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--vm-demo")){int ok=pj_vm_demo(); curl_global_cleanup(); return ok?0:1;} if(!strcmp(argv[1],"--vm")||!strcmp(argv[1],"--bc")||!strcmp(argv[1],"--dbg")){if(argc<3){fprintf(stderr,"falta el archivo .pj\n"); curl_global_cleanup(); return 1;} if(!strcmp(argv[1],"--dbg")) { lg8_dbg_activo = 1; lg8_dbg_step = 1; } int ok8=lg8_cli(argv[2], !strcmp(argv[1],"--bc")); curl_global_cleanup(); return ok8;} if(!strcmp(argv[1],"--lsp")){lsp_run(); curl_global_cleanup(); return 0;} if(!strcmp(argv[1],"--ast")){ if(argc<3){fprintf(stderr,"falta archivo .pj\n"); curl_global_cleanup(); return 1;} FILE *fa=fopen(argv[2],"r"); if(!fa){perror(argv[2]); curl_global_cleanup(); return 1;} char *buf=malloc(1<<20); size_t bn=0,cap=1<<20; char line[16384]; while(fgets(line,sizeof(line),fa)){ size_t ln=strlen(line); if(bn+ln+1>=cap){cap*=2; buf=realloc(buf,cap);} memcpy(buf+bn,line,ln); bn+=ln; } buf[bn]=0; fclose(fa); Nodo *prog=lg_ast_parse(buf); lg_ast_exec(prog); free(buf); curl_global_cleanup(); return 0; }
 FILE *f=fopen(argv[1],"r"); if(!f){perror(argv[1]); curl_global_cleanup(); return 1;} char b[16384]; while(n<MAXL&&fgets(b,16384,f)){char *s=b; while(*s==' '||*s=='\t') s++; s[strcspn(s,"\r\n")]=0; if(!*s||*s=='#') continue; L[n++]=strdup(s);} fclose(f); run(); for(int i=0;i<ndbs;i++) sqlite3_close(dbs[i]); for(int i=0;i<nserv;i++) close(servidores[i]); if (http_buf) free(http_buf); curl_global_cleanup(); return 0; }

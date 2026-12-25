@@ -565,13 +565,17 @@ static void lg_autodestruirse(void) {
     nserv = 0;
 
     /* 2) Borrar y liberar cada variable de todos los scopes (incluido el heap) */
-    for (int s = 0; s < nscopes && s < MAX_SCOPES; s++) {
-        for (int i = 0; i < scopes[s].nvars && i < MAX_VARS_PER_SCOPE; i++) {
-            Variable *var = &scopes[s].vars[i];
-            lg_wipe_valor(&var->val);
-            lg_wipe(var->nombre, sizeof(var->nombre));
+    for (int s = 0; s < nscopes; s++) {
+        if (scopes[s].vars) {
+            LgHtIter it; lg_ht_iter_inicio(&it, scopes[s].vars);
+            const char *k; void *v;
+            while (lg_ht_iter_siguiente(&it, &k, &v)) {
+                Variable *var = (Variable *)v;
+                if (var) { lg_wipe_valor(&var->val); free(var); }
+            }
+            lg_ht_liberar(scopes[s].vars, NULL);
+            scopes[s].vars = NULL;
         }
-        lg_wipe(&scopes[s], sizeof(Scope));
     }
     nscopes = 1;
 
