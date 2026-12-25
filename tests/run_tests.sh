@@ -102,4 +102,9 @@ grep -q "Reversible x: 7" /tmp/lg_demo_nivel10.out
 grep -q "Velocidad luz: 299792458" /tmp/lg_demo_nivel10.out
 grep -q "Sugerencias: \[guardar -> Ctrl+S\]" /tmp/lg_demo_nivel10.out
 
-echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9 y Nivel 10 en verde"
+# Unificacion interprete/VM: Nivel 9 y Nivel 10 disponibles bajo --vm y --bc
+./lg --vm tests/test_vm_unificacion.pj > /tmp/lg_vm_unificacion.out
+grep -q "PRUEBAS: 10, FALLOS: 0" /tmp/lg_vm_unificacion.out
+./lg --bc tests/test_vm_unificacion.pj | grep -q "LLAMA"
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9, Nivel 10 y unificacion VM en verde"

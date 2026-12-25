@@ -194,6 +194,7 @@ multi-realidad, reversible, fisica nativa y aprendizaje local)
 - ✅ **Version**: `PJScript 10.0`.
 
 Ejemplos: `demo_nivel10.pj`, `tests/test_nivel10.pj`.
+Tambien disponibles bajo `--vm` y `--bc` (ver `tests/test_vm_unificacion.pj`).
 
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  

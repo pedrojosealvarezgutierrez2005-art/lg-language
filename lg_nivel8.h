@@ -39,7 +39,7 @@
  * ------------------------------------------------------------------- */
 typedef enum { LG8_T_NULO = 0, LG8_T_NUM = 1, LG8_T_OBJ = 2 } Lg8TipoValor;
 typedef enum { LG8_OBJ_TEXTO = 0, LG8_OBJ_LISTA = 1, LG8_OBJ_FN = 2, LG8_OBJ_MODULO = 3,
-               LG8_OBJ_DICT = 4, LG8_OBJ_CLASE = 5, LG8_OBJ_INSTANCIA = 6 } Lg8TipoObj;
+               LG8_OBJ_DICT = 4, LG8_OBJ_CLASE = 5, LG8_OBJ_INSTANCIA = 6, LG8_OBJ_ADN = 7 } Lg8TipoObj;
 
 typedef struct Lg8Obj {
     Lg8TipoObj tipo;
@@ -194,6 +194,21 @@ static int lg8_es_dict(Lg8Valor v) {
 
 static int lg8_es_instancia(Lg8Valor v) {
     return v.tipo == LG8_T_OBJ && v.obj && v.obj->tipo == LG8_OBJ_INSTANCIA;
+}
+
+static int lg8_es_adn(Lg8Valor v) {
+    return v.tipo == LG8_T_OBJ && v.obj && v.obj->tipo == LG8_OBJ_ADN;
+}
+
+static Lg8Texto *lg8_nuevo_adn(const char *s, int largo) {
+    Lg8Texto *t = (Lg8Texto *)lg8_obj_nuevo(LG8_OBJ_ADN, sizeof(Lg8Texto));
+    t->datos = (char *)malloc((size_t)largo + 1);
+    if (!t->datos) { fprintf(stderr, "VM: sin memoria\n"); exit(1); }
+    if (s && largo > 0) memcpy(t->datos, s, (size_t)largo);
+    t->datos[largo] = 0;
+    t->largo = largo;
+    lg8_gc.bytes += (size_t)largo + 1;
+    return t;
 }
 
 static int lg8_verdad(Lg8Valor v) {
@@ -411,7 +426,7 @@ static void lg8_fmt_valor(Lg8Buf *b, Lg8Valor v) {
         snprintf(t, sizeof(t), "%.12g", v.num);
         lg8_buf_addn(b, t, strlen(t));
     } else if (v.tipo == LG8_T_OBJ && v.obj) {
-        if (v.obj->tipo == LG8_OBJ_TEXTO) {
+        if (v.obj->tipo == LG8_OBJ_TEXTO || v.obj->tipo == LG8_OBJ_ADN) {
             Lg8Texto *t = (Lg8Texto *)v.obj;
             lg8_buf_addn(b, t->datos, (size_t)t->largo);
         } else if (v.obj->tipo == LG8_OBJ_LISTA) {
@@ -462,7 +477,7 @@ static int lg8_igual(Lg8Valor a, Lg8Valor b) {
     if (a.tipo == LG8_T_NUM) return a.num == b.num;
     if (!a.obj || !b.obj) return a.obj == b.obj;
     if (a.obj->tipo != b.obj->tipo) return 0;
-    if (a.obj->tipo == LG8_OBJ_TEXTO) {
+    if (a.obj->tipo == LG8_OBJ_TEXTO || a.obj->tipo == LG8_OBJ_ADN) {
         Lg8Texto *ta = (Lg8Texto *)a.obj;
         Lg8Texto *tb = (Lg8Texto *)b.obj;
         return ta->largo == tb->largo &&
@@ -2326,8 +2341,154 @@ static int lg8_vm_entra_metodo(Lg8VM *vm, Lg8Fn *fn, int argc, int ret_ip, int e
     return fn->inicio;
 }
 
+/* ---------------------------------------------------------------------
+ * Bridge: delega funciones desconocidas a la runtime del interprete
+ * (Nivel 9, Nivel 10 y todas las nativas del interprete). Convierte
+ * valores VM <-> interprete y captura errores con try/longjmp.
+ * ------------------------------------------------------------------- */
+static void lg8_bridge_serializar(Lg8Buf *b, Lg8Valor v);
+
+static Lg8Valor lg8_de_interprete(Valor v) {
+    if (v.tipo == T_NUM) return lg8_val_num(v.num);
+    if (v.tipo == T_STR) {
+        Lg8Texto *t = lg8_nuevo_texto(v.str ? v.str : "", v.str ? (int)strlen(v.str) : 0);
+        return lg8_val_obj((Lg8Obj *)t);
+    }
+    if (v.tipo == T_ADN) {
+        Lg8Texto *t = lg8_nuevo_adn(v.str ? v.str : "", v.str ? (int)strlen(v.str) : 0);
+        return lg8_val_obj((Lg8Obj *)t);
+    }
+    if (v.tipo == T_LISTA) {
+        Lg8Lista *l = lg8_nueva_lista(v.tam_lista > 0 ? v.tam_lista : 0);
+        for (int i = 0; i < v.tam_lista; i++) lg8_lista_agregar(l, lg8_de_interprete(v.lista[i]));
+        return lg8_val_obj((Lg8Obj *)l);
+    }
+    if (v.tipo == T_DICT || v.tipo == T_OBJ) {
+        Lg8Dict *d = lg8_nuevo_dict(v.tam_dict > 0 ? v.tam_dict : 0);
+        for (int i = 0; i < v.tam_dict; i++) {
+            int largo = v.dict_claves[i] ? (int)strlen(v.dict_claves[i]) : 0;
+            lg8_dict_poner(d, v.dict_claves[i] ? v.dict_claves[i] : "", largo,
+                           lg8_de_interprete(v.dict_vals[i]));
+        }
+        return lg8_val_obj((Lg8Obj *)d);
+    }
+    return lg8_val_nulo();
+}
+
+static void lg8_bridge_serializar(Lg8Buf *b, Lg8Valor v) {
+    if (v.tipo == LG8_T_NUM) {
+        char t[64];
+        snprintf(t, sizeof(t), "%.17g", v.num);
+        lg8_buf_addn(b, t, strlen(t));
+    } else if (v.tipo == LG8_T_OBJ && v.obj) {
+        if (v.obj->tipo == LG8_OBJ_ADN) {
+            Lg8Texto *t = (Lg8Texto *)v.obj;
+            lg8_buf_addn(b, "secuencia_adn(\"", 15);
+            for (int i = 0; i < t->largo; i++) {
+                char c = t->datos[i];
+                if (c == '"') lg8_buf_addn(b, "\\\"", 2);
+                else if (c == '\\') lg8_buf_addn(b, "\\\\", 2);
+                else lg8_buf_addc(b, c);
+            }
+            lg8_buf_addn(b, "\")", 2);
+        } else if (v.obj->tipo == LG8_OBJ_TEXTO) {
+            Lg8Texto *t = (Lg8Texto *)v.obj;
+            lg8_buf_addc(b, '"');
+            for (int i = 0; i < t->largo; i++) {
+                char c = t->datos[i];
+                if (c == '"') lg8_buf_addn(b, "\\\"", 2);
+                else if (c == '\\') lg8_buf_addn(b, "\\\\", 2);
+                else if (c == '\n') lg8_buf_addn(b, "\\n", 2);
+                else if (c == '\t') lg8_buf_addn(b, "\\t", 2);
+                else if (c == '\r') lg8_buf_addn(b, "\\r", 2);
+                else lg8_buf_addc(b, c);
+            }
+            lg8_buf_addc(b, '"');
+        } else if (v.obj->tipo == LG8_OBJ_LISTA) {
+            Lg8Lista *l = (Lg8Lista *)v.obj;
+            lg8_buf_addc(b, '[');
+            for (int i = 0; i < l->n; i++) {
+                if (i) lg8_buf_addn(b, ", ", 2);
+                lg8_bridge_serializar(b, l->items[i]);
+            }
+            lg8_buf_addc(b, ']');
+        } else if (v.obj->tipo == LG8_OBJ_DICT || v.obj->tipo == LG8_OBJ_INSTANCIA) {
+            Lg8Dict *d = lg8_dict_de_valor(v);
+            lg8_buf_addc(b, '{');
+            for (int i = 0; i < d->n; i++) {
+                if (i) lg8_buf_addn(b, ", ", 2);
+                lg8_buf_addc(b, '"');
+                for (int j = 0; j < d->pares[i].largo; j++) {
+                    char c = d->pares[i].clave[j];
+                    if (c == '"') lg8_buf_addn(b, "\\\"", 2);
+                    else if (c == '\\') lg8_buf_addn(b, "\\\\", 2);
+                    else lg8_buf_addc(b, c);
+                }
+                lg8_buf_addc(b, '"');
+                lg8_buf_addn(b, ": ", 2);
+                lg8_bridge_serializar(b, d->pares[i].val);
+            }
+            lg8_buf_addc(b, '}');
+        } else {
+            lg8_buf_addn(b, "nulo", 4);
+        }
+    } else {
+        lg8_buf_addn(b, "nulo", 4);
+    }
+}
+
+static int lg8_bridge_interprete(const char *nombre, Lg8Valor *args, int argc,
+                                 Lg8Valor *res, char *err, size_t errcap, int linea) {
+    Lg8Buf buf = {0};
+    lg8_buf_addn(&buf, nombre, (size_t)strlen(nombre));
+    lg8_buf_addc(&buf, '(');
+    for (int i = 0; i < argc; i++) {
+        if (i) lg8_buf_addn(&buf, ", ", 2);
+        lg8_bridge_serializar(&buf, args[i]);
+    }
+    lg8_buf_addc(&buf, ')');
+    if (!buf.d) { snprintf(err, errcap, "sin memoria en bridge"); return 0; }
+
+    char *p_antes = p;
+    int linea_antes = linea_actual;
+    int idx = try_depth;
+    if (idx >= MAX_TRY_DEPTH) {
+        free(buf.d);
+        snprintf(err, errcap, "demasiados try en bridge");
+        return 0;
+    }
+    p = buf.d + (int)strlen(nombre);
+    linea_actual = linea;
+
+    Valor rint = val_num(0);
+    int ok = 1;
+    try_depth = idx + 1;
+    if (setjmp(try_stack[idx]) == 0) {
+        rint = llamar_funcion((char *)nombre, linea);
+        try_depth = idx;
+        ok = 1;
+    } else {
+        try_depth = idx;
+        ok = 0;
+    }
+
+    p = p_antes;
+    linea_actual = linea_antes;
+
+    if (!ok) {
+        free(buf.d);
+        snprintf(err, errcap, "%.*s", (int)(errcap > 1 ? errcap - 1 : 0), mensaje_error[0] ? mensaje_error : "error en funcion");
+        return 0;
+    }
+    Lg8Valor rv = lg8_de_interprete(rint);
+    val_free(rint);
+    free(buf.d);
+    *res = rv;
+    return 1;
+}
+
 static int lg8_nativa(const char *nombre, Lg8Valor *args, int argc, Lg8Valor *res,
-                      char *err, size_t errcap) {
+                      char *err, size_t errcap, int linea) {
     if (!strcmp(nombre, "abs")) {
         if (argc != 1 || args[0].tipo != LG8_T_NUM) { snprintf(err, errcap, "abs requiere un numero"); return 0; }
         *res = lg8_val_num(fabs(args[0].num));
@@ -2392,6 +2553,7 @@ static int lg8_nativa(const char *nombre, Lg8Valor *args, int argc, Lg8Valor *re
         const char *tn = "nulo";
         if (argc != 1) { snprintf(err, errcap, "tipo_de requiere un argumento"); return 0; }
         if (args[0].tipo == LG8_T_NUM) tn = "numero";
+        else if (lg8_es_adn(args[0])) tn = "adn";
         else if (lg8_es_texto(args[0])) tn = "texto";
         else if (lg8_es_lista(args[0])) tn = "lista";
         else if (lg8_es_dict(args[0])) tn = "diccionario";
@@ -2481,6 +2643,8 @@ static int lg8_nativa(const char *nombre, Lg8Valor *args, int argc, Lg8Valor *re
         *res = lg8_val_obj((Lg8Obj *)l);
         return 1;
     }
+    /* Bridge a la runtime del interprete (Nivel 9/10 y nativas). */
+    if (lg8_bridge_interprete(nombre, args, argc, res, err, errcap, linea)) return 1;
     snprintf(err, errcap, "funcion no definida en la VM: %s", nombre);
     return 0;
 }
@@ -2723,7 +2887,7 @@ static int lg8_vm_correr(Lg8VM *vm) {
                     if (argc > LG8_MAX_ARGS) { lg8_vm_error(vm, linea, "demasiados argumentos para funcion nativa"); return 0; }
                     if (argc > vm->sp) { lg8_vm_error(vm, linea, "pila de la VM vacia"); return 0; }
                     for (k = 0; k < argc; k++) args[k] = vm->pila[vm->sp - argc + k];
-                    if (!lg8_nativa(nombre, args, argc, &r, ne, sizeof(ne))) { lg8_vm_error(vm, linea, "%s", ne); return 0; }
+                    if (!lg8_nativa(nombre, args, argc, &r, ne, sizeof(ne), linea)) { lg8_vm_error(vm, linea, "%s", ne); return 0; }
                     vm->sp -= argc;
                     if (!lg8_vm_push(vm, r)) return 0;
                 }

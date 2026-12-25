@@ -1,0 +1,36 @@
+# Pruebas VM: unificacion interprete/VM (Nivel 9 y Nivel 10 via bridge).
+prueba_iniciar("VM - unificacion interprete/VM")
+
+# Nivel 9: ADN
+a = secuencia_adn("atgc")
+verificar(tipo_de(a) == "adn", "vm: tipo adn")
+b = transcribir(a)
+verificar_igual(b, "UACG", "vm: transcripcion")
+c = traducir(secuencia_adn("atgcccaaattt"))
+verificar_igual(c, "MPKF", "vm: traduccion")
+d = mutar(a, 0, "C")
+verificar_igual(d, secuencia_adn("CTGC"), "vm: mutacion")
+verificar_igual(a, secuencia_adn("ATGC"), "vm: inmutable")
+
+# Nivel 10: fisica y realidades
+verificar_igual(velocidad_luz(), 299792458, "vm: velocidad_luz")
+r = realidades()
+verificar(tipo_de(r) == "lista", "vm: realidades lista")
+cu = cuerpo(4.0)
+verificar(tipo_de(cu) == "diccionario", "vm: cuerpo dict")
+
+# Pipeline en VM
+funcion doble(x)
+    retornar x * 2
+fin
+verificar_igual(5 |> doble(), 10, "vm: pipeline")
+
+# Aprendizaje local
+aprender_borrar()
+aprender("guardar", "Ctrl+S")
+aprender("guardar", "Ctrl+S")
+aprender("guardar", "Ctrl+S")
+sug = sugerencias()
+verificar_igual(contar(sug), 1, "vm: sugerencias cuenta")
+
+prueba_resumen()

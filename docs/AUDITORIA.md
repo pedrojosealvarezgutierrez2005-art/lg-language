@@ -508,3 +508,45 @@ bibliotecas C del sistema ya presentes (`libcurl`, `sqlite3`, `ncurses`,
 - Multi-realidad solo planifica; la ejecucion real sigue siendo CPU nativa,
   con QPU simulada disponible.
 - El aprendizaje local no envia datos fuera del proceso.
+
+# Unificacion interprete/VM (PJScript 10.0)
+
+Fecha: 2026-12-24.
+
+## Alcance
+
+Se unifico la runtime del interprete por lineas y la VM de bytecode mediante un
+puente (`lg8_bridge_interprete` en `lg_nivel8.h`). Cuando la VM encuentra una
+funcion nativa desconocida, delega la llamada a `llamar_funcion` del interprete,
+convirtiendo valores `Lg8Valor` <-> `Valor` en ambos sentidos y capturando
+errores con `setjmp`/`longjmp`. Esto hace disponibles bajo `--vm` y `--bc` las
+funciones de Nivel 9 (ADN, pipelines) y Nivel 10 (memoria viva, cuantica,
+multi-realidad, reversible, fisica, aprendizaje).
+
+## Cambios
+
+- `lg_nivel8.h`: nuevo tipo de objeto `LG8_OBJ_ADN` (texto ADN) con helpers
+  `lg8_es_adn` y `lg8_nuevo_adn`; `lg8_fmt_valor`, `lg8_igual` y `tipo_de`
+  lo tratan como `"adn"`.
+- `lg8_nativa` recibe ahora el numero de linea y, al final, intenta el puente
+  antes de declarar la funcion como no definida.
+- `lg8_bridge_interprete` serializa los argumentos a una llamada fuente
+  (`nombre(arg, ...)`), reutilizando el parser del interprete; los ADN se
+  serializan como `secuencia_adn("...")` para conservar el tipo.
+- `Makefile`/CI sin cambios de dependencias.
+
+## Pruebas
+
+- `tests/test_vm_unificacion.pj`: 10 comprobaciones, 0 fallos, bajo `--vm`.
+- `./lg --bc tests/test_vm_unificacion.pj` produce bytecode valido con `LLAMA`.
+- Suite completa `tests/run_tests.sh` en verde, incluyendo el nuevo bloque VM.
+
+## Riesgos conocidos
+
+- El puente es de detencion del mundo y convierte valores; los estados
+  mutables del interprete (variables globales, funciones de usuario) no se
+  comparten con la VM, que tiene su propia tabla de globales y funciones.
+- Los argumentos con nombre (`masa:`, `posicion:`) no se compilan en la VM;
+  usar forma posicional, que todas las funciones de Nivel 10 aceptan.
+- La cuantica sigue siendo simulada (hasta 10 qubits); multi-realidad sigue
+  siendo planificacion.
