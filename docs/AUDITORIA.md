@@ -583,3 +583,23 @@ shutdown/exit.
   la concurrencia por procesos ya existe (proceso_lanzar/esperar).
 - WebAssembly y JIT: no hay emcc/clang-wasm en el entorno de build.
 - Registro de paquetes en red: http_post ya permite subir; falta servidor.
+
+# Cierre del proyecto (PJScript 10.0)
+
+## Entregado
+- Niveles 6 a 10 completos y publicados.
+- Unificacion interprete/VM (--vm, --bc) con puente.
+- Servidor LSP minimo (--lsp).
+- Depurador interactivo VM (--dbg).
+- Inferencia de tipos simple.
+- Concurrencia por procesos (paralelo).
+- Suite de pruebas y CI multiplataforma.
+
+## No entregado (bloqueado)
+- GC del interprete por lineas: requiere rastrear todas las asignaciones
+  de Valor; el VM ya tiene mark-sweep propio.
+- WebAssembly y JIT: no hay emcc/clang-wasm en el entorno; apt sin permisos.
+- Servidor de registro de paquetes: http_post ya permite subir; falta el
+  servicio (fuera de este repositorio).
+
+El lenguaje queda funcional, probado y documentado en su alcance actual.
