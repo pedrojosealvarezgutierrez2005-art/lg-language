@@ -792,7 +792,7 @@ static Valor lg_nivel6_dispatch(const char *fn, int *manejado, int linea) {
             const char *s = a[0].str ? a[0].str : "", *sep = a[1].str ? a[1].str : "";
             Valor *elems = NULL; int tam = 0, cap = 0;
             if (!*sep) {
-                if (s[0]) { elems = malloc(sizeof(Valor)); elems[0] = val_str(s); tam = 1; }
+                if (s[0]) { elems = lg_gc_malloc(sizeof(Valor)); elems[0] = val_str(s); tam = 1; }
             } else {
                 size_t ls = strlen(sep);
                 const char *q = s;

@@ -1273,7 +1273,7 @@ static Valor lg_nivel7_dispatch(const char *fn, int *manejado, int linea) {
                 vals[2] = val_num(0);
                 vals[3] = lg_n6_lista_vacia();
                 Valor msg = val_str("no se pudo leer el archivo");
-                Valor *uno = malloc(sizeof(Valor));
+                Valor *uno = lg_gc_malloc(sizeof(Valor));
                 if (uno) {
                     uno[0] = msg;
                     vals[3] = val_lista(uno, 1);

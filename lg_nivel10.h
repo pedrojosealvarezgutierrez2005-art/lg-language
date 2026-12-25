@@ -89,7 +89,7 @@ static Valor lg10_dict(char **claves, Valor *vals, int n) {
 static Valor lg10_lista(Valor *vals, int n) {
     Valor v = lg9_lista_vacia();
     v.tam_lista = n;
-    v.lista = n > 0 ? (Valor *)malloc((size_t)n * sizeof(Valor)) : NULL;
+    v.lista = n > 0 ? (Valor *)lg_gc_malloc((size_t)n * sizeof(Valor)) : NULL;
     if (n > 0 && !v.lista) { v.tam_lista = 0; return v; }
     for (int i = 0; i < n; i++) v.lista[i] = val_copy(vals[i]);
     for (int i = 0; i < n; i++) val_free(vals[i]);

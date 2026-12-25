@@ -440,7 +440,7 @@ static Valor lg_nivel9_dispatch(const char *fn, int *manejado, int linea) {
             size_t len = strlen(bases), nc = len / 3, j;
             Valor lista = lg9_lista_vacia();
             lista.tam_lista = (int)nc;
-            lista.lista = nc > 0 ? (Valor *)malloc(nc * sizeof(Valor)) : NULL;
+            lista.lista = nc > 0 ? (Valor *)lg_gc_malloc(nc * sizeof(Valor)) : NULL;
             if (nc > 0 && !lista.lista) {
                 err = "codones: sin memoria";
                 r = lg9_lista_vacia();
