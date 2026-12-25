@@ -40,9 +40,11 @@ static int try_depth = 0;
 typedef struct { char nombre[32]; char metodos[20][32]; char params[20][5][32]; int nparams[20]; int lineas_inicio[20]; int lineas_fin[20]; int nmetodos; } Clase;
 Clase *g_clases = NULL; int g_clases_cap = 0;
 int nclases = 0;
-typedef enum { T_NUM, T_STR, T_ADN, T_LISTA, T_DICT, T_ARCH, T_SQL, T_MATRIZ, T_OBJ, T_ESCENA, T_NODO } Tipo;
+typedef enum { T_NUM, T_STR, T_ADN, T_LISTA, T_DICT, T_ARCH, T_SQL, T_MATRIZ, T_OBJ, T_ESCENA, T_NODO, T_TENSOR, T_PROMESA } Tipo;
 typedef struct Matriz { double *data; int filas; int cols; } Matriz;
-typedef struct Valor { Tipo tipo; double num; char *str; struct Valor *lista; int tam_lista; char **dict_claves; struct Valor *dict_vals; int tam_dict; int arch_idx; int sql_idx; Matriz *mat; char *clase_nombre; int escena_idx; int nodo_idx; } Valor;
+typedef struct Tensor Tensor;
+typedef struct Tensor { double *data; int *dims; int num_dims; int total_elementos; void *grad_node; int refcount; } Tensor;
+typedef struct Valor { Tipo tipo; double num; char *str; struct Valor *lista; int tam_lista; char **dict_claves; struct Valor *dict_vals; int tam_dict; int arch_idx; int sql_idx; Matriz *mat; Tensor *tens; void *promesa; char *clase_nombre; int escena_idx; int nodo_idx; } Valor;
 typedef struct { char nombre[32]; Valor val; } Variable;
 typedef struct { 
     char nombre[32]; 
@@ -425,9 +427,9 @@ Valor val_str(const char *s) { Valor v; v.tipo=T_STR; v.num=0; v.str=lg_gc_strdu
 Valor val_lista(Valor *elems, int tam) { Valor v=val_num(0); v.tipo=T_LISTA; v.tam_lista=tam; v.lista=lg_gc_malloc(tam*sizeof(Valor)); for(int i=0;i<tam;i++) v.lista[i]=val_copy(elems[i]); return v; }
 Valor val_dict(char **claves, Valor *vals, int tam) { Valor v=val_num(0); v.tipo=T_DICT; v.tam_dict=tam; v.dict_claves=lg_gc_malloc(tam*sizeof(char*)); v.dict_vals=lg_gc_malloc(tam*sizeof(Valor)); for(int i=0;i<tam;i++){v.dict_claves[i]=lg_gc_strdup(claves[i]); v.dict_vals[i]=val_copy(vals[i]);} return v; }
 void leer_string(char *buf, int max, char quote) { int i = 0; while (*p && *p != quote && i < max-1) { if (*p == '\\' && p[1]) { p++; switch(*p) { case 'n': buf[i++] = '\n'; break; case 't': buf[i++] = '\t'; break; case 'r': buf[i++] = '\r'; break; case '\\': buf[i++] = '\\'; break; case '\'': buf[i++] = '\''; break; case '"': buf[i++] = '"'; break; default: buf[i++] = '\\'; buf[i++] = *p; break; } p++; } else { buf[i++] = *p++; } } buf[i] = 0; if (*p == quote) p++; }
-Valor val_copy(Valor orig) { Valor v; v.tipo=orig.tipo; v.num=orig.num; v.lista=NULL; v.tam_lista=0; v.dict_claves=NULL; v.dict_vals=NULL; v.tam_dict=0; v.arch_idx=orig.arch_idx; v.sql_idx=orig.sql_idx; v.escena_idx=orig.escena_idx; v.nodo_idx=orig.nodo_idx; v.mat=NULL; v.str=NULL; v.clase_nombre = (orig.tipo==T_OBJ && orig.clase_nombre) ? strdup(orig.clase_nombre) : NULL; if (orig.tipo==T_STR || orig.tipo==T_ADN) v.str = orig.str ? lg_gc_strdup(orig.str) : NULL; else if (orig.tipo==T_LISTA) { v.tam_lista=orig.tam_lista; v.lista=lg_gc_malloc(v.tam_lista*sizeof(Valor)); for(int i=0;i<v.tam_lista;i++) v.lista[i]=val_copy(orig.lista[i]); } else if (orig.tipo==T_DICT || orig.tipo==T_OBJ) {
-        v.tam_dict=orig.tam_dict; v.dict_claves=lg_gc_malloc(v.tam_dict*sizeof(char*)); v.dict_vals=lg_gc_malloc(v.tam_dict*sizeof(Valor)); for(int i=0;i<v.tam_dict;i++){v.dict_claves[i]=lg_gc_strdup(orig.dict_claves[i]); v.dict_vals[i]=val_copy(orig.dict_vals[i]);} } else if (orig.tipo==T_MATRIZ && orig.mat) { v.mat = malloc(sizeof(Matriz)); v.mat->filas=orig.mat->filas; v.mat->cols=orig.mat->cols; v.mat->data = malloc(v.mat->filas * v.mat->cols * sizeof(double)); memcpy(v.mat->data, orig.mat->data, v.mat->filas * v.mat->cols * sizeof(double)); } return v; }
-void val_free(Valor v) { /* GC gestiona str/lista/dict/claves; solo liberamos manuales */ if(v.tipo==T_ESCENA||v.tipo==T_NODO) return; if (v.tipo==T_OBJ && v.clase_nombre) free(v.clase_nombre); if (v.tipo==T_MATRIZ && v.mat) { free(v.mat->data); free(v.mat); } }
+Valor val_copy(Valor orig) { Valor v; v.tipo=orig.tipo; v.num=orig.num; v.lista=NULL; v.tam_lista=0; v.dict_claves=NULL; v.dict_vals=NULL; v.tam_dict=0; v.arch_idx=orig.arch_idx; v.sql_idx=orig.sql_idx; v.escena_idx=orig.escena_idx; v.nodo_idx=orig.nodo_idx; v.mat=NULL; v.tens=NULL; v.promesa=NULL; v.str=NULL; v.clase_nombre = (orig.tipo==T_OBJ && orig.clase_nombre) ? strdup(orig.clase_nombre) : NULL; if (orig.tipo==T_STR || orig.tipo==T_ADN) v.str = orig.str ? lg_gc_strdup(orig.str) : NULL; else if (orig.tipo==T_LISTA) { v.tam_lista=orig.tam_lista; v.lista=lg_gc_malloc(v.tam_lista*sizeof(Valor)); for(int i=0;i<v.tam_lista;i++) v.lista[i]=val_copy(orig.lista[i]); } else if (orig.tipo==T_DICT || orig.tipo==T_OBJ) {
+        v.tam_dict=orig.tam_dict; v.dict_claves=lg_gc_malloc(v.tam_dict*sizeof(char*)); v.dict_vals=lg_gc_malloc(v.tam_dict*sizeof(Valor)); for(int i=0;i<v.tam_dict;i++){v.dict_claves[i]=lg_gc_strdup(orig.dict_claves[i]); v.dict_vals[i]=val_copy(orig.dict_vals[i]);} } else if (orig.tipo==T_MATRIZ && orig.mat) { v.mat = malloc(sizeof(Matriz)); v.mat->filas=orig.mat->filas; v.mat->cols=orig.mat->cols; v.mat->data = malloc(v.mat->filas * v.mat->cols * sizeof(double)); memcpy(v.mat->data, orig.mat->data, v.mat->filas * v.mat->cols * sizeof(double)); } else if (orig.tipo==T_TENSOR && orig.tens) { v.tens = orig.tens; if (v.tens) v.tens->refcount++; } v.promesa = orig.promesa; return v; }
+void val_free(Valor v) { /* GC gestiona str/lista/dict/claves; solo liberamos manuales */ if(v.tipo==T_ESCENA||v.tipo==T_NODO) return; if (v.tipo==T_OBJ && v.clase_nombre) free(v.clase_nombre); if (v.tipo==T_MATRIZ && v.mat) { free(v.mat->data); free(v.mat); } if (v.tipo==T_TENSOR && v.tens) { v.tens->refcount--; if (v.tens->refcount <= 0) { free(v.tens->data); free(v.tens->dims); free(v.tens); } } }
 
 void lg_gc_marcar_valor(void *vp) {
     Valor *v = (Valor *)vp;
@@ -813,6 +815,7 @@ int procesar_modulo(const char *ruta) { FILE *f = fopen(ruta, "r"); if (!f) { er
 #include "lg_lsp.h"
 #include "lg_dynarray.h"
 #include "lg_ast.h"
+#include "lg_pilares.h"
 #include "lg_nivel8.h"
 #include "lg_nivel9.h"
 #include "lg_nivel10.h"

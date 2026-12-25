@@ -1,0 +1,47 @@
+# Demo IA completa: tensores N-D, autograd y concurrencia
+imprimir "=== PILAR 1: TENSORES ==="
+t = crear_tensor([2, 3])
+tensor_set(t, 0, 1, 3.14)
+imprimir tensor_get(t, 0, 1)
+a = crear_tensor([3, 1])
+b = crear_tensor([1, 4])
+c = tensor_sumar(a, b)
+imprimir tensor_a_lista(c)
+
+imprimir "=== PILAR 2: AUTOGRAD ==="
+iniciar_grad()
+X = crear_tensor([2, 1])
+tensor_set(X, 0, 0, 1.0)
+tensor_set(X, 1, 0, 2.0)
+W = tensor_con_grad(crear_tensor([2, 1]))
+tensor_set(W, 0, 0, 0.5)
+tensor_set(W, 1, 0, -0.3)
+B = tensor_con_grad(crear_tensor([1]))
+tensor_set(B, 0, 0.1)
+pred = tensor_multiplicar(X, W)
+pred = tensor_sumar(pred, B)
+Y = crear_tensor([2, 1])
+tensor_set(Y, 0, 0, 1.0)
+tensor_set(Y, 1, 0, 0.0)
+error = tensor_mse(pred, Y)
+imprimir error
+backward(error)
+gw = gradiente_de(W)
+imprimir tensor_a_lista(gw)
+gb = gradiente_de(B)
+imprimir tensor_a_lista(gb)
+detener_grad()
+
+imprimir "=== PILAR 3: CONCURRENCIA ==="
+asincrona funcion cargar_datos()
+    datos = esperar leer_archivo_async("demo_ia_completa.pj")
+    retornar 1
+fin
+asincrona funcion tarea()
+    esperar dormir_async(5)
+    retornar 2
+fin
+p1 = cargar_datos()
+p2 = tarea()
+esperar esperar_todas([p1, p2])
+imprimir "Ambas tareas terminaron"
