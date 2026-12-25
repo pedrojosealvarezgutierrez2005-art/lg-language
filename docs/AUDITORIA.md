@@ -567,3 +567,19 @@ shutdown/exit.
 - Smoke test en `tests/run_tests.sh`: inicializa, abre documento, recibe
   `publishDiagnostics` y cierra. Resultado: LSP OK.
 - Build con ASAN/UBSAN sin errores.
+
+# Estado final (PJScript 10.0)
+
+## Completado en esta iteracion
+- Unificacion interprete/VM (--vm, --bc) con puente lg8_bridge_interprete.
+- Servidor LSP minimo (--lsp).
+- Depurador interactivo para la VM (--dbg).
+- Inferencia de tipos simple en el analizador estatico.
+
+## Pendientes (requieren refactor mayor o toolchain no disponible)
+- GC para el interprete por lineas: requeriria rastrear todas las
+  asignaciones de Valor; el VM ya tiene mark-sweep.
+- Concurrencia real con hilos: el interprete comparte estado global;
+  la concurrencia por procesos ya existe (proceso_lanzar/esperar).
+- WebAssembly y JIT: no hay emcc/clang-wasm en el entorno de build.
+- Registro de paquetes en red: http_post ya permite subir; falta servidor.
