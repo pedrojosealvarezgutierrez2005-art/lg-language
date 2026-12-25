@@ -40,3 +40,10 @@
 - Pilar 2 AUTOGRAD: cinta global, iniciar_grad/detener_grad, tensor_con_grad, backward, gradiente_de, tracking en suma/mul/mse.
 - Pilar 3 ASYNC: asincrona/funcion, esperar, promesas, leer_archivo_async/http_get_async/dormir_async/esperar_todas, planificador cooperativo.
 - Demo: demo_ia_completa.pj.
+
+## Modulos opcionales (2026-12-25)
+
+- `pj_raylib_wrapper.h/.c`: wrapper C minimo para Raylib (ventana, dibujo, input, delta).
+- `lg_juegos.h`: funciones PJScript para usar el wrapper desde el lenguaje.
+- `pj_studio/`: base de IDE Flutter con editor, salida y servicio de compilacion.
+- Estos modulos son opcionales y no afectan el build principal ni la suite de pruebas.

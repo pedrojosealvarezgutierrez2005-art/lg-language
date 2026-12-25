@@ -838,3 +838,8 @@ La especificacion completa esta en `docs/ESPECIFICACION.md` y la auditoria en
   rango o no entera, argumentos faltantes o desconocidos, y funciones ADN
   aplicadas a valores que no son ADN.
 - **Ejemplos:** `demo_nivel9.pj` y `tests/test_nivel9.pj`.
+
+## Modulos opcionales
+
+- **Juegos (Raylib):** `pj_raylib_wrapper.h`, `pj_raylib_wrapper.c` y `lg_juegos.h` ofrecen una API basica de ventana, dibujo, texto, teclado y raton. Requieren Raylib y no forman parte del build principal.
+- **IDE (Flutter):** el directorio `pj_studio/` contiene una base de IDE multiplataforma para editar y ejecutar archivos `.pj`.
