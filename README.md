@@ -196,6 +196,12 @@ multi-realidad, reversible, fisica nativa y aprendizaje local)
 Ejemplos: `demo_nivel10.pj`, `tests/test_nivel10.pj`.
 Tambien disponibles bajo `--vm` y `--bc` (ver `tests/test_vm_unificacion.pj`).
 
+## 🧰 LSP (servidor de lenguaje)
+
+- ✅ Servidor LSP minimo: `./lg --lsp` (JSON-RPC por stdin/stdout). Diagnostico
+  con el analizador estatico, completions basicos, hover y shutdown/exit.
+  Configura tu editor para usarlo como servidor de lenguaje para archivos `.pj`.
+
 ## 👨‍💻 Autor y Contacto
 Desarrollado por **Pedro José Alvarez Gutiérrez**.  
 📩 **Telegram**: [@Peterjosep](https://t.me/Peterjosep)

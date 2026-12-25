@@ -107,4 +107,21 @@ grep -q "Sugerencias: \[guardar -> Ctrl+S\]" /tmp/lg_demo_nivel10.out
 grep -q "PRUEBAS: 10, FALLOS: 0" /tmp/lg_vm_unificacion.out
 ./lg --bc tests/test_vm_unificacion.pj | grep -q "LLAMA"
 
-echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9, Nivel 10 y unificacion VM en verde"
+# LSP: servidor minimo
+python3 - <<'PY'
+import json, subprocess
+text="funcion foo(x)\n    retornar x\nfin\n"
+m1={"jsonrpc":"2.0","id":1,"method":"initialize","params":{"processId":None,"rootUri":None,"capabilities":{}}}
+m2={"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file:///t.pj","languageId":"pjscript","version":1,"text":text}}}
+m3={"jsonrpc":"2.0","id":2,"method":"shutdown","params":None}
+m4={"jsonrpc":"2.0","method":"exit","params":None}
+data=b""
+for m in (m1,m2,m3,m4):
+    s=json.dumps(m,separators=(",",":"))
+    data+=f"Content-Length: {len(s)}\r\n\r\n{s}".encode()
+p=subprocess.run(["./lg","--lsp"],input=data,capture_output=True)
+assert b"publishDiagnostics" in p.stdout, p.stdout
+print("LSP OK")
+PY
+
+echo "OK: suite base del Nivel 5, Nivel 6, Nivel 7, Nivel 8 ampliado, Nivel 9, Nivel 10, unificacion VM y LSP en verde"

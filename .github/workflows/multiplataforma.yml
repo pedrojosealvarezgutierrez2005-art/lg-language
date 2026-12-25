@@ -11,6 +11,7 @@ on:
       - 'lg_crypto.h'
       - 'lg_nivel6.h'
       - 'lg_nivel7.h'
+      - 'lg_lsp.h'
       - 'lg_nivel8.h'
       - 'lg_nivel9.h'
       - 'lg_nivel10.h'

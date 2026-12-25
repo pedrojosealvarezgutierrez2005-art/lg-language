@@ -19,7 +19,7 @@ all: hosted nucleo
 
 hosted: lg
 
-lg: lg.c lg_extras.h lg_mejoras.h lg_crypto.h lg_nivel6.h lg_nivel7.h lg_nivel8.h lg_nivel9.h lg_nivel10.h terminal_pj.h
+lg: lg.c lg_extras.h lg_mejoras.h lg_crypto.h lg_nivel6.h lg_nivel7.h lg_lsp.h lg_nivel8.h lg_nivel9.h lg_nivel10.h terminal_pj.h
 	$(CC_HOST) $(CFLAGS_HOST) -o lg lg.c $(LDFLAGS_HOST)
 
 compilar-linux:
@@ -28,7 +28,7 @@ compilar-linux:
 compilar-macos:
 	clang -O2 -DPJ_HAS_EVAL_LINEA -o lg lg.c -lncurses -lcurl -lsqlite3 -lm
 
-compilar-windows: lg.c lg_extras.h lg_mejoras.h lg_crypto.h lg_nivel6.h lg_nivel7.h lg_nivel8.h lg_nivel9.h lg_nivel10.h terminal_pj.h
+compilar-windows: lg.c lg_extras.h lg_mejoras.h lg_crypto.h lg_nivel6.h lg_nivel7.h lg_lsp.h lg_nivel8.h lg_nivel9.h lg_nivel10.h terminal_pj.h
 	$(CC_WIN) $(CFLAGS_HOST) -o lg.exe lg.c $(LDFLAGS_WIN)
 
 nucleo: $(KERN_ELF)

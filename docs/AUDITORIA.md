@@ -550,3 +550,20 @@ multi-realidad, reversible, fisica, aprendizaje).
   usar forma posicional, que todas las funciones de Nivel 10 aceptan.
 - La cuantica sigue siendo simulada (hasta 10 qubits); multi-realidad sigue
   siendo planificacion.
+
+# LSP minimo (PJScript 10.0)
+
+Fecha: 2026-12-24.
+
+## Alcance
+
+Servidor Language Server Protocol minimo en `lg_lsp.h`, ejecutable con
+`./lg --lsp` (JSON-RPC por stdin/stdout). Reutiliza el analizador estatico
+de Nivel 7 para publicar diagnosticos, mas completions basicos, hover y
+shutdown/exit.
+
+## Pruebas
+
+- Smoke test en `tests/run_tests.sh`: inicializa, abre documento, recibe
+  `publishDiagnostics` y cierra. Resultado: LSP OK.
+- Build con ASAN/UBSAN sin errores.
