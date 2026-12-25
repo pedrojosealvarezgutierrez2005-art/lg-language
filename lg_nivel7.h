@@ -803,6 +803,7 @@ static Valor lg7_analizar(const char *texto) {
     int np = 0;
     int linea = 0;
     const char *q = texto ? texto : "";
+    char tipos_nombre[256][32]; int tipos_tipo[256]; int ntipos = 0;
     int vacio = (*q == 0);
 
     while (!vacio) {
@@ -840,6 +841,33 @@ static Valor lg7_analizar(const char *texto) {
         }
         if (*t && *t != '#') {
             char m[160];
+            /* Inferencia de tipos simple: avisa si una variable cambia de tipo. */
+            {
+                const char *u = t;
+                char vname[32]; int vi = 0;
+                while (*u && (isalnum((unsigned char)*u) || *u == '_')) { if (vi < 31) vname[vi++] = *u; u++; }
+                vname[vi] = 0;
+                while (*u == ' ') u++;
+                if (vi > 0 && *u == '=' && u[1] != '=') {
+                    const char *e = u + 1; while (*e == ' ') e++;
+                    int tipo = 1;
+                    if (*e == '"') tipo = 2;
+                    else if (*e == '[') tipo = 3;
+                    else if (*e == '{') tipo = 4;
+                    else if (!strncmp(e, "secuencia_adn", 13)) tipo = 5;
+                    int encontrado = 0;
+                    for (int k = 0; k < ntipos; k++) {
+                        if (!strcmp(tipos_nombre[k], vname)) {
+                            if (tipos_tipo[k] != 0 && tipos_tipo[k] != tipo) {
+                                char mm[128]; snprintf(mm, sizeof(mm), "posible cambio de tipo en '%s' (linea %d)", vname, linea);
+                                lg7_msg_add(&avisos, &na, 512, mm);
+                            }
+                            tipos_tipo[k] = tipo; encontrado = 1; break;
+                        }
+                    }
+                    if (!encontrado && ntipos < 256) { strcpy(tipos_nombre[ntipos], vname); tipos_tipo[ntipos] = tipo; ntipos++; }
+                }
+            }
             lg7_revisar_parentesis(t, linea, &errs, &ne);
 
             if (lg7_kw(t, "fin")) {
