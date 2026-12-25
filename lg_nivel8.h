@@ -2650,8 +2650,9 @@ static int lg8_nativa(const char *nombre, Lg8Valor *args, int argc, Lg8Valor *re
 }
 
 static int lg8_dbg_activo = 0;
-static int lg8_dbg_breaks[64];
+static int *lg8_dbg_breaks = NULL;
 static int lg8_dbg_nbreaks = 0;
+static int lg8_dbg_breaks_cap = 0;
 static int lg8_dbg_step = 0;
 static int lg8_dbg_next = 0;
 static int lg8_dbg_next_depth = 0;
@@ -2669,7 +2670,14 @@ static void lg8_dbg_cmd(Lg8VM *vm, int linea) { (void)linea;
         if (cmd[0] == 'n') { lg8_dbg_next = 1; lg8_dbg_next_depth = vm->fm; return; }
         if (cmd[0] == 'b') {
             int ln = 0; sscanf(cmd + 1, "%d", &ln);
-            if (lg8_dbg_nbreaks < 64) { lg8_dbg_breaks[lg8_dbg_nbreaks++] = ln; fprintf(stderr, "breakpoint en linea %d\n", ln); }
+            if (lg8_dbg_nbreaks >= lg8_dbg_breaks_cap) {
+                int nc = lg8_dbg_breaks_cap ? lg8_dbg_breaks_cap*2 : 16;
+                int *tmp = realloc(lg8_dbg_breaks, nc*sizeof(int));
+                if (!tmp) { continue; }
+                lg8_dbg_breaks = tmp;
+                lg8_dbg_breaks_cap = nc;
+            }
+            lg8_dbg_breaks[lg8_dbg_nbreaks++] = ln; fprintf(stderr, "breakpoint en linea %d\n", ln);
             continue;
         }
         if (cmd[0] == 'p') {

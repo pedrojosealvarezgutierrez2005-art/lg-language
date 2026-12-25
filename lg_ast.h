@@ -177,8 +177,9 @@ if (lg_peek().tipo==t) { lg_next(); return 1; } return 0; }
  * AST FUNCTIONS REGISTRY
  * ============================================================ */
 typedef struct { char nombre[64]; char params[10][64]; int nparams; struct Nodo *cuerpo; int es_async; } LgAstFunc;
-static LgAstFunc lg_ast_funcs[256];
+static LgAstFunc *lg_ast_funcs = NULL;
 static __attribute__((unused)) int lg_ast_nfuncs = 0;
+static int lg_ast_funcs_cap = 0;
 
 static LgAstFunc *lg_ast_buscar_func(const char *nombre) {
     for (int i = 0; i < lg_ast_nfuncs; i++) if (!strcmp(lg_ast_funcs[i].nombre, nombre)) return &lg_ast_funcs[i];
@@ -813,7 +814,15 @@ static __attribute__((unused)) void lg_ast_exec(Nodo *n) {
             break;
         }
         case N_FUNCION: {
-            if (lg_ast_nfuncs < 256) {
+            if (lg_ast_nfuncs >= lg_ast_funcs_cap) {
+                int nc = lg_ast_funcs_cap ? lg_ast_funcs_cap*2 : 16;
+                LgAstFunc *tmp = realloc(lg_ast_funcs, nc*sizeof(LgAstFunc));
+                if (!tmp) break;
+                memset(tmp + lg_ast_funcs_cap, 0, (nc - lg_ast_funcs_cap)*sizeof(LgAstFunc));
+                lg_ast_funcs = tmp;
+                lg_ast_funcs_cap = nc;
+            }
+            {
                 LgAstFunc *f = &lg_ast_funcs[lg_ast_nfuncs++];
                 LG_COPY_STR(f->nombre, n->nombre);
                 f->nparams = n->nparams;
