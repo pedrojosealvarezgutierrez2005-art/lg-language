@@ -82,7 +82,7 @@ static Valor lsp_json_get(Valor v, const char *key) {
 
 static char *lsp_json_get_str(Valor v, const char *key) {
     Valor x = lsp_json_get(v, key);
-    if (x.tipo == T_STR && x.str) return x.str;
+    if (x.tipo == T_STR && x.str) return strdup(x.str);
     return NULL;
 }
 
@@ -178,6 +178,7 @@ static void lsp_run(void) {
             free(lsp_doc_uri); free(lsp_doc_text);
             lsp_doc_uri = uri ? strdup(uri) : NULL;
             lsp_doc_text = text ? strdup(text) : NULL;
+            free(uri); free(text);
             if (lsp_doc_uri) lsp_publish_diagnostics(lsp_doc_uri);
         } else if (method && !strcmp(method, "textDocument/didChange")) {
             Valor params = lsp_json_get(v, "params");
@@ -185,7 +186,7 @@ static void lsp_run(void) {
             if (changes.tipo == T_LISTA && changes.tam_lista > 0) {
                 Valor last = changes.lista[changes.tam_lista - 1];
                 char *text = lsp_json_get_str(last, "text");
-                if (text) { free(lsp_doc_text); lsp_doc_text = strdup(text); }
+                if (text) { free(lsp_doc_text); lsp_doc_text = strdup(text); free(text); }
             }
             if (lsp_doc_uri) lsp_publish_diagnostics(lsp_doc_uri);
         } else if (method && !strcmp(method, "textDocument/didClose")) {

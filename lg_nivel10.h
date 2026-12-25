@@ -68,7 +68,7 @@ static void lg10_init(void) {
     memset(lg10_vivos, 0, sizeof(lg10_vivos));
     memset(lg10_journal, 0, sizeof(lg10_journal));
     memset(lg10_patrones, 0, sizeof(lg10_patrones));
-    strcpy(lg10_estilo, "local");
+    snprintf(lg10_estilo, sizeof(lg10_estilo), "%s", "local");
     lg10_init_done = 1;
 }
 
@@ -245,25 +245,25 @@ static Valor lg10_dato_vivo(int n, Valor *a, char nombres_arg[][32], int linea) 
     const char *texto = a[0].str ? a[0].str : "";
     char sensibilidad[32];
     char politica[32];
-    strcpy(sensibilidad, "publica");
-    strcpy(politica, "auto");
+    snprintf(sensibilidad, sizeof(sensibilidad), "%s", "publica");
+    snprintf(politica, sizeof(politica), "%s", "auto");
     double vida = 0.0;
     int sens_set = 0, pol_set = 0, vida_set = 0;
     const char *err = NULL;
     for (int i = 1; i < n && !err; i++) {
         if (!strcmp(nombres_arg[i], "sensibilidad")) {
             if (a[i].tipo != T_STR) err = "dato_vivo: sensibilidad debe ser texto";
-            else { strcpy(sensibilidad, a[i].str); sens_set = 1; }
+            else { snprintf(sensibilidad, sizeof(sensibilidad), "%s", a[i].str ? a[i].str : ""); sens_set = 1; }
         } else if (!strcmp(nombres_arg[i], "politica")) {
             if (a[i].tipo != T_STR) err = "dato_vivo: politica debe ser texto";
-            else { strcpy(politica, a[i].str); pol_set = 1; }
+            else { snprintf(politica, sizeof(politica), "%s", a[i].str ? a[i].str : ""); pol_set = 1; }
         } else if (!strcmp(nombres_arg[i], "vida")) {
             int iv = 0;
             if (!lg10_entero(a[i], &iv) || iv < 0) err = "dato_vivo: vida debe ser un entero no negativo";
             else { vida = (double)iv; vida_set = 1; }
         } else if (nombres_arg[i][0] == 0) {
-            if (!sens_set && a[i].tipo == T_STR) { strcpy(sensibilidad, a[i].str); sens_set = 1; }
-            else if (!pol_set && a[i].tipo == T_STR) { strcpy(politica, a[i].str); pol_set = 1; }
+            if (!sens_set && a[i].tipo == T_STR) { snprintf(sensibilidad, sizeof(sensibilidad), "%s", a[i].str ? a[i].str : ""); sens_set = 1; }
+            else if (!pol_set && a[i].tipo == T_STR) { snprintf(politica, sizeof(politica), "%s", a[i].str ? a[i].str : ""); pol_set = 1; }
             else if (!vida_set && a[i].tipo == T_NUM) {
                 int iv = (int)a[i].num;
                 if ((double)iv != a[i].num || iv < 0) err = "dato_vivo: vida debe ser un entero no negativo";
@@ -289,7 +289,7 @@ static Valor lg10_dato_vivo(int n, Valor *a, char nombres_arg[][32], int linea) 
     v->datos = strdup(texto ? texto : "");
     v->tam = strlen(texto ? texto : "");
     v->sensible = !strcmp(sensibilidad, "privada") || !strcmp(sensibilidad, "sensible");
-    strcpy(v->politica, politica);
+    snprintf(v->politica, sizeof(v->politica), "%s", politica ? politica : "");
     v->vida = vida;
     v->creado = time(NULL);
     v->accesos = 0;
@@ -535,39 +535,39 @@ static Valor lg10_planificar(const char *politica, const char *privacidad, const
     char elegido[32];
     char motivo[128];
     int disponible = 1;
-    strcpy(elegido, "cpu");
-    strcpy(motivo, "mayor rendimiento disponible");
+    snprintf(elegido, sizeof(elegido), "%s", "cpu");
+    snprintf(motivo, sizeof(motivo), "%s", "mayor rendimiento disponible");
     if (requiere && requiere[0]) {
         char req[32];
-        strcpy(req, requiere);
-        if (!strcmp(req, "cuantica") || !strcmp(req, "qpu")) strcpy(req, "qpu_simulado");
+        snprintf(req, sizeof(req), "%s", requiere ? requiere : "");
+        if (!strcmp(req, "cuantica") || !strcmp(req, "qpu")) snprintf(req, sizeof(req), "%s", "qpu_simulado");
         if (lg10_realidad_disponible(req) && (!local_only || lg10_realidad_local(req))) {
-            strcpy(elegido, req);
-            strcpy(motivo, "backend solicitado disponible");
+            snprintf(elegido, sizeof(elegido), "%s", req);
+            snprintf(motivo, sizeof(motivo), "%s", "backend solicitado disponible");
             disponible = 1;
         } else {
-            strcpy(elegido, "cpu");
-            strcpy(motivo, "backend solicitado no disponible; se usa cpu nativa");
+            snprintf(elegido, sizeof(elegido), "%s", "cpu");
+            snprintf(motivo, sizeof(motivo), "%s", "backend solicitado no disponible; se usa cpu nativa");
             disponible = 0;
         }
     } else if (!strcmp(politica, "privacidad_maxima") || !strcmp(politica, "privacidad")) {
-        strcpy(elegido, "cpu");
-        strcpy(motivo, "privacidad maxima exige ejecucion local");
+        snprintf(elegido, sizeof(elegido), "%s", "cpu");
+        snprintf(motivo, sizeof(motivo), "%s", "privacidad maxima exige ejecucion local");
     } else if (!strcmp(politica, "cuantica") || strstr(politica, "cuant")) {
-        strcpy(elegido, "qpu_simulado");
-        strcpy(motivo, "politica cuantica usa el simulador local");
+        snprintf(elegido, sizeof(elegido), "%s", "qpu_simulado");
+        snprintf(motivo, sizeof(motivo), "%s", "politica cuantica usa el simulador local");
     } else if (!strcmp(politica, "baja_latencia")) {
-        strcpy(elegido, "cpu");
-        strcpy(motivo, "menor latencia disponible");
+        snprintf(elegido, sizeof(elegido), "%s", "cpu");
+        snprintf(motivo, sizeof(motivo), "%s", "menor latencia disponible");
     } else if (!strcmp(politica, "nube") && !local_only) {
-        if (lg10_realidad_disponible("nube")) { strcpy(elegido, "nube"); strcpy(motivo, "politica nube"); }
-        else { strcpy(elegido, "cpu"); strcpy(motivo, "nube no disponible; se usa cpu nativa"); disponible = 0; }
+        if (lg10_realidad_disponible("nube")) { snprintf(elegido, sizeof(elegido), "%s", "nube"); snprintf(motivo, sizeof(motivo), "%s", "politica nube"); }
+        else { snprintf(elegido, sizeof(elegido), "%s", "cpu"); snprintf(motivo, sizeof(motivo), "%s", "nube no disponible; se usa cpu nativa"); disponible = 0; }
     } else {
-        strcpy(elegido, "cpu");
-        strcpy(motivo, "mayor rendimiento disponible");
+        snprintf(elegido, sizeof(elegido), "%s", "cpu");
+        snprintf(motivo, sizeof(motivo), "%s", "mayor rendimiento disponible");
     }
     if (!lg10_realidad_disponible(elegido)) disponible = 0;
-    if (local_only && !lg10_realidad_local(elegido)) { strcpy(elegido, "cpu"); strcpy(motivo, "privacidad local impide usar nube"); disponible = 1; }
+    if (local_only && !lg10_realidad_local(elegido)) { snprintf(elegido, sizeof(elegido), "%s", "cpu"); snprintf(motivo, sizeof(motivo), "%s", "privacidad local impide usar nube"); disponible = 1; }
     const char *ejecucion = !strcmp(elegido, "qpu_simulado") ? "simulador_cuantico" : "cpu_nativa";
     char *claves[5] = { "realidad", "disponible", "ejecucion", "motivo", "backend_contrato" };
     Valor vals[5];
@@ -595,7 +595,7 @@ static Valor lg10_ejecutar_politica(const char *politica, const char *privacidad
     char *p_real = p;
     set_var("__lg_pipe", val_copy(valor));
     char llamada[32];
-    strcpy(llamada, "(__lg_pipe)");
+    snprintf(llamada, sizeof(llamada), "%s", "(__lg_pipe)");
     p = llamada;
     Valor resultado = llamar_funcion((char *)funcion, linea);
     p = p_real;
@@ -639,7 +639,7 @@ static Valor lg10_reversible_guardar(const char *nombre, int linea) {
     if (!v) { error_suave("reversible_guardar: variable no definida", linea); return val_num(0); }
     if (lg10_jn >= LG10_MAX_PASOS) { error_suave("reversible_guardar: journal lleno (max 256)", linea); return val_num(0); }
     Lg10Paso *paso = &lg10_journal[lg10_jn++];
-    strcpy(paso->variable, nombre);
+    snprintf(paso->variable, sizeof(paso->variable), "%s", nombre ? nombre : "");
     paso->anterior = val_copy(v->val);
     char *txt = lg_mj_texto(v->val);
     lg_sha256_hex(txt ? txt : "", paso->hash);
@@ -715,7 +715,7 @@ static int lg10_campo_masa(Valor campo, double *masa, double *G) {
 static void lg10_aceleracion(double pos[3], double masa_campo, double G, double a[3]) {
     double r2 = pos[0]*pos[0] + pos[1]*pos[1] + pos[2]*pos[2];
     double r = sqrt(r2);
-    if (r < 1e-12) { a[0]=a[1]=a[2]=0; return; }
+    if (r2 <= 1e-24) { a[0]=a[1]=a[2]=0; return; }
     double factor = -G * masa_campo / (r2 * r);
     a[0] = factor * pos[0];
     a[1] = factor * pos[1];
@@ -841,15 +841,15 @@ static Valor lg10_integrar(int n, Valor *a, char nombres_arg[][32], int linea) {
         return val_num(0);
     }
     char esquema[32];
-    strcpy(esquema, "verlet");
+    snprintf(esquema, sizeof(esquema), "%s", "verlet");
     int esq_set = 0;
     for (int i = 3; i < n; i++) {
         if (!strcmp(nombres_arg[i], "esquema")) {
             if (a[i].tipo != T_STR) { lg_ext_liberar(a, n); error_suave("integrar: esquema debe ser texto", linea); return val_num(0); }
-            strcpy(esquema, a[i].str);
+            snprintf(esquema, sizeof(esquema), "%s", a[i].str ? a[i].str : "");
             esq_set = 1;
         } else if (nombres_arg[i][0] == 0) {
-            if (!esq_set && a[i].tipo == T_STR) { strcpy(esquema, a[i].str); esq_set = 1; }
+            if (!esq_set && a[i].tipo == T_STR) { snprintf(esquema, sizeof(esquema), "%s", a[i].str ? a[i].str : ""); esq_set = 1; }
             else { lg_ext_liberar(a, n); error_suave("integrar: argumento no valido", linea); return val_num(0); }
         } else { lg_ext_liberar(a, n); error_suave("integrar: argumento con nombre desconocido", linea); return val_num(0); }
     }
@@ -1054,10 +1054,10 @@ static Valor lg10_aprender(const char *uso, const char *sugerencia, int linea) {
             return val_num(0);
         }
         idx = lg10_npatrones++;
-        strcpy(lg10_patrones[idx].nombre, uso);
+        snprintf(lg10_patrones[idx].nombre, sizeof(lg10_patrones[idx].nombre), "%s", uso ? uso : "");
         lg10_patrones[idx].usos = 0;
     }
-    strcpy(lg10_patrones[idx].sugerencia, sugerencia);
+    snprintf(lg10_patrones[idx].sugerencia, sizeof(lg10_patrones[idx].sugerencia), "%s", sugerencia ? sugerencia : "");
     lg10_patrones[idx].usos++;
     return val_num((double)lg10_patrones[idx].usos);
 }
@@ -1080,7 +1080,7 @@ static Valor lg10_aprender_estilo(const char *estilo, int tiene, int linea) {
     lg10_init();
     if (tiene) {
         if (!estilo || !estilo[0]) { error_suave("aprender_estilo requiere estilo (texto)", linea); return val_num(0); }
-        strcpy(lg10_estilo, estilo);
+        snprintf(lg10_estilo, sizeof(lg10_estilo), "%s", estilo ? estilo : "");
     }
     char *claves[3] = { "estilo", "privacidad", "patrones" };
     Valor vals[3];
@@ -1118,8 +1118,8 @@ static Valor lg10_aprender_guardar(const char *ruta, int linea) {
     if (!f) { error_suave("aprender_guardar: no se pudo abrir el archivo", linea); return val_num(0); }
     for (int i = 0; i < lg10_npatrones; i++) {
         char nombre[64], sug[128];
-        strcpy(nombre, lg10_patrones[i].nombre);
-        strcpy(sug, lg10_patrones[i].sugerencia);
+        snprintf(nombre, sizeof(nombre), "%s", lg10_patrones[i].nombre ? lg10_patrones[i].nombre : "");
+        snprintf(sug, sizeof(sug), "%s", lg10_patrones[i].sugerencia ? lg10_patrones[i].sugerencia : "");
         for (char *q = nombre; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r') *q = '/';
         for (char *q = sug; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r') *q = '/';
         fprintf(f, "%lu|%s|%s\n", lg10_patrones[i].usos, nombre, sug);
@@ -1142,8 +1142,8 @@ static Valor lg10_aprender_cargar(const char *ruta, int linea) {
         char nombre[64] = {0}, sug[128] = {0};
         if (sscanf(linea_buf, "%lu|%63[^|]|%127[^\n]", &usos, nombre, sug) == 3) {
             if (lg10_npatrones < LG10_MAX_PATRONES) {
-                strcpy(lg10_patrones[lg10_npatrones].nombre, nombre);
-                strcpy(lg10_patrones[lg10_npatrones].sugerencia, sug);
+                snprintf(lg10_patrones[lg10_npatrones].nombre, sizeof(lg10_patrones[lg10_npatrones].nombre), "%s", nombre ? nombre : "");
+                snprintf(lg10_patrones[lg10_npatrones].sugerencia, sizeof(lg10_patrones[lg10_npatrones].sugerencia), "%s", sug ? sug : "");
                 lg10_patrones[lg10_npatrones].usos = usos;
                 lg10_npatrones++;
                 cargados++;
@@ -1248,25 +1248,25 @@ static Valor lg_nivel10_dispatch(const char *fn, int *manejado, int linea) {
         }
     } else if (!strcmp(fn, "planificar_realidad")) {
         char politica[64], privacidad[64], requiere[64];
-        strcpy(politica, "eficiencia_maxima");
-        strcpy(privacidad, "local");
+        snprintf(politica, sizeof(politica), "%s", "eficiencia_maxima");
+        snprintf(privacidad, sizeof(privacidad), "%s", "local");
         requiere[0] = 0;
         int pset=0, rset=0, reqset=0;
         const char *e2 = NULL;
         for (int i = 0; i < n && !e2; i++) {
             if (!strcmp(nombres_arg[i], "politica")) {
                 if (a[i].tipo != T_STR) e2 = "planificar_realidad: politica debe ser texto";
-                else { strcpy(politica, a[i].str); pset = 1; }
+                else { snprintf(politica, sizeof(politica), "%s", a[i].str ? a[i].str : ""); pset = 1; }
             } else if (!strcmp(nombres_arg[i], "privacidad")) {
                 if (a[i].tipo != T_STR) e2 = "planificar_realidad: privacidad debe ser texto";
-                else { strcpy(privacidad, a[i].str); rset = 1; }
+                else { snprintf(privacidad, sizeof(privacidad), "%s", a[i].str ? a[i].str : ""); rset = 1; }
             } else if (!strcmp(nombres_arg[i], "requiere")) {
                 if (a[i].tipo != T_STR) e2 = "planificar_realidad: requiere debe ser texto";
-                else { strcpy(requiere, a[i].str); reqset = 1; }
+                else { snprintf(requiere, sizeof(requiere), "%s", a[i].str ? a[i].str : ""); reqset = 1; }
             } else if (nombres_arg[i][0] == 0) {
-                if (!pset && a[i].tipo == T_STR) { strcpy(politica, a[i].str); pset = 1; }
-                else if (!rset && a[i].tipo == T_STR) { strcpy(privacidad, a[i].str); rset = 1; }
-                else if (!reqset && a[i].tipo == T_STR) { strcpy(requiere, a[i].str); reqset = 1; }
+                if (!pset && a[i].tipo == T_STR) { snprintf(politica, sizeof(politica), "%s", a[i].str ? a[i].str : ""); pset = 1; }
+                else if (!rset && a[i].tipo == T_STR) { snprintf(privacidad, sizeof(privacidad), "%s", a[i].str ? a[i].str : ""); rset = 1; }
+                else if (!reqset && a[i].tipo == T_STR) { snprintf(requiere, sizeof(requiere), "%s", a[i].str ? a[i].str : ""); reqset = 1; }
                 else e2 = "planificar_realidad: argumento no valido";
             } else e2 = "planificar_realidad: argumento con nombre desconocido";
         }
@@ -1274,26 +1274,26 @@ static Valor lg_nivel10_dispatch(const char *fn, int *manejado, int linea) {
         else r = lg10_planificar(politica, privacidad, requiere, linea);
     } else if (!strcmp(fn, "ejecutar_politica")) {
         char politica[64], privacidad[64], funcion[64];
-        strcpy(politica, "eficiencia_maxima");
-        strcpy(privacidad, "local");
-        strcpy(funcion, "");
+        snprintf(politica, sizeof(politica), "%s", "eficiencia_maxima");
+        snprintf(privacidad, sizeof(privacidad), "%s", "local");
+        snprintf(funcion, sizeof(funcion), "%s", "");
         Valor valor = val_num(0);
         int pset=0, rset=0, fset=0, vset=0;
         const char *e2 = NULL;
         for (int i = 0; i < n && !e2; i++) {
             if (!strcmp(nombres_arg[i], "politica")) {
                 if (a[i].tipo != T_STR) e2 = "ejecutar_politica: politica debe ser texto";
-                else { strcpy(politica, a[i].str); pset = 1; }
+                else { snprintf(politica, sizeof(politica), "%s", a[i].str ? a[i].str : ""); pset = 1; }
             } else if (!strcmp(nombres_arg[i], "privacidad")) {
                 if (a[i].tipo != T_STR) e2 = "ejecutar_politica: privacidad debe ser texto";
-                else { strcpy(privacidad, a[i].str); rset = 1; }
+                else { snprintf(privacidad, sizeof(privacidad), "%s", a[i].str ? a[i].str : ""); rset = 1; }
             } else if (!strcmp(nombres_arg[i], "funcion")) {
                 if (a[i].tipo != T_STR) e2 = "ejecutar_politica: funcion debe ser texto";
-                else { strcpy(funcion, a[i].str); fset = 1; }
+                else { snprintf(funcion, sizeof(funcion), "%s", a[i].str ? a[i].str : ""); fset = 1; }
             } else if (nombres_arg[i][0] == 0) {
-                if (!pset && a[i].tipo == T_STR) { strcpy(politica, a[i].str); pset = 1; }
-                else if (!rset && a[i].tipo == T_STR) { strcpy(privacidad, a[i].str); rset = 1; }
-                else if (!fset && a[i].tipo == T_STR) { strcpy(funcion, a[i].str); fset = 1; }
+                if (!pset && a[i].tipo == T_STR) { snprintf(politica, sizeof(politica), "%s", a[i].str ? a[i].str : ""); pset = 1; }
+                else if (!rset && a[i].tipo == T_STR) { snprintf(privacidad, sizeof(privacidad), "%s", a[i].str ? a[i].str : ""); rset = 1; }
+                else if (!fset && a[i].tipo == T_STR) { snprintf(funcion, sizeof(funcion), "%s", a[i].str ? a[i].str : ""); fset = 1; }
                 else if (!vset) { valor = val_copy(a[i]); vset = 1; }
                 else e2 = "ejecutar_politica: argumento no valido";
             } else e2 = "ejecutar_politica: argumento con nombre desconocido";
