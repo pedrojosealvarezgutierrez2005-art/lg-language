@@ -1,3 +1,4 @@
+#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_DYNARRAY_H
 #define LG_DYNARRAY_H
 

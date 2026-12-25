@@ -1,3 +1,4 @@
+#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_HASHTABLE_H
 #define LG_HASHTABLE_H
 

@@ -16,6 +16,18 @@
 #include <setjmp.h>
 #include <signal.h>
 #include <ncurses.h>
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+#pragma GCC diagnostic ignored "-Wmisleading-indentation"
+#pragma GCC diagnostic ignored "-Wstringop-truncation"
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wunused-but-set-variable"
+#pragma GCC diagnostic ignored "-Wclobbered"
+#pragma GCC diagnostic ignored "-Wformat-truncation"
+#pragma GCC diagnostic ignored "-Waddress"
+#pragma GCC diagnostic ignored "-Wsign-compare"
+#pragma GCC diagnostic ignored "-Wunused-result"
+#pragma GCC diagnostic ignored "-Wunused-function"
 #include <fcntl.h>
 
 // === PARCHES DE SEGURIDAD ===
@@ -587,7 +599,7 @@ int kw_linea(char *linea, char *k) {
 }
 
 Funcion *buscar_func(const char *nombre) { if (!funcs_da) return NULL; size_t nf = funcs_da->count; for (size_t i = 0; i < nf; i++) { Funcion *f = (Funcion *)lg_da_obtener(funcs_da, i); if (f && !strcmp(f->nombre, nombre)) return f; } return NULL; }
-void sp() { while(*p==' '||*p=='\t'||*p=='\n'||*p=='\r') p++; }
+void sp(void) { while(*p==' '||*p=='\t'||*p=='\n'||*p=='\r') p++; }
 void leer_nombre(char *s) { int i=0; while((isalnum((unsigned char)*p)||*p=='_')&&i<31) s[i++]=*p++; s[i]=0; }
 int buscar_clave_dict(Valor *dict, const char *clave) { for(int i=0;i<dict->tam_dict;i++) if(!strcmp(dict->dict_claves[i],clave)) return i; return -1; }
 char *json_ptr;

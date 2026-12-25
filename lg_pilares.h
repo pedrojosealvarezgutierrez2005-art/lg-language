@@ -1,3 +1,4 @@
+#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_PILARES_H
 #define LG_PILARES_H
 

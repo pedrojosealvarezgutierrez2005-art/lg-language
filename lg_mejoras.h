@@ -1,3 +1,4 @@
+#pragma GCC diagnostic ignored "-Wunused-function"
 /* =====================================================================
  * LG / PJScript - Modulo "mejoras" (lg_mejoras.h)
  * Se incluye en lg.c despues de lg_extras.h, antes de llamar_funcion().

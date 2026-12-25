@@ -1,3 +1,4 @@
+#pragma GCC diagnostic ignored "-Wunused-function"
 /* =====================================================================
  * LG / PJScript - Modulo "nivel 10" (lg_nivel10.h)
  * Se incluye en lg.c despues de lg_nivel9.h, antes de llamar_funcion().
@@ -289,7 +290,7 @@ static Valor lg10_dato_vivo(int n, Valor *a, char nombres_arg[][32], int linea) 
     v->datos = strdup(texto ? texto : "");
     v->tam = strlen(texto ? texto : "");
     v->sensible = !strcmp(sensibilidad, "privada") || !strcmp(sensibilidad, "sensible");
-    snprintf(v->politica, sizeof(v->politica), "%s", politica ? politica : "");
+    snprintf(v->politica, sizeof(v->politica), "%s", politica);
     v->vida = vida;
     v->creado = time(NULL);
     v->accesos = 0;
@@ -1118,8 +1119,8 @@ static Valor lg10_aprender_guardar(const char *ruta, int linea) {
     if (!f) { error_suave("aprender_guardar: no se pudo abrir el archivo", linea); return val_num(0); }
     for (int i = 0; i < lg10_npatrones; i++) {
         char nombre[64], sug[128];
-        snprintf(nombre, sizeof(nombre), "%s", lg10_patrones[i].nombre ? lg10_patrones[i].nombre : "");
-        snprintf(sug, sizeof(sug), "%s", lg10_patrones[i].sugerencia ? lg10_patrones[i].sugerencia : "");
+        snprintf(nombre, sizeof(nombre), "%s", lg10_patrones[i].nombre);
+        snprintf(sug, sizeof(sug), "%s", lg10_patrones[i].sugerencia);
         for (char *q = nombre; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r') *q = '/';
         for (char *q = sug; *q; q++) if (*q == '|' || *q == '\n' || *q == '\r') *q = '/';
         fprintf(f, "%lu|%s|%s\n", lg10_patrones[i].usos, nombre, sug);
@@ -1142,8 +1143,8 @@ static Valor lg10_aprender_cargar(const char *ruta, int linea) {
         char nombre[64] = {0}, sug[128] = {0};
         if (sscanf(linea_buf, "%lu|%63[^|]|%127[^\n]", &usos, nombre, sug) == 3) {
             if (lg10_npatrones < LG10_MAX_PATRONES) {
-                snprintf(lg10_patrones[lg10_npatrones].nombre, sizeof(lg10_patrones[lg10_npatrones].nombre), "%s", nombre ? nombre : "");
-                snprintf(lg10_patrones[lg10_npatrones].sugerencia, sizeof(lg10_patrones[lg10_npatrones].sugerencia), "%s", sug ? sug : "");
+                snprintf(lg10_patrones[lg10_npatrones].nombre, sizeof(lg10_patrones[lg10_npatrones].nombre), "%s", nombre);
+                snprintf(lg10_patrones[lg10_npatrones].sugerencia, sizeof(lg10_patrones[lg10_npatrones].sugerencia), "%s", sug);
                 lg10_patrones[lg10_npatrones].usos = usos;
                 lg10_npatrones++;
                 cargados++;

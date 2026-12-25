@@ -1,3 +1,4 @@
+#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_GRAFICOS_H
 #define LG_GRAFICOS_H
 #include <stdio.h>

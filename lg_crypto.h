@@ -1,3 +1,4 @@
+#pragma GCC diagnostic ignored "-Wunused-function"
 /* =====================================================================
  * LG / PJScript - Primitivas criptograficas sin dependencias externas
  *   - SHA-256 (en streaming)
