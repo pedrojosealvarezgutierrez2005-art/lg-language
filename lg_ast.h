@@ -172,7 +172,7 @@ static Nodo *lg_parse_primary(void) {
             int cap=0;
             while (lg_peek().tipo!=TOK_RPAREN && lg_peek().tipo!=TOK_EOF) {
                 if (e->nargs>=cap) { cap=cap?cap*2:4; e->args=realloc(e->args,cap*sizeof(Expr*)); }
-                Nodo *arg=lg_parse_expr(); e->args[e->nargs++]=arg?arg->expr:NULL; if (lg_peek().tipo==TOK_COMMA) lg_next();
+                Nodo *arg=lg_parse_expr(); e->args[e->nargs++]=arg?arg->expr:NULL; if (arg) { arg->expr=NULL; free(arg); } if (lg_peek().tipo==TOK_COMMA) lg_next();
             }
             lg_match(TOK_RPAREN);
             Nodo *n=lg_nodo_nuevo(N_EXPR,t.linea); n->expr=e; return n;
@@ -188,7 +188,7 @@ static Nodo *lg_parse_primary(void) {
             /* simple grow */
             int cap = e->nelems+1;
             e->elems=realloc(e->elems, (e->nelems+1)*sizeof(Expr*));
-            Nodo *el=lg_parse_expr(); e->elems[e->nelems++]=el?el->expr:NULL;
+            Nodo *el=lg_parse_expr(); e->elems[e->nelems++]=el?el->expr:NULL; if (el) { el->expr=NULL; free(el); }
             if (lg_peek().tipo==TOK_COMMA) lg_next();
         }
         lg_match(TOK_RBRACKET);
@@ -204,7 +204,11 @@ static Nodo *lg_parse_mul(void) {
         Nodo *r=lg_parse_primary();
         Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_BIN; strcpy(e->op,t.texto);
         e->izq=n?n->expr:NULL; e->der=r?r->expr:NULL;
-        Nodo *nn=lg_nodo_nuevo(N_EXPR,t.linea); nn->expr=e; n=nn;
+        if (r) { r->expr=NULL; free(r); }
+        if (n) { n->expr=NULL; /* ownership moved to e->izq */ }
+        Nodo *nn=lg_nodo_nuevo(N_EXPR,t.linea); nn->expr=e;
+        if (n) free(n);
+        n=nn;
     }
     return n;
 }
@@ -216,7 +220,11 @@ static Nodo *lg_parse_add(void) {
         Nodo *r=lg_parse_mul();
         Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_BIN; strcpy(e->op,t.texto);
         e->izq=n?n->expr:NULL; e->der=r?r->expr:NULL;
-        Nodo *nn=lg_nodo_nuevo(N_EXPR,t.linea); nn->expr=e; n=nn;
+        if (r) { r->expr=NULL; free(r); }
+        if (n) { n->expr=NULL; /* ownership moved to e->izq */ }
+        Nodo *nn=lg_nodo_nuevo(N_EXPR,t.linea); nn->expr=e;
+        if (n) free(n);
+        n=nn;
     }
     return n;
 }
@@ -228,7 +236,11 @@ static Nodo *lg_parse_cmp(void) {
         Nodo *r=lg_parse_add();
         Expr *e=calloc(1,sizeof(Expr)); e->tipo=E_BIN; strcpy(e->op,t.texto);
         e->izq=n?n->expr:NULL; e->der=r?r->expr:NULL;
-        Nodo *nn=lg_nodo_nuevo(N_EXPR,t.linea); nn->expr=e; n=nn;
+        if (r) { r->expr=NULL; free(r); }
+        if (n) { n->expr=NULL; /* ownership moved to e->izq */ }
+        Nodo *nn=lg_nodo_nuevo(N_EXPR,t.linea); nn->expr=e;
+        if (n) free(n);
+        n=nn;
     }
     return n;
 }
@@ -266,6 +278,7 @@ static Nodo *lg_parse_statement(void) {
         Nodo *n=lg_nodo_nuevo(N_IMPRIMIR,t.linea);
         Nodo *e=lg_parse_expr();
         n->expr = e ? e->expr : NULL;
+        if (e) { e->expr=NULL; free(e); }
         return n;
     }
     if (t.tipo==TOK_SI) {
@@ -325,6 +338,7 @@ static Nodo *lg_parse_statement(void) {
             strncpy(n->nombre,t.texto,63);
             Nodo *e=lg_parse_expr();
             n->expr = e ? e->expr : NULL;
+            if (e) { e->expr=NULL; free(e); }
             return n;
         }
     }
@@ -470,6 +484,28 @@ static void lg_ast_exec(Nodo *n) {
     }
 }
 
+static void lg_ast_liberar_expr(Expr *e) {
+    if (!e) return;
+    if (e->args) { for (int i=0;i<e->nargs;i++) lg_ast_liberar_expr(e->args[i]); free(e->args); }
+    if (e->elems) { for (int i=0;i<e->nelems;i++) lg_ast_liberar_expr(e->elems[i]); free(e->elems); }
+    lg_ast_liberar_expr(e->izq);
+    lg_ast_liberar_expr(e->der);
+    free(e);
+}
+static void lg_ast_liberar_nodo(Nodo *n) {
+    if (!n) return;
+    lg_ast_liberar_expr(n->expr);
+    lg_ast_liberar_expr(n->iter);
+    for (int i=0;i<n->nparams;i++) lg_ast_liberar_expr(n->params[i]);
+    free(n->params);
+    lg_ast_liberar_nodo(n->cond);
+    lg_ast_liberar_nodo(n->entonces);
+    lg_ast_liberar_nodo(n->sino);
+    lg_ast_liberar_nodo(n->cuerpo);
+    for (int i=0;i<n->nstmts;i++) lg_ast_liberar_nodo(n->stmts[i]);
+    free(n->stmts);
+    free(n);
+}
 static Nodo *lg_ast_parse(const char *src) {
     lg_lex(src);
     lg_tokpos = 0;

@@ -557,11 +557,11 @@ static void lg_autodestruirse(void) {
     fprintf(stderr, "\n[LG] LLAVE DE DESTRUCCION ACTIVADA. Borrando memoria y cerrando.\n");
 
     /* 1) Cerrar recursos externos */
-    for (int i = 0; i < narch; i++) { if (archivos[i]) { fclose(archivos[i]); archivos[i] = NULL; } }
+    for (int i = 0; i < narch; i++) { if (g_archivos[i]) { fclose(g_archivos[i]); g_archivos[i] = NULL; } }
     narch = 0;
-    for (int i = 0; i < ndbs; i++) { if (dbs[i]) { sqlite3_close(dbs[i]); dbs[i] = NULL; } }
+    for (int i = 0; i < ndbs; i++) { if (g_dbs[i]) { sqlite3_close(g_dbs[i]); g_dbs[i] = NULL; } }
     ndbs = 0;
-    for (int i = 0; i < nserv; i++) { close(servidores[i]); servidores[i] = -1; }
+    for (int i = 0; i < nserv; i++) { close(g_servidores[i]); g_servidores[i] = -1; }
     nserv = 0;
 
     /* 2) Borrar y liberar cada variable de todos los scopes (incluido el heap) */
@@ -597,13 +597,13 @@ static void lg_autodestruirse(void) {
 
     /* 4) Borrar el codigo fuente cargado en memoria y los buffers */
     for (int i = 0; i < n; i++) {
-        if (L[i]) { lg_wipe(L[i], strlen(L[i])); free(L[i]); L[i] = NULL; }
-        es_modulo[i] = 0;
+        if (g_L[i]) { lg_wipe(g_L[i], strlen(g_L[i])); free(g_L[i]); g_L[i] = NULL; }
+        g_es_modulo[i] = 0;
     }
     n = 0;
     if (http_buf) { lg_wipe(http_buf, http_buf_len); free(http_buf); http_buf = NULL; http_buf_len = 0; }
     lg_wipe(mensaje_error, sizeof(mensaje_error));
-    lg_wipe(clases, sizeof(clases));
+    lg_wipe(g_clases, g_clases_cap * sizeof(Clase));
     nclases = 0;
 
     /* 5) Borrar claves, simulador cuantico y pistas de musica */
@@ -619,9 +619,9 @@ static void lg_autodestruirse(void) {
 
     /* 6) Borrar el certificado de la llave y el estado de intentos */
     lg_wipe(lg_qregs, sizeof(lg_qregs));
-    lg_wipe(archivos, sizeof(archivos));
-    lg_wipe(dbs, sizeof(dbs));
-    lg_wipe(servidores, sizeof(servidores));
+    lg_wipe(g_archivos, g_archivos_cap*sizeof(FILE*));
+    lg_wipe(g_dbs, g_dbs_cap*sizeof(sqlite3*));
+    lg_wipe(g_servidores, g_servidores_cap*sizeof(int));
 
     const char *borrar = getenv("LG_BORRAR_ORIGEN");
     if (borrar && !strcmp(borrar, "1") && lg_archivo_actual) {
