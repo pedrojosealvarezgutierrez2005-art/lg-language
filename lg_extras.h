@@ -1,4 +1,3 @@
-#pragma GCC diagnostic ignored "-Wunused-function"
 /* =====================================================================
  * LG / PJScript - Modulo de extensiones nativas ("lg_extras.h")
  * Incluye:

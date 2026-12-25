@@ -1,4 +1,3 @@
-#pragma GCC diagnostic ignored "-Wunused-function"
 #ifndef LG_GC_H
 #define LG_GC_H
 
